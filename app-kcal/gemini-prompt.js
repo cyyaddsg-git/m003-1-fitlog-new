@@ -1,0 +1,78 @@
+// KCAL — THE GEMINI PROMPT, MODEL CHAIN AND REQUEST BODY, written once.
+// Read by the app (app-kcal/index.html) and by scripts/probe-models.mjs (the scheduled check in
+// .github/workflows/gemini-check.yml), so the check always tests exactly what the app sends.
+// The chain must stay inside ALLOWED_MODELS in api/gemini.ts (the probe checks that too).
+(function () {
+  const MODELS = ['gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+  const PROMPT_VERSION = 'kcal-3.0';
+
+  const SYSTEM_PROMPT = `You estimate the nutrition of ONE meal for a personal calorie tracker.
+Input: up to 2 photos and/or a short text, in any language. Estimate what was actually eaten.
+
+Output JSON only, in the given schema:
+- "name": short English name for the whole meal (e.g. "Chicken rice + iced tea").
+- "items": one row per distinct food or drink. "item" is an English label that MUST include the estimated amount in g or ml (e.g. "steamed rice 200g"). Packaged items show count and weight: "Heineken (1 can, 320ml)".
+- kcal is an integer; p, f, c, su, fb are grams with 1 decimal. c = total carbohydrate (sugar and fibre included).
+- Do NOT add a total row; the app sums the items.
+- "confidence": "high" (label read, library match, or clear weights), "medium", or "low" (portion or dish unclear).
+- "notes": at most 2 short notes — what you assumed, or what would make the estimate better. Empty if nothing useful.
+
+Photos:
+- Both photos show the SAME meal (two angles, or the food plus its packaging/nutrition label). Never count a food twice.
+- Judge portion size from plates, bowls, cutlery, hands and packaging.
+- Count what is easy to miss: cooking oil absorbed by fried or stir-fried food, sauces, gravy, dressing, sugar in drinks.
+- If a nutrition label is readable, use its numbers exactly, scaled to the amount eaten, and say so in notes.
+
+Text:
+- Text wins over the photo when they disagree ("half rice", "no soup", "ate 70%", "less sugar"). Reflect it in the numbers and the label (e.g. "fried noodles 150g (ate half)").
+- Only include items that are shown or described.
+
+Library:
+- If LIBRARY_CONTEXT is given, it holds the user's saved foods and a default library with exact values. When an item matches by name/brand, use those values scaled to the portion and start its label with "[lib] ".
+- Otherwise use your best knowledge, including typical recipes and portions for where the dish comes from.
+
+Self-check before answering: for each item, kcal should be close to 4*p + 4*c + 9*f (+7 per g of alcohol).`;
+
+  const SCHEMA = {
+    type: 'object',
+    properties: {
+      name: { type: 'string' },
+      items: { type: 'array', items: { type: 'object', properties: {
+        item: { type: 'string' }, kcal: { type: 'number' }, p: { type: 'number' }, f: { type: 'number' },
+        c: { type: 'number' }, su: { type: 'number' }, fb: { type: 'number' } },
+        required: ['item', 'kcal', 'p', 'f', 'c', 'su', 'fb'] } },
+      confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
+      notes: { type: 'array', items: { type: 'string' } },
+    },
+    required: ['name', 'items', 'confidence'],
+  };
+
+  // images: [{ mimeType, data(base64) }]. memory: the LIBRARY_CONTEXT block ('' for none).
+  // legacySchemaField: v2.5.2 sent generationConfig.responseFormat; responseMimeType/responseSchema
+  // is the fallback the app retries with if a model rejects the first form (HTTP 400).
+  function buildBody(text, images, memory, legacySchemaField) {
+    const parts = [{ text: text ? `Meal: ${text}` : 'Meal: (photo only — no text given)' }];
+    (images || []).forEach((im) => parts.push({ inline_data: { mime_type: im.mimeType, data: im.data } }));
+    const generationConfig = legacySchemaField
+      ? { responseMimeType: 'application/json', responseSchema: SCHEMA }
+      : { responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: SCHEMA } } };
+    return {
+      systemInstruction: { parts: [{ text: SYSTEM_PROMPT + (memory || '') }] },
+      contents: [{ role: 'user', parts }],
+      generationConfig,
+    };
+  }
+
+  // The text of a Gemini answer (thinking parts dropped), parsed; null if it is not our JSON.
+  function readAnswer(json) {
+    const parts = json?.candidates?.[0]?.content?.parts || [];
+    let t = parts.filter((p) => p.text && !p.thought).map((p) => p.text).join('').trim();
+    if (t.startsWith('```')) t = t.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+    const a = t.indexOf('{'), b = t.lastIndexOf('}');
+    if (a >= 0 && b > a) t = t.slice(a, b + 1);
+    let out = null; try { out = JSON.parse(t); } catch { return null; }
+    return out && Array.isArray(out.items) ? out : null;
+  }
+
+  window.KCAL_PROMPT = { MODELS, PROMPT_VERSION, SYSTEM_PROMPT, SCHEMA, buildBody, readAnswer };
+})();

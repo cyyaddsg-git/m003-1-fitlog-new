@@ -1,0 +1,404 @@
+// KCAL APP (v3, live since 2.5.4) — personal calorie tracker, phone-first.
+// Photos (max 2) and/or text → Gemini (via /api/gemini, Firebase ID token) → one log entry with
+// kcal P F C Su Fb. Totals are summed HERE, never by the model. Data lives in Firestore at
+// users/{uid}/data/{v3Profile|v3Log|v3Water} as { payload: JSON string } — same pattern as v2.5.2,
+// new doc names so the old app's data is never overwritten. The user's v2 custom foods
+// (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
+// food memory sent with each request.
+(() => {
+  const VERSION = '2.5.4';
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+  const r1 = (v) => Math.round(num(v) * 10) / 10;
+  const KEYS = ['kcal', 'p', 'f', 'c', 'su', 'fb'];
+
+  let toastTimer;
+  function toast(msg, ms = 2800) {
+    const t = $('#toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
+  }
+
+  // ---------- local cache (per user; cloud is the source of truth once signed in) ----------
+  const local = {
+    get(k, d) { try { const v = localStorage.getItem('kcal3.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('kcal3.' + k, JSON.stringify(v)); } catch { /* private mode */ } },
+  };
+
+  // ---------- state ----------
+  const DEFAULT_PROFILE = { sex: 'male', age: '', height: '', weight: '', act: '1.375', goal: null };
+  let user = null;
+  let profile = { ...DEFAULT_PROFILE };
+  let log = {};      // { 'YYYY-MM-DD': [entry] }
+  let water = {};    // { 'YYYY-MM-DD': ml }
+  let myFoods = [];  // v2 custom foods from users/{uid}/data/library
+  function loadCache(uid) {
+    profile = { ...DEFAULT_PROFILE, ...local.get(uid + '.profile', {}) };
+    log = local.get(uid + '.log', {});
+    water = local.get(uid + '.water', {});
+  }
+
+  // ---------- Firebase (same project as v2.5.2) ----------
+  firebase.initializeApp({
+    apiKey: 'AIzaSyAkZEa4mnvTl2tW1__2JBLaEcWgQxD9qfU',
+    authDomain: 'fitlog-koala.firebaseapp.com',
+    projectId: 'fitlog-koala',
+    storageBucket: 'fitlog-koala.firebasestorage.app',
+    messagingSenderId: '245806267209',
+    appId: '1:245806267209:web:d3c9ebc33876344a117898',
+  });
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+  const dataDoc = (name) => db.collection('users').doc(user.uid).collection('data').doc(name);
+
+  const DOCS = { profile: 'v3Profile', log: 'v3Log', water: 'v3Water' };
+  function save(which) {
+    const value = which === 'profile' ? profile : which === 'log' ? log : water;
+    if (!user) return;
+    local.set(user.uid + '.' + which, value);
+    dataDoc(DOCS[which]).set({ payload: JSON.stringify(value), updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
+      .catch((e) => { console.error('[kcal] save failed', which, e); toast('Could not save to cloud — check connection'); });
+  }
+  async function loadCloud() {
+    const read = async (name) => {
+      const snap = await dataDoc(name).get();
+      if (!snap.exists) return undefined;
+      try { return JSON.parse(snap.data().payload); } catch { return undefined; }
+    };
+    try {
+      const [p, l, w, lib] = await Promise.all([read(DOCS.profile), read(DOCS.log), read(DOCS.water), read('library')]);
+      if (p) profile = { ...DEFAULT_PROFILE, ...p }; else save('profile');
+      if (l) log = l; else save('log');
+      if (w) water = w; else save('water');
+      myFoods = Array.isArray(lib) ? lib.filter((e) => e && e.item && !String(e.id || '').startsWith('seed-')) : [];
+      local.set(user.uid + '.profile', profile); local.set(user.uid + '.log', log); local.set(user.uid + '.water', water);
+    } catch (e) {
+      console.error('[kcal] load failed', e);
+      toast('Could not load from cloud — showing this phone\'s copy');
+    }
+    renderAll();
+  }
+
+  auth.onAuthStateChanged((u) => {
+    user = u || null;
+    if (user) { loadCache(user.uid); renderAll(); loadCloud(); }
+    else { profile = { ...DEFAULT_PROFILE }; log = {}; water = {}; myFoods = []; renderAll(); }
+  });
+  async function signIn() {
+    try { await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
+    catch (e) { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast('Sign-in failed: ' + e.message, 5000); }
+  }
+  $('#signInBtn').addEventListener('click', signIn);
+  $('#accBtn').addEventListener('click', () => { if (user) { auth.signOut(); closeSheets(); } else signIn(); });
+
+  // ---------- targets (spec/kcal-tracker.md) ----------
+  const GOALS = [
+    { id: 'build', name: 'Muscle build', kcal: (t) => t * 1.10, pPerKg: 2.0, fatPct: 0.25 },
+    { id: 'maintain', name: 'Maintain', kcal: (t) => t, pPerKg: 1.6, fatPct: 0.30 },
+    { id: 'cut', name: 'Fat loss', kcal: (t, bmr) => Math.max(bmr, t * 0.80), pPerKg: 2.2, fatPct: 0.25 },
+  ];
+  function targetsFor(p) {
+    const w = +p.weight, h = +p.height, a = +p.age;
+    if (!w || !h || !a) return null;
+    const bmr = 10 * w + 6.25 * h - 5 * a + (p.sex === 'male' ? 5 : -161); // Mifflin–St Jeor
+    const tdee = bmr * (+p.act || 1.2);
+    return GOALS.map((g) => {
+      const kcal = Math.round(g.kcal(tdee, bmr) / 10) * 10;
+      const pG = Math.round(g.pPerKg * w);
+      const fG = Math.round(kcal * g.fatPct / 9);
+      const cG = Math.max(0, Math.round((kcal - pG * 4 - fG * 9) / 4));
+      return { ...g, kcal, p: pG, f: fG, c: cG, su: Math.min(50, Math.round(tdee * 0.10 / 4 / 5) * 5), fb: p.sex === 'male' ? 38 : 25 };
+    });
+  }
+  const currentTarget = () => (targetsFor(profile) || []).find((g) => g.id === profile.goal) || null;
+
+  // ---------- day (local calendar date, not UTC) ----------
+  let dayOffset = 0;
+  const dayDate = () => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + dayOffset); return d; };
+  const keyOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const dayKey = () => keyOf(dayDate());
+  $('#dayPrev').addEventListener('click', () => { dayOffset--; renderAll(); });
+  $('#dayNext').addEventListener('click', () => { if (dayOffset < 0) { dayOffset++; renderAll(); } });
+
+  // ---------- render ----------
+  function dayTotals() {
+    const t = { kcal: 0, p: 0, f: 0, c: 0, su: 0, fb: 0 };
+    (log[dayKey()] || []).forEach((e) => KEYS.forEach((k) => { t[k] += num(e.total?.[k]); }));
+    return t;
+  }
+  function renderAll() {
+    const d = dayDate();
+    $('#dayTitle').textContent = dayOffset === 0 ? 'Today' : dayOffset === -1 ? 'Yesterday' : d.toLocaleDateString(undefined, { weekday: 'long' });
+    $('#dayLabel').textContent = d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    $('#dayNext').disabled = dayOffset >= 0;
+    $('#signinCard').hidden = !!user;
+    const av = $('#profileBtn');
+    if (user && user.photoURL) { av.style.backgroundImage = `url("${user.photoURL}")`; av.classList.add('img'); }
+    else { av.style.backgroundImage = ''; av.classList.remove('img'); }
+    renderTarget(); renderWater(); renderLog();
+  }
+  function renderTarget() {
+    const eaten = dayTotals(); const t = currentTarget();
+    $('#goalLine').textContent = t ? `${t.name} · ${t.kcal.toLocaleString()} kcal` : 'No target yet — tap your avatar';
+    $('#eaten').textContent = Math.round(eaten.kcal).toLocaleString();
+    const left = t ? t.kcal - Math.round(eaten.kcal) : null;
+    $('#left').textContent = left == null ? '—' : Math.abs(left).toLocaleString();
+    $('#leftLbl').textContent = left != null && left < 0 ? 'over' : 'left';
+    $('.target').classList.toggle('over', left != null && left < 0);
+    const rows = [['P', 'p'], ['F', 'f'], ['C', 'c'], ['Su', 'su'], ['Fb', 'fb']];
+    $('#macroBars').innerHTML = rows.map(([label, k]) => {
+      const goal = t ? t[k] : null; const v = Math.round(eaten[k]);
+      const cls = goal == null ? '' : k === 'fb' ? (v >= goal ? 'met' : '') : (v > goal ? 'over' : '');
+      const pct = goal ? Math.min(100, (v / goal) * 100) : 0;
+      return `<div class="mbar ${cls}"><span class="k">${label}</span><span class="track"><span class="fill" style="width:${pct}%"></span></span><span>${v} / ${goal ?? '—'} g</span></div>`;
+    }).join('');
+  }
+  function renderLog() {
+    const list = (log[dayKey()] || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    $('#logList').innerHTML = list.length ? list.map((e) => {
+      const t = e.total || {};
+      const tm = e.at ? new Date(e.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+      return `<button class="entry" type="button" data-id="${esc(e.id)}">
+        <span class="nm"><span class="tm">${tm}</span>${esc(e.name)}${e.confidence === 'low' ? '<span class="lo">rough</span>' : ''}</span>
+        <span class="kc">${Math.round(num(t.kcal))} kcal</span>
+        <span class="mc">P ${r1(t.p)} · F ${r1(t.f)} · C ${r1(t.c)} · Su ${r1(t.su)} · Fb ${r1(t.fb)}</span></button>`;
+    }).join('') : `<p class="muted empty">${user ? 'Nothing logged yet.' : 'Sign in to see your log.'}</p>`;
+  }
+
+  // ---------- water: 250 ml per drop ----------
+  const DROP = '<svg viewBox="0 0 24 30" aria-hidden="true"><path d="M12 2C8 9 4 13.5 4 19a8 8 0 0 0 16 0c0-5.5-4-10-8-17z"/></svg>';
+  const waterGoal = () => { const w = +profile.weight; return w ? Math.max(1500, Math.round(w * 35 / 250) * 250) : 2000; };
+  function renderWater() {
+    const ml = water[dayKey()] || 0; const goal = waterGoal();
+    const n = Math.max(goal / 250, Math.ceil(ml / 250));
+    $('#drops').innerHTML = Array.from({ length: n }, (_, i) =>
+      `<button class="drop ${i < ml / 250 ? 'on' : ''}" type="button" data-i="${i}" aria-label="${(i + 1) * 250} ml">${DROP}</button>`).join('');
+    $('#waterTxt').textContent = `${+(ml / 1000).toFixed(2)} / ${(goal / 1000).toFixed(1)} L`;
+  }
+  $('#drops').addEventListener('click', (e) => {
+    const b = e.target.closest('.drop'); if (!b) return;
+    if (!user) { toast('Sign in first'); return; }
+    const cur = water[dayKey()] || 0; const i = +b.dataset.i;
+    water[dayKey()] = (i + 1) * 250 === cur ? i * 250 : (i + 1) * 250; // tap the last filled drop = undo one
+    save('water'); renderWater();
+  });
+
+  // ---------- photos: downscale in the browser (long edge 1024 px, JPEG) ----------
+  const photos = [null, null];
+  async function downscale(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      const s = Math.min(1, 1024 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const dataUrl = c.toDataURL('image/jpeg', 0.82);
+      return { mimeType: 'image/jpeg', data: dataUrl.split(',')[1], preview: dataUrl };
+    } finally { URL.revokeObjectURL(url); }
+  }
+  function setPhoto(slot, ph) {
+    photos[slot] = ph;
+    const lab = document.querySelectorAll('.shot')[slot];
+    lab.style.backgroundImage = ph ? `url(${ph.preview})` : '';
+    lab.classList.toggle('has', !!ph);
+    lab.querySelector('.x').hidden = !ph;
+  }
+  document.querySelectorAll('.shot input').forEach((inp) => inp.addEventListener('change', async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    try { setPhoto(+inp.dataset.slot, await downscale(f)); } catch { toast('Could not read that photo'); }
+    inp.value = '';
+  }));
+  document.querySelectorAll('.shot .x').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); setPhoto(+b.dataset.clear, null); }));
+
+  // ---------- food memory ----------
+  function parseHostCsv() {
+    const csv = window.FITLOG_HOST_FOOD_LIBRARY_CSV || '';
+    return csv.trim().split(/\r?\n/).slice(1).map((line) => {
+      const [, item, size, kcal, p, f, c, su, fb] = line.split(',');
+      return { item, serving: size, kcal: num(kcal), p: num(p), f: num(f), c: num(c), su: num(su), fb: num(fb) };
+    }).filter((e) => e.item);
+  }
+  const HOST_FOODS = parseHostCsv();
+  const fmtFood = (e) => `${e.brand ? e.brand + ' ' : ''}${e.item} | ${e.serving || [e.qty, e.unit].filter(Boolean).join(' ') || '1 serving'} | ${Math.round(num(e.kcal))} kcal, P ${r1(e.p)}, F ${r1(e.f)}, C ${r1(e.c)}, Su ${r1(e.su)}, Fb ${r1(e.fb)}`;
+  function foodMemory(text) {
+    const words = String(text || '').toLowerCase().split(/[^a-z0-9฀-๿一-鿿]+/).filter((w) => w.length > 2);
+    let mine = myFoods;
+    if (mine.length > 60) {
+      const scored = mine.map((e) => {
+        const hay = `${e.brand || ''} ${e.item}`.toLowerCase();
+        return { e, s: words.reduce((n, w) => n + (hay.includes(w) ? 1 : 0), 0) };
+      });
+      const hits = scored.filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.e);
+      mine = [...hits, ...mine.slice(-20).reverse()].filter((e, i, a) => a.indexOf(e) === i).slice(0, 60);
+    }
+    const lines = [...mine.map(fmtFood), ...HOST_FOODS.map(fmtFood)];
+    return lines.length ? '\n\nLIBRARY_CONTEXT (item | serving | values per that serving):\n' + lines.join('\n') : '';
+  }
+
+  // ---------- Gemini ----------
+  // Prompt, model chain and request body live in gemini-prompt.js (shared with the scheduled check).
+  const { MODELS, PROMPT_VERSION, buildBody, readAnswer } = window.KCAL_PROMPT;
+  const requestBody = (text, images, legacy) => buildBody(text, images, foodMemory(text), legacy);
+
+  async function callModel(model, body) {
+    const token = await user.getIdToken();
+    const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 60000);
+    try {
+      const res = await fetch('/api/gemini', {
+        method: 'POST', signal: ctrl.signal,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ model, body }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) { const e = new Error(json?.error?.message || `HTTP ${res.status}`); e.status = res.status; throw e; }
+      const parsed = readAnswer(json);
+      if (!parsed) { const e = new Error('Unreadable answer'); e.status = 502; throw e; }
+      return parsed;
+    } finally { clearTimeout(timer); }
+  }
+  async function estimate(text, images) {
+    let lastErr;
+    for (const model of MODELS) {
+      for (const legacy of [false, true]) {
+        try { return { ...(await callModel(model, requestBody(text, images, legacy))), model }; }
+        catch (e) {
+          lastErr = e;
+          if (e.status === 401) throw e;
+          if (e.status === 400 && !legacy) continue; // schema field rejected → retry with the other one
+          break; // next model
+        }
+      }
+    }
+    throw lastErr || new Error('No model answered');
+  }
+
+  function toEntry(res, text) {
+    const items = res.items.map((it) => {
+      const o = { item: String(it.item || 'Item') };
+      KEYS.forEach((k) => { o[k] = k === 'kcal' ? Math.round(num(it[k])) : r1(it[k]); });
+      return o;
+    });
+    const total = {};
+    KEYS.forEach((k) => { total[k] = k === 'kcal' ? items.reduce((s, it) => s + it.kcal, 0) : r1(items.reduce((s, it) => s + it[k], 0)); });
+    const notes = (Array.isArray(res.notes) ? res.notes : []).map(String).filter(Boolean).slice(0, 3);
+    const calc = 4 * total.p + 4 * total.c + 9 * total.f;
+    if (total.kcal > 80 && Math.abs(calc - total.kcal) / total.kcal > 0.25) {
+      notes.push(`Check: macros add up to ~${Math.round(calc)} kcal, not ${total.kcal}.`);
+    }
+    return {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      at: new Date().toISOString(),
+      name: String(res.name || items.map((i) => i.item).join(', ')).slice(0, 120),
+      input: text, items, total, notes,
+      confidence: ['high', 'medium', 'low'].includes(res.confidence) ? res.confidence : 'medium',
+      model: res.model, prompt: PROMPT_VERSION,
+    };
+  }
+
+  let busy = false;
+  $('#addBtn').addEventListener('click', async () => {
+    if (busy) return;
+    if (!user) { toast('Sign in first'); signIn(); return; }
+    const text = $('#mealText').value.trim();
+    const images = photos.filter(Boolean);
+    if (!images.length && !text) { toast('Add a photo or a few words first'); return; }
+    busy = true; $('#addBtn').classList.add('busy'); $('#composer').classList.add('busy');
+    const key = dayKey(); // log to the day on screen (so yesterday can be back-filled)
+    try {
+      const entry = toEntry(await estimate(text, images), text);
+      if (dayOffset !== 0) { const d = dayDate(); d.setHours(12, 0, 0, 0); entry.at = d.toISOString(); }
+      (log[key] = log[key] || []).push(entry);
+      save('log');
+      $('#mealText').value = ''; setPhoto(0, null); setPhoto(1, null);
+      renderAll();
+      toast(`${entry.name} · ${entry.total.kcal} kcal — tap it to check or edit`, 3500);
+    } catch (e) {
+      console.error('[kcal] estimate failed', e);
+      const s = e.status;
+      toast(s === 429 ? 'Gemini quota hit — try again in a minute'
+        : s === 401 ? 'Session expired — sign in again'
+        : e.name === 'AbortError' ? 'Gemini took too long — try again'
+        : 'Could not analyse: ' + e.message, 5000);
+    } finally {
+      busy = false; $('#addBtn').classList.remove('busy'); $('#composer').classList.remove('busy');
+    }
+  });
+
+  // ---------- entry sheet ----------
+  const EF = { kcal: '#eKcal', p: '#eP', f: '#eF', c: '#eC', su: '#eSu', fb: '#eFb' };
+  let editing = null;
+  $('#logList').addEventListener('click', (e) => {
+    const b = e.target.closest('.entry'); if (!b) return;
+    editing = (log[dayKey()] || []).find((x) => x.id === b.dataset.id); if (!editing) return;
+    $('#eName').value = editing.name;
+    Object.entries(EF).forEach(([k, s]) => { $(s).value = editing.total?.[k] ?? 0; });
+    $('#eItems').innerHTML = (editing.items || []).map((it) =>
+      `<div class="it"><span>${esc(it.item)}</span><b>${it.kcal}</b><small>P ${it.p} · F ${it.f} · C ${it.c} · Su ${it.su} · Fb ${it.fb}</small></div>`).join('')
+      + (editing.notes || []).map((n) => `<div class="note">${esc(n)}</div>`).join('')
+      + (editing.input ? `<div class="note">You wrote: “${esc(editing.input)}”</div>` : '');
+    $('#entrySheet').hidden = false;
+  });
+  $('#entrySave').addEventListener('click', () => {
+    if (!editing) return;
+    editing.name = $('#eName').value.trim() || editing.name;
+    Object.entries(EF).forEach(([k, s]) => { editing.total[k] = k === 'kcal' ? Math.round(num($(s).value)) : r1($(s).value); });
+    editing.edited = true;
+    save('log'); closeSheets(); renderAll();
+  });
+  $('#entryDel').addEventListener('click', () => {
+    if (!editing || !confirm(`Delete “${editing.name}”?`)) return;
+    log[dayKey()] = (log[dayKey()] || []).filter((x) => x !== editing);
+    save('log'); closeSheets(); renderAll();
+  });
+  // Saves the entry (as now shown in the sheet) into the v2 custom-food library, so the next
+  // estimate of the same meal reuses these numbers ("[lib]").
+  $('#entryFav').addEventListener('click', async () => {
+    if (!editing || !user) return;
+    const food = { id: 'k3-' + editing.id, item: $('#eName').value.trim() || editing.name, brand: '', serving: '1 serving', qty: '1', unit: 'serving', addedAt: new Date().toISOString() };
+    Object.entries(EF).forEach(([k, s]) => { food[k] = k === 'kcal' ? Math.round(num($(s).value)) : r1($(s).value); });
+    try {
+      const snap = await dataDoc('library').get();
+      let lib = [];
+      if (snap.exists) { try { lib = JSON.parse(snap.data().payload) || []; } catch { lib = []; } }
+      lib = lib.filter((x) => x.id !== food.id); lib.push(food);
+      await dataDoc('library').set({ payload: JSON.stringify(lib), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      myFoods = lib.filter((e) => e && e.item && !String(e.id || '').startsWith('seed-'));
+      toast(`Saved “${food.item}” to your foods`);
+    } catch (e) { console.error(e); toast('Could not save food: ' + e.message); }
+  });
+
+  // ---------- profile sheet ----------
+  const PF = { sex: '#pSex', age: '#pAge', height: '#pHeight', weight: '#pWeight', act: '#pAct' };
+  function renderProfile() {
+    $('#accName').textContent = user ? (user.displayName || 'Signed in') : 'Not signed in';
+    $('#accSub').textContent = user ? user.email : 'Sign in to save your log on every device.';
+    $('#accBtn').textContent = user ? 'Sign out' : 'Sign in';
+    const acc = $('#accAvatar');
+    acc.style.backgroundImage = user && user.photoURL ? `url("${user.photoURL}")` : '';
+    acc.classList.toggle('img', !!(user && user.photoURL));
+    const ts = targetsFor(profile);
+    $('#goalOpts').innerHTML = ts ? ts.map((g) => `
+      <button class="gopt" type="button" role="radio" data-g="${g.id}" aria-checked="${g.id === profile.goal}">
+        <span>${g.name}</span><b>${g.kcal.toLocaleString()} kcal</b>
+        <small>P ${g.p} g · F ${g.f} g · C ${g.c} g · Su ≤ ${g.su} g · Fb ≥ ${g.fb} g</small>
+      </button>`).join('') : '<p class="muted">Fill in age, height and weight to see 3 suggested targets.</p>';
+    $('#verLine').textContent = `Kcal v${VERSION} · ${PROMPT_VERSION}`;
+  }
+  $('#profileBtn').addEventListener('click', () => {
+    Object.entries(PF).forEach(([k, s]) => { $(s).value = profile[k] ?? ''; });
+    renderProfile(); $('#profileSheet').hidden = false;
+  });
+  Object.entries(PF).forEach(([k, s]) => $(s).addEventListener('input', () => {
+    profile[k] = $(s).value; save('profile'); renderProfile(); renderTarget(); renderWater();
+  }));
+  $('#goalOpts').addEventListener('click', (e) => {
+    const b = e.target.closest('.gopt'); if (!b) return;
+    profile.goal = b.dataset.g; save('profile'); renderProfile(); renderTarget();
+  });
+  function closeSheets() { $('#profileSheet').hidden = true; $('#entrySheet').hidden = true; editing = null; }
+  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeSheets));
+  document.querySelectorAll('.sheet-bg').forEach((bg) => bg.addEventListener('click', (e) => { if (e.target === bg) closeSheets(); }));
+
+  renderAll();
+})();
