@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.21';
+  const VERSION = '2.5.22';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -346,12 +346,12 @@
   function parseHostCsv() {
     const csv = window.FITLOG_HOST_FOOD_LIBRARY_CSV || '';
     return csv.trim().split(/\r?\n/).slice(1).map((line) => {
-      const [, item, size, kcal, p, f, c, su, fb] = line.split(',');
-      return { item, serving: size, kcal: num(kcal), p: num(p), f: num(f), c: num(c), su: num(su), fb: num(fb) };
+      const [, item, size, kcal, p, f, c, su, fb, portion] = line.split(',');
+      return { item: (item || '').replace(/\u00a0/g, ' '), serving: size, portion: portion || '', kcal: num(kcal), p: num(p), f: num(f), c: num(c), su: num(su), fb: num(fb) };
     }).filter((e) => e.item);
   }
   const HOST_FOODS = parseHostCsv();
-  const fmtFood = (e) => `${e.brand ? e.brand + ' ' : ''}${e.item} | ${e.serving || [e.qty, e.unit].filter(Boolean).join(' ') || '1 serving'} | ${Math.round(num(e.kcal))} kcal, P ${r1(e.p)}, F ${r1(e.f)}, C ${r1(e.c)}, Su ${r1(e.su)}, Fb ${r1(e.fb)}`;
+  const fmtFood = (e) => `${e.brand ? e.brand + ' ' : ''}${e.item} | ${e.serving || [e.qty, e.unit].filter(Boolean).join(' ') || '1 serving'}${e.portion ? ` (usual portion: ${e.portion})` : ''} | ${Math.round(num(e.kcal))} kcal, P ${r1(e.p)}, F ${r1(e.f)}, C ${r1(e.c)}, Su ${r1(e.su)}, Fb ${r1(e.fb)}`;
   function foodMemory(text) {
     const words = String(text || '').toLowerCase().split(/[^a-z0-9฀-๿一-鿿]+/).filter((w) => w.length > 2);
     let mine = myFoods;
@@ -885,24 +885,46 @@
 
   // ---------- saved foods: one standard basis each — per 100 g|ml, or per serving (size g|ml) ----------
   const V = (o) => { const v = {}; KEYS.forEach((k) => { v[k] = num(o[k]); }); return v; };
-  const scale = (v, f) => { const o = {}; KEYS.forEach((k) => { o[k] = k === 'kcal' ? Math.round(v[k] * f) : r1(v[k] * f); }); return o; };
+  const scale = (v, f, raw) => { const o = {}; KEYS.forEach((k) => { o[k] = raw ? v[k] * f : (k === 'kcal' ? Math.round(v[k] * f) : r1(v[k] * f)); }); return o; };
   const cleanName = (t) => String(t || '').replace(/^\[lib\]\s*/i, '').replace(/\s*\((?:[^)]*\d+(?:\.\d+)?\s*(?:g|ml)[^)]*)\)/ig, '').replace(/\s+\d+(?:\.\d+)?\s*(?:g|ml)\b.*$/i, '').trim() || String(t || 'Food');
   const amountOf = (it) => {
     if (num(it.amount) > 0) return { amt: num(it.amount), unit: it.unit === 'ml' ? 'ml' : 'g' };
     const m = String(it.item || '').match(/(\d+(?:\.\d+)?)\s*(g|ml)\b/i);
     return m ? { amt: +m[1], unit: m[2].toLowerCase() } : { amt: null, unit: 'g' };
   };
-  // Any library entry (v2 custom food, default library row, or one saved here) → one shape.
-  function normFood(e, i) {
-    const base = { id: e.id || 'host-' + i, name: e.item, v: V(e), mine: !!e.id && !String(e.id).startsWith('seed-') };
-    if (e.basis) return { ...base, basis: e.basis, unit: e.unit === 'ml' ? 'ml' : 'g', size: num(e.servingSize) || null };
-    const sv = String(e.serving || [e.qty, e.unit].filter(Boolean).join(' ') || '');
-    let m = sv.match(/^\s*100\s*(g|ml)\s*$/i);
-    if (m) return { ...base, basis: '100', unit: m[1].toLowerCase(), size: null };
-    m = sv.match(/(\d+(?:\.\d+)?)\s*(g|ml)\b/i);
-    return { ...base, basis: 'serving', unit: m ? m[2].toLowerCase() : 'g', size: m ? +m[1] : null, label: sv && !/^1\s*serv/i.test(sv) ? sv : '' };
+  // Any library entry (v2 custom food, default library row, or one saved here) → one shape:
+  //   perG = values per 1 g|ml (when the weight is known), perP = values per 1 portion,
+  //   pName / pW = the natural logging unit ("slice", 30) — from the row's Portion, or its Size.
+  const SING = { pcs: 'piece', pc: 'piece', pieces: 'piece', serv: 'serving', servings: 'serving', slices: 'slice', biscuits: 'biscuit', cookies: 'cookie', scoops: 'scoop', sachets: 'sachet', packs: 'pack', cans: 'can', bottles: 'bottle', glasses: 'glass', cups: 'cup', bags: 'bag' };
+  const PLUR = { piece: 'pieces', serving: 'servings', slice: 'slices', biscuit: 'biscuits', cookie: 'cookies', scoop: 'scoops', sachet: 'sachets', pack: 'packs', can: 'cans', bottle: 'bottles', glass: 'glasses', cup: 'cups', bag: 'bags', tbsp: 'tbsp' };
+  function parseSize(str) { // "100g" · "1 can (250ml)" · "3 pcs" · "1 sachet (2 pcs)" · "1 serv (28g)"
+    const t = String(str || '').trim(); const o = {};
+    let m = t.match(/^(\d+(?:\.\d+)?)\s*(g|ml)$/i); if (m) return { w: +m[1], unit: m[2].toLowerCase() };
+    m = t.match(/\((\d+(?:\.\d+)?)\s*(g|ml)\)/i); if (m) { o.w = +m[1]; o.unit = m[2].toLowerCase(); }
+    m = t.match(/^(\d+(?:\.\d+)?)\s*([A-Za-z]+)/);
+    if (m && !/^(g|ml)$/i.test(m[2])) { o.count = +m[1]; const n = m[2].toLowerCase(); o.name = SING[n] || n; }
+    return o;
   }
-  const basisLabel = (f) => f.basis === '100' ? `100 ${f.unit}` : (f.size ? `1 serving (${f.size} ${f.unit})` : (f.label || '1 serving'));
+  function normFood(e, i) {
+    const v = V(e);
+    const base = { id: e.id || 'host-' + i, name: e.item, mine: !!e.id && !String(e.id).startsWith('seed-') };
+    let sz, por;
+    if (e.basis === '100') { sz = { w: 100, unit: e.unit === 'ml' ? 'ml' : 'g' }; por = num(e.servingSize) ? { name: 'serving', w: num(e.servingSize) } : {}; }
+    else if (e.basis === 'serving') { sz = { count: 1, name: 'serving', w: num(e.servingSize) || undefined, unit: e.unit === 'ml' ? 'ml' : 'g' }; por = {}; }
+    else { sz = parseSize(e.serving || [e.qty, e.unit].filter(Boolean).join(' ')); por = parseSize(e.portion); }
+    const unit = sz.unit || por.unit || 'g';
+    const perG = sz.w ? scale(v, 1 / sz.w, true) : null;
+    let pName = por.name || sz.name || null; let pW = por.w || (sz.name && sz.w && sz.count ? sz.w / sz.count : null);
+    let perP = null;
+    if (pName && sz.name === pName && sz.count) perP = scale(v, 1 / sz.count, true);
+    else if (pName && perG && pW) perP = scale(perG, pW, true);
+    else if (pName && sz.count && !sz.w && !por.w) perP = scale(v, 1 / sz.count, true); // "1 serv" ≙ "1 scoop", "3 pcs" ≙ "1 cookie" ×3
+    if (!perP) { pName = null; pW = null; }
+    const label = pName ? `1 ${pName}${pW ? ` (${r1(pW)} ${unit})` : ''}` : `100 ${unit}`;
+    const labelKcal = Math.round(pName ? perP.kcal : (perG ? perG.kcal * 100 : v.kcal));
+    return { ...base, unit, perG, perP, pName, pW, label, labelKcal, v };
+  }
+  const basisLabel = (f) => f.label;
 
   // Save sheet
   let sf = null; // { cands, i, basis }
@@ -986,7 +1008,7 @@
     }
     $('#suggest').innerHTML = (q ? '' : '<div class="sghead">My foods</div>') + sugView.map((x, i) => x.kind === 'meal'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.m.name)}</b><small>Logged before · ${Math.round(num(x.m.total.kcal))} kcal</small></span><span class="plus1">+</span></button>`
-      : `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.f.name)}</b><small>${basisLabel(x.f)} · ${Math.round(x.f.v.kcal)} kcal</small></span><span class="plus1">›</span></button>`).join('');
+      : `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.f.name)}</b><small>${x.f.label} · ${x.f.labelKcal} kcal</small></span><span class="plus1">›</span></button>`).join('');
     $('#suggest').hidden = !sugView.length || document.activeElement !== $('#mealText');
   }
   $('#mealText').addEventListener('input', renderSuggest);
@@ -1002,50 +1024,52 @@
     $('#mealText').value = ''; closeSheets(); addEntry(copy, dayKey(), `${copy.name} · ${Math.round(num(copy.total.kcal))} kcal`);
   });
 
-  // Amount sheet: grams/ml or servings → scaled values → Add
-  let af = null; // { f, mode }
+  // Amount sheet: portions (slices, glasses, scoops…) or grams/ml → scaled values → Add
+  let af = null; // { f, mode: 'p' | 'w' }
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   function openAmount(f) {
-    const canW = f.basis === '100' || !!f.size; const canS = f.basis === 'serving' || !!f.size;
-    af = { f, canW, canS, mode: f.basis === '100' ? 'w' : 's' };
+    af = { f, mode: f.perP ? 'p' : 'w' };
     $('#amtName').textContent = f.name;
     $('#amtW').textContent = f.unit === 'ml' ? 'ml' : 'Grams';
-    $('#amtMode').hidden = !(canW && canS);
+    const pb = $('#amtMode').querySelector('[data-m="s"]'); pb.dataset.m = 's'; pb.textContent = f.pName ? cap(PLUR[f.pName] || f.pName + 's') : 'Servings';
+    $('#amtMode').hidden = !(f.perP && f.perG);
     $('#amtDel').hidden = !f.mine;
     setMode(af.mode); closeSheets(); $('#amtSheet').hidden = false;
   }
   function setMode(m) {
-    af.mode = m; const f = af.f;
-    document.querySelectorAll('#amtMode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
-    $('#amtUnit').textContent = m === 'w' ? f.unit : (f.size ? `× ${f.size} ${f.unit}` : 'serving');
-    $('#amtVal').value = m === 'w' ? (f.size || 100) : 1;
+    af.mode = m === 's' ? 'p' : m; const f = af.f;
+    document.querySelectorAll('#amtMode button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.m === 's' ? 'p' : b.dataset.m) === af.mode)));
+    $('#amtVal').value = af.mode === 'w' ? (f.pW ? r1(f.pW) : 100) : 1;
     renderAmount();
   }
-  const amtFactor = () => {
-    const f = af.f; const v = num($('#amtVal').value);
-    if (af.mode === 'w') return f.basis === '100' ? v / 100 : v / f.size;
-    return f.basis === 'serving' ? v : v * f.size / 100;
+  const amtVals = () => {
+    const f = af.f; const n = num($('#amtVal').value);
+    return af.mode === 'w' ? scale(f.perG, n) : scale(f.perP, n);
   };
+  const pLabel = (n, f) => `${n} ${n === 1 ? f.pName : (PLUR[f.pName] || f.pName + 's')}`;
   function renderAmount() {
-    const f = af.f; const m = af.mode; const v = num($('#amtVal').value);
-    const quick = m === 'w' ? (f.size ? [f.size / 2, f.size, f.size * 2] : [50, 100, 150, 200]) : [0.5, 1, 1.5, 2];
-    $('#amtQuick').innerHTML = quick.map((q) => `<button type="button" data-q="${q}" aria-pressed="${q === v}">${q}${m === 'w' ? ' ' + f.unit : '×'}</button>`).join('');
-    const o = scale(f.v, amtFactor());
-    $('#amtOut').innerHTML = `<b>${o.kcal}</b> kcal · P ${o.p} · F ${o.f} · C ${o.c}`;
+    const f = af.f; const n = num($('#amtVal').value);
+    $('#amtUnit').textContent = af.mode === 'w' ? f.unit : (n === 1 ? f.pName : (PLUR[f.pName] || f.pName + 's'));
+    const quick = af.mode === 'w' ? (f.pW ? [f.pW, f.pW * 2, f.pW * 3].map(r1) : [50, 100, 150, 200]) : [0.5, 1, 2, 3];
+    $('#amtQuick').innerHTML = quick.map((q) => `<button type="button" data-q="${q}" aria-pressed="${q === n}">${af.mode === 'w' ? `${q} ${f.unit}` : q}</button>`).join('');
+    const o = amtVals();
+    const w = af.mode === 'p' && f.pW ? ` · ${r1(n * f.pW)} ${f.unit}` : '';
+    $('#amtOut').innerHTML = `<b>${o.kcal}</b> kcal · P ${o.p} · F ${o.f} · C ${o.c}${w}`;
   }
   $('#amtMode').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b) setMode(b.dataset.m); });
   $('#amtQuick').addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (b) { $('#amtVal').value = b.dataset.q; renderAmount(); } });
   $('#amtVal').addEventListener('input', renderAmount);
   document.querySelectorAll('#amtSheet [data-a]').forEach((b) => b.addEventListener('click', () => {
-    const step = af.mode === 'w' ? 10 : 0.5;
+    const step = af.mode === 'w' ? (af.f.unit === 'ml' ? 50 : 10) : (num($('#amtVal').value) < 1 ? 0.5 : 1);
     $('#amtVal').value = Math.max(0, r1(num($('#amtVal').value) + Number(b.dataset.a) * step)); renderAmount();
   }));
   $('#amtAdd').addEventListener('click', () => {
-    const f = af.f; const fac = amtFactor(); if (!(fac > 0)) { toast('Enter an amount'); return; }
-    const o = scale(f.v, fac); const v = num($('#amtVal').value);
-    const amt = af.mode === 'w' ? v : (f.size ? r1(v * f.size) : null);
-    const label = af.mode === 'w' ? `${f.name} ${v} ${f.unit}` : `${f.name} × ${v}`;
-    const entry = { id: newId(), at: new Date().toISOString(), name: af.mode === 'w' ? `${f.name} ${v} ${f.unit}` : (v === 1 ? f.name : `${f.name} × ${v}`),
-      input: '', items: [{ item: label, amount: amt, unit: f.unit, ...o }], total: { ...o }, notes: [], confidence: 'high', model: 'food' };
+    const f = af.f; const n = num($('#amtVal').value); if (!(n > 0)) { toast('Enter an amount'); return; }
+    const o = amtVals();
+    const qty = af.mode === 'w' ? `${n} ${f.unit}` : pLabel(n, f) + (f.pW ? ` (${r1(n * f.pW)} ${f.unit})` : '');
+    const amt = af.mode === 'w' ? n : (f.pW ? r1(n * f.pW) : null);
+    const entry = { id: newId(), at: new Date().toISOString(), name: `${f.name} · ${af.mode === 'w' ? `${n} ${f.unit}` : pLabel(n, f)}`,
+      input: '', items: [{ item: `${f.name} ${qty}`, amount: amt, unit: f.unit, ...o }], total: { ...o }, notes: [], confidence: 'high', model: 'food' };
     closeSheets(); addEntry(entry, dayKey(), `${entry.name} · ${o.kcal} kcal`);
   });
   $('#amtDel').addEventListener('click', async () => {
