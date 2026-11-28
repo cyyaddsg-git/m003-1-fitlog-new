@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.16';
+  const VERSION = '2.5.17';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -436,7 +436,7 @@
   // Analyse: the sheet closes at once and the meal shows as "Analysing…" in the list.
   $('#logBtn').addEventListener('click', () => {
     if (!user) { toast('Sign in first'); signIn(); return; }
-    renderAgain(); $('#foodSearch').value = ''; renderFoods(); $('#logSheet').hidden = false;
+    renderAgain(); $('#suggest').hidden = true; $('#logSheet').hidden = false;
   });
   $('#addBtn').addEventListener('click', async () => {
     if (pending) { toast('Still analysing…'); return; }
@@ -893,18 +893,37 @@
     const host = HOST_FOODS.map((e, i) => normFood(e, i));
     return { mine, host };
   };
-  let foodView = [];
-  function renderFoods() {
-    const q = $('#foodSearch').value.trim().toLowerCase();
+  // Type-ahead under "What did you eat?": recent meals (one tap re-logs) + My foods + default library
+  // (tap → amount). Empty box on focus = My foods. It floats over the sheet, nothing below moves.
+  let sugView = [];
+  function renderSuggest() {
+    const q = $('#mealText').value.trim().toLowerCase();
     const { mine, host } = allFoods();
-    foodView = q ? [...mine, ...host].filter((f) => f.name.toLowerCase().includes(q)).slice(0, 20) : mine.slice(0, 12);
-    $('#foodsWrap').hidden = !mine.length && !q && !host.length;
-    $('#foodList').innerHTML = foodView.length ? foodView.map((f, i) => `<button class="frow" type="button" data-f="${i}">
-      <span><b>${esc(f.name)}</b><small>${basisLabel(f)} · ${Math.round(f.v.kcal)} kcal</small></span><span class="plus1">+</span></button>`).join('')
-      : `<p class="muted empty">${q ? 'No match' : 'No saved foods yet'}</p>`;
+    if (!q) sugView = mine.slice(0, 8).map((f) => ({ kind: 'food', f }));
+    else {
+      const words = q.split(/\s+/).filter(Boolean);
+      const hit = (name) => words.every((w) => name.toLowerCase().includes(w));
+      const meals = recentMeals(40).filter((m) => hit(m.name)).slice(0, 3).map((m) => ({ kind: 'meal', m }));
+      const foods = [...mine, ...host].filter((f) => hit(f.name)).slice(0, 8 - meals.length).map((f) => ({ kind: 'food', f }));
+      sugView = [...meals, ...foods];
+    }
+    $('#suggest').innerHTML = (q ? '' : '<div class="sghead">My foods</div>') + sugView.map((x, i) => x.kind === 'meal'
+      ? `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.m.name)}</b><small>Logged before · ${Math.round(num(x.m.total.kcal))} kcal</small></span><span class="plus1">+</span></button>`
+      : `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.f.name)}</b><small>${basisLabel(x.f)} · ${Math.round(x.f.v.kcal)} kcal</small></span><span class="plus1">›</span></button>`).join('');
+    $('#suggest').hidden = !sugView.length || document.activeElement !== $('#mealText');
   }
-  $('#foodSearch').addEventListener('input', renderFoods);
-  $('#foodList').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) openAmount(foodView[+b.dataset.f]); });
+  $('#mealText').addEventListener('input', renderSuggest);
+  $('#mealText').addEventListener('focus', renderSuggest);
+  $('#mealText').addEventListener('blur', () => setTimeout(() => { $('#suggest').hidden = true; }, 180));
+  $('#suggest').addEventListener('pointerdown', (e) => e.preventDefault()); // keep focus while tapping a row
+  $('#suggest').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-s]'); if (!b) return; const x = sugView[+b.dataset.s];
+    $('#suggest').hidden = true; $('#mealText').blur();
+    if (x.kind === 'food') { $('#mealText').value = ''; openAmount(x.f); return; }
+    const copy = JSON.parse(JSON.stringify(x.m));
+    Object.assign(copy, { id: newId(), at: new Date().toISOString(), again: x.m.id, notes: [] }); delete copy.edited;
+    $('#mealText').value = ''; closeSheets(); addEntry(copy, dayKey(), `${copy.name} · ${Math.round(num(copy.total.kcal))} kcal`);
+  });
 
   // Amount sheet: grams/ml or servings → scaled values → Add
   let af = null; // { f, mode }

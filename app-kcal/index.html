@@ -17,7 +17,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f1f8f7">
 <meta name="color-scheme" content="light only">
-<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.16">
+<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.17">
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -116,6 +116,10 @@
 <div class="sheet-bg" id="logSheet" hidden>
   <div class="sheet" role="dialog" aria-label="Log a meal">
     <div class="sheet-top"><button class="xbtn" type="button" data-close aria-label="Close">✕</button><h2>Log a meal</h2><span class="sp"></span></div>
+    <div class="qwrap">
+      <textarea id="mealText" rows="2" placeholder="What did you eat?" autocomplete="off"></textarea>
+      <div class="suggest card" id="suggest" hidden></div>
+    </div>
     <div class="pick">
       <label class="pickbtn"><input type="file" accept="image/*" capture="environment" id="camInput" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Take photo</label>
@@ -123,16 +127,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 2.5-2.5L20 19"/></svg>Choose photo</label>
     </div>
     <div class="thumbs" id="thumbs"></div>
-    <textarea id="mealText" rows="2" placeholder="What did you eat?"></textarea>
     <button class="btn primary big" type="button" id="addBtn">Analyse</button>
     <div id="againWrap" hidden>
       <div class="eyebrow">Recent</div>
       <div class="again" id="again"></div>
-    </div>
-    <div id="foodsWrap" hidden>
-      <div class="eyebrow">My foods</div>
-      <input class="search" id="foodSearch" type="search" placeholder="Search">
-      <div class="card flist" id="foodList"></div>
     </div>
     <button class="textbtn small" type="button" id="manualBtn">Enter manually</button>
   </div>
@@ -288,8 +286,8 @@
 </div>
 
 <div class="toast" id="toast" hidden></div>
-<script src="/lib/generated_libraries.js?v=2.5.16"></script>
-<script src="/app-kcal/gemini-prompt.js?v=2.5.16"></script>
-<script src="/app-kcal/app.js?v=2.5.16"></script>
+<script src="/lib/generated_libraries.js?v=2.5.17"></script>
+<script src="/app-kcal/gemini-prompt.js?v=2.5.17"></script>
+<script src="/app-kcal/app.js?v=2.5.17"></script>
 </body>
 </html>
