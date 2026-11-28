@@ -50,8 +50,8 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .target .big b { font-size: 1.9rem; color: var(--ink); font-variant-numeric: tabular-nums; }
 .mbar { display: grid; grid-template-columns: 28px 1fr auto; gap: 4px 10px; align-items: center; font-size: .86rem; font-variant-numeric: tabular-nums; margin-top: 6px; }
 .mbar .k { font-weight: 700; }
-.mbar .track { height: 6px; background: var(--accent-soft); border-radius: 3px; overflow: hidden; }
-.mbar .fill { height: 100%; background: var(--accent); border-radius: 3px; }
+.mbar .track { display: block; height: 6px; background: var(--accent-soft); border-radius: 3px; overflow: hidden; }
+.mbar .fill { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
 .mbar.over { color: var(--bad); } .mbar.over .fill { background: var(--bad); }
 .mbar.met .fill { background: var(--good); }
 
@@ -86,3 +86,38 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gopt[aria-checked="true"] { border-color: var(--accent); }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: .9rem; z-index: 30; max-width: 90vw; }
 @media (prefers-reduced-motion: no-preference) { .fill { transition: width .2s; } }
+
+/* ---------- v2.5.4: live app parts ---------- */
+.btn { border: 0; border-radius: 14px; min-height: 48px; padding: 0 16px; background: var(--card); box-shadow: var(--shadow); font-weight: 600; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.danger { color: var(--bad); }
+.btn.ghost { background: none; box-shadow: none; color: var(--muted); }
+.signin { display: flex; flex-direction: column; gap: 12px; }
+.avatar.img { background-size: cover; background-position: center; }
+.acc-txt { min-width: 0; overflow-wrap: anywhere; }
+.shot { position: relative; }
+.shot .x { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--ink); color: var(--bg); font-size: .8rem; line-height: 22px; padding: 0; }
+.plus.busy { font-size: 0; background: var(--accent) ; position: relative; }
+.plus.busy::after { content: ""; position: absolute; inset: 17px; border: 3px solid var(--accent-ink); border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.composer.busy textarea, .composer.busy .shot { opacity: .5; pointer-events: none; }
+.list { padding: 4px 16px; }
+.entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; width: 100%; text-align: left; border: 0; background: none; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.entry:last-child { border-bottom: 0; }
+.entry .nm { font-weight: 600; overflow-wrap: anywhere; }
+.entry .tm { color: var(--muted); font-weight: 500; font-size: .82rem; margin-right: 6px; }
+.entry .kc { font-weight: 700; font-variant-numeric: tabular-nums; }
+.entry .mc { grid-column: 1 / -1; color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
+.entry .lo { color: var(--bad); font-size: .74rem; font-weight: 600; margin-left: 4px; }
+.list .empty { padding: 10px 0; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--muted); font-weight: 600; }
+.field input { border: 0; border-radius: 12px; background: var(--card); box-shadow: var(--shadow); min-height: 44px; padding: 0 12px; font-size: 16px; color: var(--ink); width: 100%; }
+.grid.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.items { padding: 6px 14px; font-size: .86rem; }
+.items .it { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.items .it:last-child { border-bottom: 0; }
+.items .it small { grid-column: 1 / -1; color: var(--muted); font-variant-numeric: tabular-nums; }
+.items .note { color: var(--muted); font-style: italic; padding: 6px 0; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.foot { text-align: center; margin: 4px 0 0; }
+.target.over .big b#left { color: var(--bad); }

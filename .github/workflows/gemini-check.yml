@@ -1,0 +1,38 @@
+# Scheduled Gemini check for the Kcal app (pattern copied from Thai-Koala's maintenance.yml).
+# Google retires, slows and releases models without notice; the app is only as good as the first
+# model in its chain. Daily: one meal through every model. Weekly (Sunday): five meals, timed, plus
+# Google's model list → PROMOTE / RETIRED / CANDIDATE / ACCURACY lines in the log.
+# Needs repo secret GEMINI_API_KEY (Settings → Secrets and variables → Actions). Read-only.
+name: gemini-check
+
+on:
+  schedule:
+    - cron: '17 0 * * 1-6'     # Mon–Sat 08:17 Singapore — daily quick probe
+    - cron: '47 1 * * 0'       # Sunday 09:47 Singapore — weekly full probe
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 'Run the full weekly probe'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Gemini — every model in the chain with the real Kcal prompt
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ "${{ github.event.schedule }}" = "47 1 * * 0" ] || [ "${{ inputs.full }}" = "true" ]; then
+            node scripts/probe-models.mjs --full
+          else
+            node scripts/probe-models.mjs
+          fi

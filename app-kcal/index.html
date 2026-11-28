@@ -4,16 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kcal</title>
-<!-- KCAL APP — skeleton (2026-11-28). Its own page, independent of the Fitness app (spec/README.md).
-     One screen: today's target + log. Profile (sign-in, bio, target) is the avatar sheet.
-     No sign-in, AI or cloud wired yet. -->
-<link rel="icon" type="image/svg+xml" href="icon.svg">
+<!-- KCAL APP (v3, 2026-11-28). Its own page, independent of the Fitness app (spec/README.md).
+     One screen: today's target + log. The avatar opens the Profile sheet (sign-in, bio, target).
+     Photos/text → /api/gemini → entry. Data: users/{uid}/data/v3Profile|v3Log|v3Water.
+     Absolute paths on purpose: /app-kcal (no slash) must not resolve app.js to the site root. -->
+<link rel="icon" type="image/svg+xml" href="/app-kcal/icon.svg">
+<link rel="apple-touch-icon" href="/app-kcal/icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kcal">
+<meta name="robots" content="noindex">
 <meta name="theme-color" content="#eef3fb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a1020" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="app.css?v=3.0.0-s2">
+<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.4">
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 </head>
 <body>
 <main class="screen">
@@ -30,16 +36,21 @@
     <button class="avatar" type="button" id="profileBtn" aria-label="Profile, bio and target"></button>
   </div>
 
+  <div class="card signin" id="signinCard" hidden>
+    <div><b>Sign in to start logging</b><div class="muted small">Your log, target and water are saved to your Google account.</div></div>
+    <button class="btn primary" type="button" id="signInBtn">Sign in with Google</button>
+  </div>
+
   <div class="card target">
     <div class="goal" id="goalLine">No target yet — tap your avatar</div>
-    <div class="big"><span><b id="eaten">0</b> eaten</span><span><b id="left">—</b> left</span></div>
+    <div class="big"><span><b id="eaten">0</b> eaten</span><span><b id="left">—</b> <span id="leftLbl">left</span></span></div>
     <div id="macroBars"></div>
   </div>
 
-  <div class="card composer">
+  <div class="card composer" id="composer">
     <div class="shots">
-      <label class="shot"><input type="file" accept="image/*" data-slot="0" hidden><span>📷</span></label>
-      <label class="shot"><input type="file" accept="image/*" data-slot="1" hidden><span>📷</span></label>
+      <label class="shot"><input type="file" accept="image/*" data-slot="0" hidden><span>📷</span><button type="button" class="x" data-clear="0" aria-label="Remove photo" hidden>×</button></label>
+      <label class="shot"><input type="file" accept="image/*" data-slot="1" hidden><span>📷</span><button type="button" class="x" data-clear="1" aria-label="Remove photo" hidden>×</button></label>
     </div>
     <textarea id="mealText" rows="2" placeholder="What did you eat? (optional)"></textarea>
     <button class="plus" id="addBtn" type="button" aria-label="Analyse and log">+</button>
@@ -51,18 +62,18 @@
   </div>
 
   <div class="eyebrow">Log</div>
-  <div class="card list" id="logList"><p class="muted empty">Nothing logged yet.</p></div>
+  <div class="card list" id="logList"></div>
 
 </main>
 
-<!-- Profile sheet: sign-in + bio + target (the only "settings" place) -->
+<!-- Profile sheet: account + bio + target -->
 <div class="sheet-bg" id="profileSheet" hidden>
   <div class="sheet" role="dialog" aria-label="Profile">
-    <div class="sheet-top"><h2>Profile</h2><button class="pill" type="button" id="profileDone">Done</button></div>
+    <div class="sheet-top"><h2>Profile</h2><button class="pill" type="button" data-close>Done</button></div>
     <div class="card account">
-      <span class="avatar lg" aria-hidden="true"></span>
-      <div><b>Not signed in</b><div class="muted small">Sign in to save your log on every device.</div></div>
-      <button class="pill" type="button" id="signInBtn">Sign in</button>
+      <span class="avatar lg" id="accAvatar" aria-hidden="true"></span>
+      <div class="acc-txt"><b id="accName">Not signed in</b><div class="muted small" id="accSub">Sign in to save your log on every device.</div></div>
+      <button class="pill" type="button" id="accBtn">Sign in</button>
     </div>
     <div class="eyebrow">Bio</div>
     <div class="grid">
@@ -80,10 +91,36 @@
     </div>
     <div class="eyebrow">Daily target</div>
     <div class="goals" id="goalOpts"></div>
+    <p class="muted small foot" id="verLine"></p>
+  </div>
+</div>
+
+<!-- Entry sheet: see items, fix numbers, save as my food, delete -->
+<div class="sheet-bg" id="entrySheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Entry">
+    <div class="sheet-top"><h2>Entry</h2><button class="pill" type="button" id="entrySave">Save</button></div>
+    <label class="field">Name<input id="eName" type="text"></label>
+    <div class="grid six">
+      <label>kcal<input id="eKcal" type="number" inputmode="decimal"></label>
+      <label>P g<input id="eP" type="number" inputmode="decimal"></label>
+      <label>F g<input id="eF" type="number" inputmode="decimal"></label>
+      <label>C g<input id="eC" type="number" inputmode="decimal"></label>
+      <label>Su g<input id="eSu" type="number" inputmode="decimal"></label>
+      <label>Fb g<input id="eFb" type="number" inputmode="decimal"></label>
+    </div>
+    <div class="eyebrow">AI breakdown</div>
+    <div class="card items" id="eItems"></div>
+    <div class="row2">
+      <button class="btn" type="button" id="entryFav">☆ Save food</button>
+      <button class="btn danger" type="button" id="entryDel">Delete</button>
+    </div>
+    <button class="btn ghost" type="button" data-close>Cancel</button>
   </div>
 </div>
 
 <div class="toast" id="toast" hidden></div>
-<script src="app.js?v=3.0.0-s2"></script>
+<script src="/lib/generated_libraries.js?v=2.5.4"></script>
+<script src="/app-kcal/gemini-prompt.js?v=2.5.4"></script>
+<script src="/app-kcal/app.js?v=2.5.4"></script>
 </body>
 </html>

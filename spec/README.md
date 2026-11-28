@@ -43,8 +43,8 @@ Report, Body Composition. Old data stays in Firestore; nothing is deleted.
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Spec + clickable skeletons at `/app-kcal/` and `/app-fitness/` | done |
-| 1 | Kcal real: sign-in, Gemini photo analysis, log list, targets, water, sync | next |
-| 2 | Kcal: past-data import (admin + personal account) into food memory | |
+| 1 | Kcal real: sign-in, Gemini photo analysis, log list, targets, water, sync | live 2.5.4 (personal) |
+| 2 | Kcal: food memory = personal saved foods + default library ("admin" = the default food library — no import script needed) | live 2.5.4 |
 | 3 | Kcal: usage limits + paid plan (see kcal-tracker.md "Money") | |
 | 4 | Fitness content: muscle-map SVG, motion clips, final cue text | |
 | 5 | Launch: decide domains/paths, PWA icons + manifests | |
@@ -52,6 +52,12 @@ Report, Body Composition. Old data stays in Firestore; nothing is deleted.
 ## Open questions for YY
 
 1. Logo — 力 rejected; new direction needed (see design.md). Names: keep "FitLog-Koala" for either app?
-2. Which account is "admin" for the import? (Tell the agent directly — this repo is public.)
-3. Fibre is a *minimum*: shown green when reached instead of red when exceeded — OK?
-4. Kcal pricing direction (free quota + subscription?) — see kcal-tracker.md.
+2. Fibre is a *minimum*: shown green when reached instead of red when exceeded — OK?
+3. Kcal pricing direction (free quota + subscription?) — see kcal-tracker.md.
+
+## Gemini upkeep
+
+`.github/workflows/gemini-check.yml` runs `scripts/probe-models.mjs` (pattern from Thai-Koala):
+daily one meal per model, Sunday five meals timed + Google's model list. Read its log for
+PROMOTE / RETIRED / CANDIDATE / ACCURACY / MISMATCH. The prompt and chain live once in
+`app-kcal/gemini-prompt.js`; keep `ALLOWED_MODELS` in `api/gemini.ts` in step.
