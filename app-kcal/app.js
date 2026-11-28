@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.13';
+  const VERSION = '2.5.14';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -254,7 +254,7 @@
         </button>
         ${open ? `<div class="more">
           <div class="mc">P ${r1(t.p)} · F ${r1(t.f)} · C ${r1(t.c)} · Su ${r1(t.su)} · Fb ${r1(t.fb)}</div>${items}
-          <div class="acts"><button type="button" class="pill" data-id="${esc(e.id)}">Edit</button><button type="button" class="pill danger" data-del="${esc(e.id)}">Delete</button></div>
+          <div class="acts"><button type="button" class="pill star" data-save="${esc(e.id)}">☆ Save</button><button type="button" class="pill" data-id="${esc(e.id)}">Edit</button><button type="button" class="pill danger" data-del="${esc(e.id)}">Delete</button></div>
         </div>` : ''}</div>`;
     }).join('') : (pend ? '' : `<p class="muted empty">${user ? 'No meals yet' : ''}</p>`));
   }
@@ -373,7 +373,7 @@
 
   function toEntry(res, text) {
     const items = res.items.map((it) => {
-      const o = { item: String(it.item || 'Item') };
+      const o = { item: String(it.item || 'Item'), amount: num(it.amount) || null, unit: it.unit === 'ml' ? 'ml' : (num(it.amount) ? 'g' : null) };
       KEYS.forEach((k) => { o[k] = k === 'kcal' ? Math.round(num(it[k])) : r1(it[k]); });
       return o;
     });
@@ -433,7 +433,7 @@
   // Analyse: the sheet closes at once and the meal shows as "Analysing…" in the list.
   $('#logBtn').addEventListener('click', () => {
     if (!user) { toast('Sign in first'); signIn(); return; }
-    renderAgain(); $('#logSheet').hidden = false;
+    renderAgain(); $('#foodSearch').value = ''; renderFoods(); $('#logSheet').hidden = false;
   });
   $('#addBtn').addEventListener('click', async () => {
     if (pending) { toast('Still analysing…'); return; }
@@ -483,6 +483,8 @@
   $('#logList').addEventListener('click', (e) => {
     const tg = e.target.closest('[data-toggle]');
     if (tg) { const id = tg.dataset.toggle; openMeals.has(id) ? openMeals.delete(id) : openMeals.add(id); renderLog(); return; }
+    const sv = e.target.closest('[data-save]');
+    if (sv) { const m = (log[dayKey()] || []).find((x) => x.id === sv.dataset.save); if (m) openSave(m); return; }
     const del = e.target.closest('[data-del]');
     if (del) {
       const m = (log[dayKey()] || []).find((x) => x.id === del.dataset.del);
@@ -673,6 +675,158 @@
     const b = e.target.closest('[data-mid]'); if (!b) return;
     const m = (moves[dayKey()] || []).find((x) => x.id === b.dataset.mid); if (!m || !confirm(`Delete “${m.name}”?`)) return;
     moves[dayKey()] = moves[dayKey()].filter((x) => x !== m); save('move'); renderMoves(); renderTarget();
+  });
+
+  // ---------- saved foods: one standard basis each — per 100 g|ml, or per serving (size g|ml) ----------
+  const V = (o) => { const v = {}; KEYS.forEach((k) => { v[k] = num(o[k]); }); return v; };
+  const scale = (v, f) => { const o = {}; KEYS.forEach((k) => { o[k] = k === 'kcal' ? Math.round(v[k] * f) : r1(v[k] * f); }); return o; };
+  const cleanName = (t) => String(t || '').replace(/^\[lib\]\s*/i, '').replace(/\s*\((?:[^)]*\d+(?:\.\d+)?\s*(?:g|ml)[^)]*)\)/ig, '').replace(/\s+\d+(?:\.\d+)?\s*(?:g|ml)\b.*$/i, '').trim() || String(t || 'Food');
+  const amountOf = (it) => {
+    if (num(it.amount) > 0) return { amt: num(it.amount), unit: it.unit === 'ml' ? 'ml' : 'g' };
+    const m = String(it.item || '').match(/(\d+(?:\.\d+)?)\s*(g|ml)\b/i);
+    return m ? { amt: +m[1], unit: m[2].toLowerCase() } : { amt: null, unit: 'g' };
+  };
+  // Any library entry (v2 custom food, default library row, or one saved here) → one shape.
+  function normFood(e, i) {
+    const base = { id: e.id || 'host-' + i, name: e.item, v: V(e), mine: !!e.id && !String(e.id).startsWith('seed-') };
+    if (e.basis) return { ...base, basis: e.basis, unit: e.unit === 'ml' ? 'ml' : 'g', size: num(e.servingSize) || null };
+    const sv = String(e.serving || [e.qty, e.unit].filter(Boolean).join(' ') || '');
+    let m = sv.match(/^\s*100\s*(g|ml)\s*$/i);
+    if (m) return { ...base, basis: '100', unit: m[1].toLowerCase(), size: null };
+    m = sv.match(/(\d+(?:\.\d+)?)\s*(g|ml)\b/i);
+    return { ...base, basis: 'serving', unit: m ? m[2].toLowerCase() : 'g', size: m ? +m[1] : null, label: sv && !/^1\s*serv/i.test(sv) ? sv : '' };
+  }
+  const basisLabel = (f) => f.basis === '100' ? `100 ${f.unit}` : (f.size ? `1 serving (${f.size} ${f.unit})` : (f.label || '1 serving'));
+
+  // Save sheet
+  let sf = null; // { cands, i, basis }
+  function openSave(entry) {
+    const items = entry.items || [];
+    const amts = items.map(amountOf);
+    const sameUnit = amts.length && amts.every((a) => a.amt && a.unit === amts[0].unit);
+    const whole = { label: 'Whole meal', name: cleanName(entry.name), v: V(entry.total || {}),
+      amt: sameUnit ? amts.reduce((t, a) => t + a.amt, 0) : null, unit: sameUnit ? amts[0].unit : 'g' };
+    const cands = [whole];
+    if (items.length > 1) items.forEach((it, k) => cands.push({ label: cleanName(it.item), name: cleanName(it.item), v: V(it), amt: amts[k].amt, unit: amts[k].unit }));
+    sf = { cands, i: 0, basis: null };
+    $('#sfPick').innerHTML = cands.length > 1 ? cands.map((c, k) => `<button class="chip" type="button" data-k="${k}">${esc(c.label)}</button>`).join('') : '';
+    pickCand(0); closeSheets(); $('#foodSheet').hidden = false;
+  }
+  function pickCand(k) {
+    sf.i = k; const c = sf.cands[k];
+    sf.basis = c.amt ? '100' : 'serving';
+    $('#sfName').value = c.name; $('#sfSize').value = c.amt || '';
+    renderSave();
+  }
+  function renderSave() {
+    const c = sf.cands[sf.i];
+    document.querySelectorAll('#sfPick .chip').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.k === sf.i)));
+    $('#sf100').textContent = `Per 100 ${c.unit}`; $('#sf100').disabled = !c.amt;
+    document.querySelectorAll('#sfBasis button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.b === sf.basis)));
+    $('#sfSizeRow').hidden = sf.basis !== 'serving'; $('#sfSizeUnit').textContent = c.unit;
+    const size = num($('#sfSize').value);
+    const per = sf.basis === '100' ? scale(c.v, 100 / c.amt) : (c.amt && size ? scale(c.v, size / c.amt) : scale(c.v, 1));
+    $('#sfVals').innerHTML = [['kcal', 'kcal'], ['p', 'Protein g'], ['f', 'Fat g'], ['c', 'Carbs g'], ['su', 'Sugar g'], ['fb', 'Fibre g']]
+      .map(([k, l]) => `<div><b>${per[k]}</b>${l}</div>`).join('');
+    $('#sfEq').textContent = sf.basis === '100'
+      ? `This meal: ${c.amt} ${c.unit} = ${Math.round(c.v.kcal)} kcal`
+      : (size ? `= ${Math.round(per.kcal * 100 / size)} kcal per 100 ${c.unit}` : '');
+    sf.per = per; sf.size = size;
+  }
+  $('#sfPick').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) pickCand(+b.dataset.k); });
+  $('#sfBasis').addEventListener('click', (e) => { const b = e.target.closest('[data-b]'); if (b && !b.disabled) { sf.basis = b.dataset.b; renderSave(); } });
+  $('#sfSize').addEventListener('input', renderSave);
+  async function writeLibrary(mutate) {
+    const snap = await dataDoc('library').get();
+    let lib = [];
+    if (snap.exists) { try { lib = JSON.parse(snap.data().payload) || []; } catch { lib = []; } }
+    lib = mutate(lib);
+    await dataDoc('library').set({ payload: JSON.stringify(lib), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+    myFoods = lib.filter((x) => x && x.item && !String(x.id || '').startsWith('seed-'));
+  }
+  $('#sfSave').addEventListener('click', async () => {
+    const c = sf.cands[sf.i];
+    const name = $('#sfName').value.trim() || c.name;
+    // Per 100 g|ml still remembers the portion it came from (e.g. 1 piece = 60 g) so servings work later.
+    const size = sf.basis === 'serving' ? (num($('#sfSize').value) || null) : (c.amt || null);
+    const food = { id: 'k3f-' + newId(), item: name, brand: '', basis: sf.basis, unit: c.unit, servingSize: size,
+      serving: sf.basis === '100' ? `100 ${c.unit}` : (size ? `1 serving (${size} ${c.unit})` : '1 serving'),
+      ...sf.per, addedAt: new Date().toISOString() };
+    try {
+      await writeLibrary((lib) => [...lib.filter((x) => String(x.item || '').toLowerCase() !== name.toLowerCase() || String(x.id || '').startsWith('seed-')), food]);
+      closeSheets(); toast(`☆ ${name} saved`);
+    } catch (e) { console.error(e); toast('Could not save (' + (e.code || e.message) + ')'); }
+  });
+
+  // My foods in the Log meal sheet; search also finds the default library.
+  const allFoods = () => {
+    const mine = myFoods.map(normFood).reverse();
+    const host = HOST_FOODS.map((e, i) => normFood(e, i));
+    return { mine, host };
+  };
+  let foodView = [];
+  function renderFoods() {
+    const q = $('#foodSearch').value.trim().toLowerCase();
+    const { mine, host } = allFoods();
+    foodView = q ? [...mine, ...host].filter((f) => f.name.toLowerCase().includes(q)).slice(0, 20) : mine.slice(0, 12);
+    $('#foodsWrap').hidden = !mine.length && !q && !host.length;
+    $('#foodList').innerHTML = foodView.length ? foodView.map((f, i) => `<button class="frow" type="button" data-f="${i}">
+      <span><b>${esc(f.name)}</b><small>${basisLabel(f)} · ${Math.round(f.v.kcal)} kcal</small></span><span class="plus1">+</span></button>`).join('')
+      : `<p class="muted empty">${q ? 'No match' : 'No saved foods yet'}</p>`;
+  }
+  $('#foodSearch').addEventListener('input', renderFoods);
+  $('#foodList').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) openAmount(foodView[+b.dataset.f]); });
+
+  // Amount sheet: grams/ml or servings → scaled values → Add
+  let af = null; // { f, mode }
+  function openAmount(f) {
+    const canW = f.basis === '100' || !!f.size; const canS = f.basis === 'serving' || !!f.size;
+    af = { f, canW, canS, mode: f.basis === '100' ? 'w' : 's' };
+    $('#amtName').textContent = f.name;
+    $('#amtW').textContent = f.unit === 'ml' ? 'ml' : 'Grams';
+    $('#amtMode').hidden = !(canW && canS);
+    $('#amtDel').hidden = !f.mine;
+    setMode(af.mode); closeSheets(); $('#amtSheet').hidden = false;
+  }
+  function setMode(m) {
+    af.mode = m; const f = af.f;
+    document.querySelectorAll('#amtMode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+    $('#amtUnit').textContent = m === 'w' ? f.unit : (f.size ? `× ${f.size} ${f.unit}` : 'serving');
+    $('#amtVal').value = m === 'w' ? (f.size || 100) : 1;
+    renderAmount();
+  }
+  const amtFactor = () => {
+    const f = af.f; const v = num($('#amtVal').value);
+    if (af.mode === 'w') return f.basis === '100' ? v / 100 : v / f.size;
+    return f.basis === 'serving' ? v : v * f.size / 100;
+  };
+  function renderAmount() {
+    const f = af.f; const m = af.mode; const v = num($('#amtVal').value);
+    const quick = m === 'w' ? (f.size ? [f.size / 2, f.size, f.size * 2] : [50, 100, 150, 200]) : [0.5, 1, 1.5, 2];
+    $('#amtQuick').innerHTML = quick.map((q) => `<button type="button" data-q="${q}" aria-pressed="${q === v}">${q}${m === 'w' ? ' ' + f.unit : '×'}</button>`).join('');
+    const o = scale(f.v, amtFactor());
+    $('#amtOut').innerHTML = `<b>${o.kcal}</b> kcal · P ${o.p} · F ${o.f} · C ${o.c}`;
+  }
+  $('#amtMode').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b) setMode(b.dataset.m); });
+  $('#amtQuick').addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (b) { $('#amtVal').value = b.dataset.q; renderAmount(); } });
+  $('#amtVal').addEventListener('input', renderAmount);
+  document.querySelectorAll('#amtSheet [data-a]').forEach((b) => b.addEventListener('click', () => {
+    const step = af.mode === 'w' ? 10 : 0.5;
+    $('#amtVal').value = Math.max(0, r1(num($('#amtVal').value) + Number(b.dataset.a) * step)); renderAmount();
+  }));
+  $('#amtAdd').addEventListener('click', () => {
+    const f = af.f; const fac = amtFactor(); if (!(fac > 0)) { toast('Enter an amount'); return; }
+    const o = scale(f.v, fac); const v = num($('#amtVal').value);
+    const amt = af.mode === 'w' ? v : (f.size ? r1(v * f.size) : null);
+    const label = af.mode === 'w' ? `${f.name} ${v} ${f.unit}` : `${f.name} × ${v}`;
+    const entry = { id: newId(), at: new Date().toISOString(), name: af.mode === 'w' ? `${f.name} ${v} ${f.unit}` : (v === 1 ? f.name : `${f.name} × ${v}`),
+      input: '', items: [{ item: label, amount: amt, unit: f.unit, ...o }], total: { ...o }, notes: [], confidence: 'high', model: 'food' };
+    closeSheets(); addEntry(entry, dayKey(), `${entry.name} · ${o.kcal} kcal`);
+  });
+  $('#amtDel').addEventListener('click', async () => {
+    const f = af.f; if (!f.mine || !confirm(`Remove “${f.name}” from My foods?`)) return;
+    try { await writeLibrary((lib) => lib.filter((x) => x.id !== f.id)); closeSheets(); toast('Removed'); }
+    catch (e) { toast('Could not remove (' + (e.code || e.message) + ')'); }
   });
 
   // ---------- profile sheet ----------

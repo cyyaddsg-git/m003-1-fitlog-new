@@ -270,3 +270,28 @@ textarea#mealText:focus { outline: 2px solid var(--accent); }
 .gem { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
 .gem span { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: .86rem; opacity: .9; }
 .gem b { font-size: 1.05rem; font-variant-numeric: tabular-nums; opacity: 1; }
+
+/* ---------- 2.5.14: save food (per 100 g|ml or per serving) + My foods ---------- */
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: #e3eae9; border-radius: 13px; padding: 3px; gap: 3px; }
+.seg button { border: 0; background: none; border-radius: 10px; padding: 10px 6px; font-weight: 650; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
+.inunit { display: flex; align-items: center; gap: 8px; }
+.inunit input { flex: 1; }
+.inunit span { color: var(--muted); font-weight: 650; }
+.vals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.vals div { background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 9px 11px; font-size: .74rem; color: var(--muted); font-weight: 600; }
+.vals b { display: block; font-size: 1.1rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+#sfPick .chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); box-shadow: none; }
+.search { border: 0; border-radius: 12px; background: var(--card); box-shadow: var(--shadow); min-height: 42px; padding: 0 12px; font-size: 16px; width: 100%; margin-bottom: 8px; color: var(--ink); }
+.flist { padding: 0 14px; }
+.frow { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; border: 0; background: none; text-align: left; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.frow:last-child { border-bottom: 0; }
+.frow b { display: block; font-size: .95rem; } .frow small { color: var(--muted); font-size: .78rem; }
+.frow .plus1 { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 800; }
+.amt { display: flex; flex-direction: column; gap: 12px; padding: 18px 14px; }
+.qs { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.qs button { border: 0; border-radius: 99px; background: var(--bg); padding: 7px 14px; font-weight: 650; font-size: .88rem; }
+.qs button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.amtout { text-align: center; color: var(--muted); font-weight: 600; font-size: .9rem; }
+.amtout b { color: var(--ink); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.pill.star { background: #fff6dc; color: #b07a00; }
