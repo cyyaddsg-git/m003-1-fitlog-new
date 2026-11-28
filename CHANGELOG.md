@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.16
+agent: Claude
+change: Kcal: "All meals ›" without the +N count; date pill text back to normal size; calendar's Today is a small "Go to today" link; Trends metric picker is 4 icon tabs and Week/Month/Year is a compact W/M/Y switch in the chart header.
+
 version: v2.5.15
 agent: Claude
 change: Kcal: meals card shows the latest 3 with "+N more · All meals ›" opening a day-by-day meal history (tap a meal to open it, tap a day to go there). Tap the date pill to open a calendar (dots = logged, red = over goal). Last 7 days card opens Trends: Kcal / Water / Exercise / Weight by Week / Month / Year, goal line, tap a bar for its value, averages and days on goal.

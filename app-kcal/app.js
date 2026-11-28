@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.15';
+  const VERSION = '2.5.16';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -245,7 +245,6 @@
     const shown = list.slice(0, 3);
     const anyMeals = Object.values(log).some((d) => d && d.length);
     $('#allMeals').hidden = !anyMeals;
-    $('#allMeals').textContent = list.length > 3 ? `+${list.length - 3} more · All meals ›` : 'All meals ›';
     $('#logList').innerHTML = pend + (shown.length ? shown.map((e) => {
       const t = e.total || {};
       const tm = e.at ? new Date(e.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
@@ -674,7 +673,7 @@
       $('#trStats').innerHTML = `<div><b>${n ? def.fmt(first) : '—'}</b>Start</div><div><b>${n ? (last - first > 0 ? '+' : '') + r1(last - first) : '—'}</b>Change kg</div><div><b>${goal ? def.fmt(goal) : '—'}</b>Goal</div>`;
     } else {
       const avg = n ? sum / n : 0;
-      $('#trSel').innerHTML = n ? `<b>${def.fmt(avg)}</b> ${def.label} ${trR === 'year' && def.agg === 'sum' ? 'per month' : 'per day'} (avg)` : 'Nothing logged';
+      $('#trSel').innerHTML = n ? `<b>${def.fmt(avg)}</b> ${def.label} · avg/${trR === 'year' && def.agg === 'sum' ? 'month' : 'day'}` : 'Nothing logged';
       const third = trM === 'kcal' && goal ? [`${trPts.filter((p) => p.v && p.v <= goal).length}/${n}`, trR === 'year' ? 'Months on goal' : 'Days on goal'] : trM === 'water' && goal ? [`${trPts.filter((p) => p.v >= goal).length}/${n}`, trR === 'year' ? 'Months on target' : 'Days on target'] : [def.fmt(Math.max(0, ...vals)), 'Best'];
       $('#trStats').innerHTML = `<div><b>${def.fmt(avg)}</b>Average</div><div><b>${n}</b>${trR === 'year' ? 'Months' : 'Days'} logged</div><div><b>${third[0]}</b>${third[1]}</div>`;
     }
