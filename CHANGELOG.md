@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.9
+agent: Claude
+change: Kcal palette changed from power blue to Tiffany blue (hero, buttons, icon, theme colour), light and dark. Cloud-save message shows once per session and confirms "Saved to cloud ✓" when it recovers.
+
 version: v2.5.8
 agent: Claude
 change: Kcal redesign after "ugly, don't know how to use": one blue hero card (kcal-left ring + protein/fat/carbs/sugar/fibre), one big "＋ Log meal" button at the bottom opening a simple sheet (Take photo / Choose photo / words / Analyse, plus eat-it-again chips and manual entry), water as one row with − / +, weight as one row opening its own sheet, meals list with an "Analysing…" placeholder while Gemini works, and a 3-step "How to use" card until a target is set and a first meal logged. Neutral background; blue only for the hero and actions; red only for over.
