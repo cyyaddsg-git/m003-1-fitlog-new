@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.19';
+  const VERSION = '2.5.20';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -177,7 +177,7 @@
     if (!w || !h || !a) return null;
     const bmr = 10 * w + 6.25 * h - 5 * a + (p.sex === 'male' ? 5 : -161); // Mifflin–St Jeor
     const tdee = bmr * (+p.act || 1.2);
-    return GOALS.map((g) => {
+    return GOALS.map((g) => ({ ...g, bmr: Math.round(bmr), tdee: Math.round(tdee) })).map((g) => {
       const kcal = Math.round(g.kcal(tdee, bmr) / 10) * 10;
       const pG = Math.round(g.pPerKg * w);
       const fG = Math.round(kcal * g.fatPct / 9);
@@ -207,7 +207,7 @@
     $('#dayLabel').textContent = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
     $('#hello').textContent = user ? `Hi, ${(user.displayName || 'there').split(' ')[0]}` : 'Kcal';
     $('#dayNext').disabled = dayOffset >= 0;
-    $('#signinCard').hidden = !!user;
+    $('#signInBtn').hidden = !!user; $('.daypill').hidden = !user;
     const av = $('#avatarImg');
     if (user && user.photoURL) { av.style.backgroundImage = `url("${user.photoURL}")`; av.classList.add('img'); }
     else { av.style.backgroundImage = ''; av.classList.remove('img'); }
@@ -1026,13 +1026,31 @@
     catch (e) { toast('Could not remove (' + (e.code || e.message) + ')'); }
   });
 
+  // ---------- plan details (Profile → i) ----------
+  function renderInfo() {
+    const ts = targetsFor(profile); if (!ts) return;
+    const t = ts.find((g) => g.id === profile.goal) || ts.find((g) => g.id === 'maintain');
+    const w = num(profile.weight);
+    $('#infoTitle').textContent = t.name;
+    $('#infoBurn').innerHTML = `<div class="tr"><span>Resting burn (BMR)</span><b>${t.bmr.toLocaleString()} kcal</b></div>
+      <div class="tr"><span>Daily burn (× activity)</span><b>${t.tdee.toLocaleString()} kcal</b></div>
+      <div class="tr strong"><span>Daily goal</span><b>${t.kcal.toLocaleString()} kcal</b></div>`;
+    const rows = [['Protein', t.p, 4, w ? `${r1(t.p / w)} g/kg` : ''], ['Fat', t.f, 9, ''], ['Carbs', t.c, 4, '']];
+    const total = rows.reduce((s, r) => s + r[1] * r[2], 0);
+    $('#infoMacros').innerHTML = `<div class="tr th"><span></span><span>g</span><span>kcal</span><span>%</span></div>`
+      + rows.map(([n, g, k, x]) => `<div class="tr"><span>${n}${x ? `<small>${x}</small>` : ''}</span><b>${g}</b><b>${g * k}</b><b>${Math.round(g * k / total * 100)}</b></div>`).join('')
+      + `<div class="tr strong"><span>Total</span><b></b><b>${total.toLocaleString()}</b><b>100</b></div>`
+      + `<div class="tr sub"><span>Sugar (in carbs)</span><b>≤ ${t.su}</b><b></b><b></b></div><div class="tr sub"><span>Fibre (in carbs)</span><b>≥ ${t.fb}</b><b></b><b></b></div>`;
+  }
+  $('#infoBtn').addEventListener('click', () => { renderInfo(); $('#infoSheet').hidden = false; });
+
   // ---------- profile sheet ----------
   const PF = { sex: '#pSex', age: '#pAge', height: '#pHeight', weight: '#pWeight', act: '#pAct' };
   function renderProfile() {
     $('#accName').textContent = user ? (user.displayName || 'Signed in') : 'Not signed in';
-    $('#accSub').textContent = user ? user.email : 'Sign in to save your log on every device.';
+    $('#accSub').textContent = user ? user.email : '';
     $('#accBtn').textContent = user ? 'Sign out' : 'Sign in';
-    $('#accBtn').classList.toggle('danger', !!user);
+    $('#accBtn').classList.toggle('danger', !!user); $('#infoBtn').hidden = !targetsFor(profile);
     const acc = $('#accAvatar');
     acc.style.backgroundImage = user && user.photoURL ? `url("${user.photoURL}")` : '';
     acc.classList.toggle('img', !!(user && user.photoURL));
@@ -1061,6 +1079,7 @@
   // Called when a sheet the full list opened is dismissed: go back to the list.
   function maybeBackToHist() { if (!backToHist) return; backToHist = false; renderHist(); $('#histSheet').hidden = false; }
   document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => {
+    if (!$('#infoSheet').hidden) { $('#infoSheet').hidden = true; return; } // back to the profile under it
     const fromSave = !$('#foodSheet').hidden; closeSheets(); if (fromSave) maybeBackToHist(); else backToHist = false;
   }));
   document.querySelectorAll('.sheet-bg').forEach((bg) => bg.addEventListener('click', (e) => { if (e.target === bg) closeSheets(); }));

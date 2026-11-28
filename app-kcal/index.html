@@ -17,7 +17,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f1f8f7">
 <meta name="color-scheme" content="light only">
-<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.19">
+<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.20">
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -28,8 +28,9 @@
   <header class="hdr">
     <button class="me" type="button" id="profileBtn" aria-label="Profile and target">
       <span class="avatar" id="avatarImg" aria-hidden="true"></span>
-      <span class="me-txt"><b id="hello">Hi there</b><span class="me-sub" id="dayLabel"></span></span>
+      <span class="me-txt"><b id="hello">Kcal</b><span class="me-sub" id="dayLabel"></span></span>
     </button>
+    <button class="pill signin-pill" type="button" id="signInBtn" hidden>Sign in</button>
     <div class="daypill">
       <button type="button" id="dayPrev" aria-label="Previous day">‹</button>
       <button type="button" class="daybtn" id="dayTitle" aria-label="Pick a date">Today</button>
@@ -37,9 +38,6 @@
     </div>
   </header>
 
-  <section class="card signin" id="signinCard" hidden>
-    <button class="btn primary" type="button" id="signInBtn">Sign in with Google</button>
-  </section>
 
   <!-- Hero: kcal ring + macros -->
   <section class="hero" id="hero">
@@ -188,7 +186,8 @@
     <div class="sheet-top"><button class="xbtn" type="button" data-close aria-label="Close">✕</button><h2>Profile</h2><span class="sp"></span></div>
     <div class="card account">
       <span class="avatar lg" id="accAvatar" aria-hidden="true"></span>
-      <div class="acc-txt"><b id="accName">Not signed in</b><div class="muted small" id="accSub">Sign in to save your log on every device.</div></div>
+      <div class="acc-txt"><b id="accName">Not signed in</b><div class="muted small" id="accSub"></div></div>
+      <button class="pill" type="button" id="accBtn">Sign in</button>
     </div>
     <div class="eyebrow">Bio</div>
     <div class="grid">
@@ -204,9 +203,8 @@
         <option value="1.9">Extra — physical job + training</option>
       </select></label>
     </div>
-    <div class="eyebrow">Daily target</div>
+    <div class="eyebrow eyerow">Daily target<button class="ibtn" type="button" id="infoBtn" aria-label="Plan details">i</button></div>
     <div class="goals" id="goalOpts"></div>
-    <button class="textbtn danger signout" type="button" id="accBtn">Sign out</button>
     <p class="muted small foot" id="verLine"></p>
   </div>
 </div>
@@ -285,9 +283,18 @@
   </div>
 </div>
 
+<!-- Plan details (from Profile → ⓘ) -->
+<div class="sheet-bg" id="infoSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Plan details">
+    <div class="sheet-top"><button class="xbtn" type="button" data-close aria-label="Close">✕</button><h2 id="infoTitle">Plan</h2><span class="sp"></span></div>
+    <div class="card tbl" id="infoBurn"></div>
+    <div class="card tbl" id="infoMacros"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
-<script src="/lib/generated_libraries.js?v=2.5.19"></script>
-<script src="/app-kcal/gemini-prompt.js?v=2.5.19"></script>
-<script src="/app-kcal/app.js?v=2.5.19"></script>
+<script src="/lib/generated_libraries.js?v=2.5.20"></script>
+<script src="/app-kcal/gemini-prompt.js?v=2.5.20"></script>
+<script src="/app-kcal/app.js?v=2.5.20"></script>
 </body>
 </html>

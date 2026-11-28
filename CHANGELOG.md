@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.20
+agent: Claude
+change: Kcal: Sign in sits in the header (photo + "Kcal" + Sign in) instead of a separate card; in Profile, Sign in / Sign out is in the top account card. New "i" next to Daily target opens Plan details: resting burn, daily burn, goal, and a protein/fat/carbs table (g, kcal, %, g/kg) with sugar and fibre limits.
+
 version: v2.5.19
 agent: Claude
 change: Kcal: calories always match the macros. AI items now include alcohol grams; if an item's kcal is more than 15% away from 4·P + 4·C − 2·fibre + 9·F + 7·alcohol, kcal is corrected to the macros (labels stay as read). In Edit, changing protein/fat/carbs/fibre recalculates kcal, and changing kcal scales the macros. Prompt kcal-3.2.

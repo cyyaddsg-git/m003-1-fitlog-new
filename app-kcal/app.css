@@ -371,3 +371,22 @@ textarea#mealText:focus { outline: 2px solid var(--accent); }
 .spin { flex: none; width: 16px; height: 16px; border: 2.5px solid var(--accent); border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
 .hday .card.list { padding: 0 14px; }
 .hhead { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 4px 6px; font-weight: 700; }
+
+/* ---------- 2.5.20: sign in in the header / account card; plan details ---------- */
+.signin-pill { flex: none; }
+.account { grid-template-columns: auto minmax(0, 1fr) auto; }
+.eyerow { display: flex; align-items: center; gap: 8px; }
+.ibtn { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--accent); background: none; color: var(--accent); font: italic 700 .78rem Georgia, serif; line-height: 1; padding: 0; text-transform: none; }
+#infoSheet { z-index: 25; }
+.tbl { padding: 4px 16px; }
+.tbl .tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+#infoMacros .tr { grid-template-columns: minmax(0, 1fr) 48px 56px 40px; text-align: right; }
+.tbl .tr:last-child { border-bottom: 0; }
+.tbl .tr > span:first-child { text-align: left; font-weight: 600; }
+.tbl .tr small { display: block; color: var(--muted); font-weight: 500; font-size: .74rem; }
+.tbl .tr b { font-variant-numeric: tabular-nums; }
+.tbl .th span { font-size: .72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.tbl .strong { border-top: 1.5px solid var(--ink); }
+.tbl .strong > * { font-weight: 800; }
+.tbl .sub { color: var(--muted); }
+.tbl .sub b { font-weight: 600; }
