@@ -192,3 +192,60 @@ textarea#mealText:focus { outline: 2px solid var(--accent); }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px) + 12px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 14px; font-size: .9rem; z-index: 30; width: max-content; max-width: calc(100vw - 32px); display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); }
 .toast button { border: 0; background: none; color: #81d8d0; font-weight: 750; padding: 6px 2px; min-height: 32px; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------- 2.5.11: header, ✕ sheets, steppers (YY: no Save buttons; scale-app pattern) ---------- */
+.hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0 2px; }
+.me { display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 0; text-align: left; min-width: 0; }
+.me .avatar { width: 52px; height: 52px; border: 2px solid #fff; }
+.me-txt { display: flex; flex-direction: column; min-width: 0; }
+.me-txt b { font-size: 1.25rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-sub { color: var(--muted); font-size: .86rem; }
+.daypill { display: flex; align-items: center; background: var(--card); border-radius: 99px; box-shadow: var(--shadow); height: 40px; flex: none; }
+.daypill button { border: 0; background: none; width: 34px; height: 40px; color: var(--accent); font-size: 1.3rem; line-height: 1; }
+.daypill button:disabled { color: var(--line); }
+.daypill span { font-weight: 700; font-size: .9rem; min-width: 64px; text-align: center; }
+
+.sheet-top { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; }
+.sheet-top h2 { text-align: center; }
+.xbtn { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--card); box-shadow: var(--shadow); color: var(--ink); font-size: 1rem; }
+.sp { width: 40px; }
+.autosave { text-align: center; margin: -2px 0 0; }
+.center { text-align: center; }
+
+.stepper { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; align-items: center; gap: 10px; }
+.step { width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--accent-soft); color: var(--accent); font-size: 1.8rem; font-weight: 600; line-height: 1; }
+.bignum { display: flex; align-items: baseline; justify-content: center; gap: 4px; }
+.bignum input { width: 5.2ch; border: 0; background: none; text-align: center; font-size: 2.8rem; font-weight: 750; color: var(--ink); padding: 0; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.bignum input::-webkit-outer-spin-button, .bignum input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.bignum input:focus { outline: none; border-bottom: 2px solid var(--accent); }
+.bignum span { color: var(--muted); font-weight: 600; }
+.stepper.sm { grid-template-columns: 40px auto 40px; gap: 6px; }
+.stepper.sm .step { width: 40px; height: 40px; font-size: 1.3rem; }
+.bignum.sm input { font-size: 1.4rem; width: 4.2ch; }
+.goalrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.goalrow > span { display: flex; flex-direction: column; }
+.weight .wstat { justify-content: center; text-align: center; }
+
+/* ---------- 2.5.11: order = dashboard, meals, water, exercise (YY). Cards: icon + title + action. ---------- */
+:root { --dock-h: 0px; }
+.block { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.bh { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.bh .ic { width: 36px; height: 36px; border-radius: 11px; }
+.bh .ic svg { width: 21px; height: 21px; }
+.bh b { font-size: 1.05rem; }
+.bh-val { color: var(--muted); font-weight: 650; font-variant-numeric: tabular-nums; }
+.add { border: 0; border-radius: 99px; background: var(--accent); color: #fff; font-weight: 700; font-size: .88rem; padding: 8px 14px; min-height: 36px; }
+.meal-ic { background: #fff1e6; color: #e07b2e; }
+.move-ic { background: #efeafd; color: #7a5af0; }
+.block .list { padding: 0; }
+.block .list .empty { padding: 4px 0 2px; }
+.block .mini { margin-top: 0; height: 6px; border-radius: 3px; }
+.cups { display: grid; grid-template-columns: 1fr 1fr 1fr 48px; gap: 8px; }
+.cup { border: 0; border-radius: 14px; background: #e3f1fc; color: #1f6fb2; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+.cup b { font-size: 1rem; } .cup span { font-size: .72rem; opacity: .8; }
+.cup.ghost { background: var(--bg); color: var(--muted); font-size: 1.2rem; }
+.cup:active { transform: scale(.96); }
+.week .wtitle { font-weight: 700; margin-bottom: 10px; }
+.block .entry:first-child { padding-top: 4px; }
+.block .entry:last-child { padding-bottom: 0; }
+.bignum input::placeholder { color: #b3c9c7; }
