@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.8
+agent: Claude
+change: Kcal redesign after "ugly, don't know how to use": one blue hero card (kcal-left ring + protein/fat/carbs/sugar/fibre), one big "＋ Log meal" button at the bottom opening a simple sheet (Take photo / Choose photo / words / Analyse, plus eat-it-again chips and manual entry), water as one row with − / +, weight as one row opening its own sheet, meals list with an "Analysing…" placeholder while Gemini works, and a 3-step "How to use" card until a target is set and a first meal logged. Neutral background; blue only for the hero and actions; red only for over.
+
 version: v2.5.7
 agent: Claude
 change: Kcal: fix "Could not save to cloud" — if Firestore rules refuse the new v3 docs, data is kept in the existing settings doc (key kcal3, v2 settings untouched); saves are batched and retried, errors show their code. Profile sheet: Done is a plain text button, Sign out moved to the bottom, new Goal weight (kg to go + progress bar on the Weight card), and an info card on how targets are worked out. 7-day chart shows the target line.

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kcal</title>
-<!-- KCAL APP (v3, 2026-11-28). Its own page, independent of the Fitness app (spec/README.md).
-     One screen: today's target + log. The avatar opens the Profile sheet (sign-in, bio, target).
-     Photos/text → /api/gemini → entry. Data: users/{uid}/data/v3Profile|v3Log|v3Water.
+<!-- KCAL APP (v3). Layout (2.5.8, after YY: "ugly, don't know how to use"): one blue hero card
+     (kcal left + macros), one primary action (＋ Log meal, bottom), then plain white rows — the
+     Thai-Koala pattern. Sheets: Log meal, Entry, Weight, Profile.
      Absolute paths on purpose: /app-kcal (no slash) must not resolve app.js to the site root. -->
 <link rel="icon" type="image/svg+xml" href="/app-kcal/icon.svg">
 <link rel="apple-touch-icon" href="/app-kcal/icon-180.png">
@@ -15,9 +15,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kcal">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#eef3fb" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0a1020" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.7">
+<meta name="theme-color" content="#f2f4f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0f17" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.8">
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -25,63 +25,138 @@
 <body>
 <main class="screen">
 
-  <div class="top">
+  <header class="top">
     <div>
+      <h1 class="title" id="dayTitle">Today</h1>
       <div class="day">
         <button type="button" id="dayPrev" aria-label="Previous day">‹</button>
-        <span id="dayLabel">Today</span>
+        <span id="dayLabel"></span>
         <button type="button" id="dayNext" aria-label="Next day">›</button>
       </div>
-      <h1 class="title" id="dayTitle">Today</h1>
     </div>
-    <button class="avatar" type="button" id="profileBtn" aria-label="Profile, bio and target"></button>
-  </div>
+    <button class="avatar" type="button" id="profileBtn" aria-label="Profile and target"></button>
+  </header>
 
-  <div class="card signin" id="signinCard" hidden>
-    <div><b>Sign in to start logging</b><div class="muted small">Your log, target and water are saved to your Google account.</div></div>
+  <section class="card signin" id="signinCard" hidden>
+    <b>Welcome to Kcal</b>
+    <span class="muted">Snap your meal, get calories and macros. Sign in to keep your log.</span>
     <button class="btn primary" type="button" id="signInBtn">Sign in with Google</button>
-  </div>
+  </section>
 
-  <div class="card target">
-    <div class="goal" id="goalLine">No target yet — tap your avatar</div>
-    <div class="big"><span><b id="eaten">0</b> eaten</span><span><b id="left">—</b> <span id="leftLbl">left</span></span></div>
-    <div id="macroBars"></div>
-  </div>
-
-  <div class="card composer" id="composer">
-    <div class="shots">
-      <label class="shot"><input type="file" accept="image/*" data-slot="0" hidden><span>📷</span><button type="button" class="x" data-clear="0" aria-label="Remove photo" hidden>×</button></label>
-      <label class="shot"><input type="file" accept="image/*" data-slot="1" hidden><span>📷</span><button type="button" class="x" data-clear="1" aria-label="Remove photo" hidden>×</button></label>
+  <!-- Hero: kcal ring + macros -->
+  <section class="hero" id="hero">
+    <div class="hero-top">
+      <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="50" class="ring-track"/>
+        <circle cx="60" cy="60" r="50" class="ring-fill" id="ringFill" pathLength="100" stroke-dasharray="0 100"/>
+      </svg>
+      <div class="ring-num"><b id="left">—</b><span id="leftLbl">kcal left</span></div>
+      <div class="hero-side">
+        <span class="tag" id="goalLine">No target yet</span>
+        <div class="eaten"><b id="eaten">0</b> eaten</div>
+        <div class="of" id="ofLine"></div>
+        <button class="hero-btn" type="button" id="setTargetBtn" hidden>Set my target ›</button>
+      </div>
     </div>
-    <textarea id="mealText" rows="2" placeholder="What did you eat? (optional)"></textarea>
-    <button class="plus" id="addBtn" type="button" aria-label="Analyse and log">+</button>
-    <div class="again" id="again" hidden></div>
-    <button class="link" type="button" id="manualBtn">Type numbers yourself</button>
-  </div>
+    <div class="macros" id="macroBars"></div>
+  </section>
 
-  <div class="card water">
-    <div class="row"><span class="eyebrow">Water</span><span id="waterTxt"></span></div>
-    <div class="drops" id="drops"></div>
-  </div>
+  <!-- First-time guide -->
+  <section class="card guide" id="guide" hidden>
+    <b>How to use</b>
+    <ol>
+      <li id="g1">Tap your <b>avatar</b> (top right) → fill in your bio → pick a target.</li>
+      <li id="g2">Tap <b>＋ Log meal</b> → take a photo or type what you ate → <b>Analyse</b>.</li>
+      <li>Tap any meal to check or fix the numbers.</li>
+    </ol>
+  </section>
 
-  <div class="eyebrow">Log</div>
-  <div class="card list" id="logList"></div>
+  <!-- Quick rows -->
+  <section class="rows">
+    <div class="row water">
+      <span class="ic water-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3C9 8 6 11.5 6 15a6 6 0 0 0 12 0c0-3.5-3-7-6-12z"/></svg></span>
+      <span class="row-main"><b>Water</b><span class="muted" id="waterTxt"></span><span class="mini"><span id="waterBar"></span></span></span>
+      <button class="round ghost" type="button" id="waterMinus" aria-label="Remove 250 ml">−</button>
+      <button class="round" type="button" id="waterPlus" aria-label="Add 250 ml">+</button>
+    </div>
+    <button class="row" type="button" id="weightRow">
+      <span class="ic weight-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9.5a4 4 0 0 1 6 0M12 9.5l1.2-1.6"/></svg></span>
+      <span class="row-main"><b>Weight</b><span class="muted" id="weightTxt">Tap to log</span></span>
+      <span class="chev" aria-hidden="true">›</span>
+    </button>
+  </section>
+
+  <div class="eyebrow">Meals</div>
+  <section class="card list" id="logList"></section>
 
   <div class="eyebrow">Last 7 days</div>
-  <div class="card week" id="week"></div>
-
-  <div class="eyebrow">Weight</div>
-  <div class="card weight">
-    <div class="wrow">
-      <input id="wInput" type="number" inputmode="decimal" step="0.1" placeholder="kg">
-      <button class="btn primary" type="button" id="wSave">Save</button>
-      <div class="wstat" id="wStat"></div>
-    </div>
-    <div class="gbar" id="wGoal" hidden><span></span></div>
-    <svg class="spark" id="wSpark" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"></svg>
-  </div>
+  <section class="card week" id="week"></section>
 
 </main>
+
+<!-- Primary action, in the thumb zone -->
+<div class="dock"><button class="btn primary big" type="button" id="logBtn"><span>＋</span> Log meal</button></div>
+
+<!-- Log meal sheet -->
+<div class="sheet-bg" id="logSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Log a meal">
+    <div class="sheet-top"><h2>Log a meal</h2><button class="textbtn" type="button" data-close>Cancel</button></div>
+    <div class="pick">
+      <label class="pickbtn"><input type="file" accept="image/*" capture="environment" id="camInput" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Take photo</label>
+      <label class="pickbtn"><input type="file" accept="image/*" id="libInput" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 2.5-2.5L20 19"/></svg>Choose photo</label>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+    <textarea id="mealText" rows="2" placeholder="What did you eat? e.g. chicken rice, half rice, no soup"></textarea>
+    <p class="muted small hint">Up to 2 photos (meal + nutrition label works best) and/or words.</p>
+    <button class="btn primary big" type="button" id="addBtn">Analyse</button>
+    <div id="againWrap" hidden>
+      <div class="eyebrow">Eat it again — one tap, no waiting</div>
+      <div class="again" id="again"></div>
+    </div>
+    <button class="textbtn small" type="button" id="manualBtn">Enter numbers myself</button>
+  </div>
+</div>
+
+<!-- Entry sheet: see items, fix numbers, save as my food, delete -->
+<div class="sheet-bg" id="entrySheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Meal">
+    <div class="sheet-top"><button class="textbtn muted-btn" type="button" data-close>Cancel</button><h2 id="entryTitle">Meal</h2><button class="textbtn" type="button" id="entrySave">Save</button></div>
+    <label class="field">Name<input id="eName" type="text"></label>
+    <div class="grid six">
+      <label>kcal<input id="eKcal" type="number" inputmode="decimal"></label>
+      <label>Protein g<input id="eP" type="number" inputmode="decimal"></label>
+      <label>Fat g<input id="eF" type="number" inputmode="decimal"></label>
+      <label>Carbs g<input id="eC" type="number" inputmode="decimal"></label>
+      <label>Sugar g<input id="eSu" type="number" inputmode="decimal"></label>
+      <label>Fibre g<input id="eFb" type="number" inputmode="decimal"></label>
+    </div>
+    <div class="eyebrow" id="eItemsHead">What the AI saw</div>
+    <div class="card items" id="eItems"></div>
+    <div class="row2" id="entryActions">
+      <button class="btn" type="button" id="entryFav">☆ Save food</button>
+      <button class="btn danger" type="button" id="entryDel">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Weight sheet -->
+<div class="sheet-bg" id="weightSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Weight">
+    <div class="sheet-top"><h2>Weight</h2><button class="textbtn" type="button" data-close>Done</button></div>
+    <div class="card weight">
+      <div class="wrow">
+        <input id="wInput" type="number" inputmode="decimal" step="0.1" placeholder="kg">
+        <button class="btn primary" type="button" id="wSave">Save</button>
+      </div>
+      <div class="wstat" id="wStat"></div>
+      <div class="gbar" id="wGoal" hidden><span></span></div>
+      <svg class="spark" id="wSpark" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"></svg>
+    </div>
+    <p class="muted small">Set a goal weight in your profile (avatar, top right).</p>
+  </div>
+</div>
 
 <!-- Profile sheet: account + bio + target -->
 <div class="sheet-bg" id="profileSheet" hidden>
@@ -106,46 +181,23 @@
         <option value="1.9">Extra — physical job + training</option>
       </select></label>
     </div>
+    <div class="eyebrow">Daily target — pick one</div>
+    <div class="goals" id="goalOpts"></div>
     <details class="card info">
       <summary>How the targets are worked out</summary>
       <p><b>Resting burn (BMR)</b> — what your body burns doing nothing, from sex, age, height and weight (Mifflin–St Jeor).</p>
       <p><b>Daily burn</b> = resting burn × activity. That is why activity matters: “Light” adds about a third on top of resting burn.</p>
       <p><b>Muscle build</b> +10 %, <b>Maintain</b> = daily burn, <b>Fat loss</b> −20 % (never below resting burn). Protein 2.0 / 1.6 / 2.2 g per kg; fat 25–30 % of kcal; carbs fill the rest.</p>
-      <p>Weight you log on the main page updates this profile, so targets follow you as you lose weight.</p>
+      <p>Weight you log updates this profile, so targets follow you as you lose weight.</p>
     </details>
-    <div class="eyebrow">Daily target</div>
-    <div class="goals" id="goalOpts"></div>
     <button class="textbtn danger signout" type="button" id="accBtn">Sign out</button>
     <p class="muted small foot" id="verLine"></p>
   </div>
 </div>
 
-<!-- Entry sheet: see items, fix numbers, save as my food, delete -->
-<div class="sheet-bg" id="entrySheet" hidden>
-  <div class="sheet" role="dialog" aria-label="Entry">
-    <div class="sheet-top"><h2>Entry</h2><button class="pill" type="button" id="entrySave">Save</button></div>
-    <label class="field">Name<input id="eName" type="text"></label>
-    <div class="grid six">
-      <label>kcal<input id="eKcal" type="number" inputmode="decimal"></label>
-      <label>P g<input id="eP" type="number" inputmode="decimal"></label>
-      <label>F g<input id="eF" type="number" inputmode="decimal"></label>
-      <label>C g<input id="eC" type="number" inputmode="decimal"></label>
-      <label>Su g<input id="eSu" type="number" inputmode="decimal"></label>
-      <label>Fb g<input id="eFb" type="number" inputmode="decimal"></label>
-    </div>
-    <div class="eyebrow" id="eItemsHead">AI breakdown</div>
-    <div class="card items" id="eItems"></div>
-    <div class="row2" id="entryActions">
-      <button class="btn" type="button" id="entryFav">☆ Save food</button>
-      <button class="btn danger" type="button" id="entryDel">Delete</button>
-    </div>
-    <button class="btn ghost" type="button" data-close>Cancel</button>
-  </div>
-</div>
-
 <div class="toast" id="toast" hidden></div>
-<script src="/lib/generated_libraries.js?v=2.5.7"></script>
-<script src="/app-kcal/gemini-prompt.js?v=2.5.7"></script>
-<script src="/app-kcal/app.js?v=2.5.7"></script>
+<script src="/lib/generated_libraries.js?v=2.5.8"></script>
+<script src="/app-kcal/gemini-prompt.js?v=2.5.8"></script>
+<script src="/app-kcal/app.js?v=2.5.8"></script>
 </body>
 </html>
