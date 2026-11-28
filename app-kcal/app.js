@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.5';
+  const VERSION = '2.5.6';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -44,9 +44,15 @@
   }
 
   // ---------- Firebase (same project as v2.5.2) ----------
+  // Home-screen app (standalone): pop-ups do not work, and a redirect through firebaseapp.com loses
+  // its result to Safari's storage partitioning. So there, sign-in goes by redirect through this
+  // site's own /__/auth (vercel.json proxies it to firebaseapp.com). Needs
+  // https://fitlog-koala.vercel.app/__/auth/handler in the Google OAuth client's redirect URIs.
+  const STANDALONE = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+  const OWN_AUTH = STANDALONE && location.hostname === 'fitlog-koala.vercel.app';
   firebase.initializeApp({
     apiKey: 'AIzaSyAkZEa4mnvTl2tW1__2JBLaEcWgQxD9qfU',
-    authDomain: 'fitlog-koala.firebaseapp.com',
+    authDomain: OWN_AUTH ? location.hostname : 'fitlog-koala.firebaseapp.com',
     projectId: 'fitlog-koala',
     storageBucket: 'fitlog-koala.firebasestorage.app',
     messagingSenderId: '245806267209',
@@ -91,9 +97,18 @@
     else { profile = { ...DEFAULT_PROFILE }; log = {}; water = {}; weights = {}; myFoods = []; renderAll(); }
   });
   async function signIn() {
-    try { await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
-    catch (e) { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast('Sign-in failed: ' + e.message, 5000); }
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    try {
+      if (STANDALONE) { await auth.signInWithRedirect(provider); return; }
+      await auth.signInWithPopup(provider);
+    } catch (e) {
+      // Same fallback as Thai-Koala: no pop-ups allowed → go by redirect.
+      if (/popup-blocked|operation-not-supported|web-storage/.test(e.code || '')) { await auth.signInWithRedirect(provider); return; }
+      if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast('Sign-in failed: ' + (e.code || e.message), 8000);
+    }
   }
+  auth.getRedirectResult().catch((e) => toast('Sign-in failed: ' + (e.code || e.message), 10000));
   $('#signInBtn').addEventListener('click', signIn);
   $('#accBtn').addEventListener('click', () => { if (user) { auth.signOut(); closeSheets(); } else signIn(); });
 

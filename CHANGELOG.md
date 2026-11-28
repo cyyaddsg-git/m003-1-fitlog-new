@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.6
+agent: Claude
+change: Kcal: sign-in from the home-screen app. There it uses a redirect through the site's own /__/auth (vercel.json proxies it to Firebase), since pop-ups do not work in a home-screen app; Safari tabs keep the pop-up. Sign-in errors now show their code.
+
 version: v2.5.5
 agent: Claude
 change: Kcal: Undo after every log; "Again" chips re-log a recent meal in one tap with no AI call; "Type numbers yourself" for manual entries, also offered when Gemini fails; Last 7 days bar chart against target (tap a day to open it); Weight log with change since a week ago and a trend line (latest weight updates the profile and targets); home-screen icon and app manifest.
