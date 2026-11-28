@@ -338,3 +338,18 @@ textarea#mealText:focus { outline: 2px solid var(--accent); }
 .trstats div { background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 10px 12px; font-size: .74rem; color: var(--muted); font-weight: 600; }
 .trstats b { display: block; font-size: 1.1rem; color: var(--ink); font-variant-numeric: tabular-nums; }
 #trChart text.gl { fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+
+/* ---------- 2.5.16: date pill text size, trends header ---------- */
+.daypill .daybtn { width: auto; min-width: 64px; font-size: .9rem; font-weight: 700; color: var(--ink); padding: 0 2px; }
+#calToday { align-self: center; }
+.mtabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.mtabs button { border: 0; background: none; border-radius: 16px; padding: 8px 4px 7px; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: .74rem; font-weight: 650; color: var(--muted); }
+.mtabs button[aria-pressed="true"] { background: var(--card); box-shadow: var(--shadow); color: var(--ink); }
+.mt-ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 12%, white); }
+.mt-ic svg { width: 18px; height: 18px; }
+.trhd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 4px; }
+.trhd .trsel { text-align: left; margin: 0; font-size: .8rem; }
+.trhd .trsel b { font-size: 1.15rem; }
+.rseg { display: flex; background: var(--bg); border-radius: 10px; padding: 2px; flex: none; }
+.rseg button { border: 0; background: none; width: 34px; height: 28px; border-radius: 8px; font-size: .78rem; font-weight: 700; color: var(--muted); }
+.rseg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
