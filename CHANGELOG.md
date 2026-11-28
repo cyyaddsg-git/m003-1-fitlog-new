@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.13
+agent: Claude
+change: Kcal dashboard: right side now reads Goal / Eaten / Burned (burned = today's exercise) instead of "x eaten of y kcal"; goal tag shows the plan name only.
+
 version: v2.5.12
 agent: Claude
 change: Kcal: meal rows are collapsed (time, name, kcal) and expand on tap to show macros, item breakdown, Edit and Delete. Fix: tapping a meal to edit did nothing in 2.5.11 (a removed element was still referenced).

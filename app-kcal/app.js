@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.12';
+  const VERSION = '2.5.13';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -216,13 +216,14 @@
   function renderTarget() {
     const eaten = dayTotals(); const t = currentTarget();
     const kcal = Math.round(eaten.kcal);
-    $('#goalLine').textContent = t ? `${t.name} · ${t.kcal.toLocaleString()} kcal` : 'No target yet';
+    $('#goalLine').textContent = t ? t.name : 'No target yet';
+    $('#goalNum').textContent = t ? t.kcal.toLocaleString() : '—';
+    $('#burned').textContent = Math.round((moves[dayKey()] || []).reduce((s, m) => s + num(m.kcal), 0)).toLocaleString();
     $('#eaten').textContent = kcal.toLocaleString();
     $('#setTargetBtn').hidden = !!t || !user;
     const left = t ? t.kcal - kcal : null;
     $('#left').textContent = left == null ? kcal.toLocaleString() : Math.abs(left).toLocaleString();
     $('#leftLbl').textContent = left == null ? 'kcal eaten' : left < 0 ? 'kcal over' : 'kcal left';
-    $('#ofLine').textContent = t ? `of ${t.kcal.toLocaleString()} kcal` : '';
     $('#hero').classList.toggle('over', left != null && left < 0);
     const pct = t ? Math.min(100, (kcal / t.kcal) * 100) : 0;
     $('#ringFill').setAttribute('stroke-dasharray', `${pct} 100`);
@@ -665,13 +666,13 @@
     const m = { id: newId(), at: new Date().toISOString(), name, min: min || null, kcal };
     const key = dayKey();
     (moves[key] = moves[key] || []).push(m); save('move');
-    closeSheets(); renderMoves();
-    toast(`${name} · ${kcal} kcal`, 5000, { label: 'Undo', fn: () => { moves[key] = (moves[key] || []).filter((x) => x !== m); save('move'); renderMoves(); } });
+    closeSheets(); renderMoves(); renderTarget();
+    toast(`${name} · ${kcal} kcal`, 5000, { label: 'Undo', fn: () => { moves[key] = (moves[key] || []).filter((x) => x !== m); save('move'); renderMoves(); renderTarget(); } });
   });
   $('#moveList').addEventListener('click', (e) => {
     const b = e.target.closest('[data-mid]'); if (!b) return;
     const m = (moves[dayKey()] || []).find((x) => x.id === b.dataset.mid); if (!m || !confirm(`Delete “${m.name}”?`)) return;
-    moves[dayKey()] = moves[dayKey()].filter((x) => x !== m); save('move'); renderMoves();
+    moves[dayKey()] = moves[dayKey()].filter((x) => x !== m); save('move'); renderMoves(); renderTarget();
   });
 
   // ---------- profile sheet ----------
