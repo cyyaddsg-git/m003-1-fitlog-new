@@ -1,19 +1,20 @@
-/* KCAL APP — phone-first (iPhone 15 Pro, 393 × 852). Redesign 2.5.8 on the Thai-Koala pattern:
+/* Palette (2.5.9, YY): Tiffany blue — #0ABAB5 family; deeper #0a9c97 / #08857f where white text sits on it.
+ * KCAL APP — phone-first (iPhone 15 Pro, 393 × 852). Redesign 2.5.8 on the Thai-Koala pattern:
  * neutral paper background, ONE strong colour card (the blue hero), plain white rows, one primary
  * action docked in the thumb zone. Blue is used only for the hero and actions; red only for "over". */
 :root {
-  --bg: #f2f4f7; --card: #ffffff; --ink: #101828; --muted: #667085; --line: #e4e7ec;
-  --accent: #2348d8; --accent-ink: #ffffff; --accent-soft: #e8edfd;
-  --hero-a: #1b3a9e; --hero-b: #2f5cf0;
-  --bad: #e5484d; --good: #12a366; --water: #0ea5e9;
-  --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 4px 14px rgba(16, 24, 40, .06);
+  --bg: #f1f8f7; --card: #ffffff; --ink: #0f2524; --muted: #5f7574; --line: #dcebe9;
+  --accent: #0a9c97; --accent-ink: #ffffff; --accent-soft: #dcf4f2;
+  --hero-a: #08857f; --hero-b: #2fc4bc;
+  --bad: #e5484d; --good: #12a366; --water: #3b9ee8;
+  --shadow: 0 1px 2px rgba(15, 37, 36, .05), 0 4px 14px rgba(15, 37, 36, .06);
   --r-card: 18px; --gap: 12px; --dock-h: 76px;
   --f-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #0b0f17; --card: #151b26; --ink: #eef2f6; --muted: #98a2b3; --line: #232c3a;
-    --accent: #6d8dff; --accent-ink: #0b1230; --accent-soft: #1c2742; --hero-a: #1a2f7a; --hero-b: #2445b8;
+  :root { --bg: #081312; --card: #10201f; --ink: #e9f5f4; --muted: #93abaa; --line: #1d3331;
+    --accent: #5fd6cf; --accent-ink: #04201f; --accent-soft: #123a38; --hero-a: #0a5f5b; --hero-b: #11938c;
     --bad: #ff6b6f; --good: #3ccf8e;
     --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 4px 14px rgba(0, 0, 0, .3); color-scheme: dark; }
 }
@@ -41,12 +42,12 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .card { background: var(--card); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 14px 16px; }
 
 .avatar { width: 46px; height: 46px; border-radius: 50%; border: 0; flex: none; background: var(--card) center / 22px no-repeat; box-shadow: var(--shadow);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232348d8' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6'/%3E%3C/svg%3E"); }
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a9c97' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6'/%3E%3C/svg%3E"); }
 .avatar.img { background-size: cover; background-position: center; }
 .avatar.lg { width: 52px; height: 52px; display: inline-block; }
 
 .btn { border: 0; border-radius: 14px; min-height: 48px; padding: 0 16px; background: var(--card); box-shadow: var(--shadow); font-weight: 650; }
-.btn.primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 18px rgba(35, 72, 216, .28); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 18px rgba(10, 156, 151, .3); }
 .btn.big { min-height: 56px; font-size: 1.08rem; width: 100%; border-radius: 16px; }
 .btn.big span { font-size: 1.3rem; margin-right: 4px; }
 .btn.danger { color: var(--bad); }
@@ -60,7 +61,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .signin .btn { margin-top: 4px; }
 
 /* ---------- hero ---------- */
-.hero { border-radius: 22px; padding: 18px 18px 16px; color: #fff; background: linear-gradient(135deg, var(--hero-a), var(--hero-b)); box-shadow: 0 10px 28px rgba(27, 58, 158, .28); }
+.hero { border-radius: 22px; padding: 18px 18px 16px; color: #fff; background: linear-gradient(135deg, var(--hero-a), var(--hero-b)); box-shadow: 0 10px 28px rgba(8, 133, 127, .28); }
 .hero-top { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; align-items: center; position: relative; }
 .ring { width: 132px; height: 132px; transform: rotate(-90deg); grid-row: 1; grid-column: 1; }
 .ring-track { fill: none; stroke: rgba(255, 255, 255, .18); stroke-width: 11; }
@@ -93,9 +94,9 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; background: var(--card); border: 0; border-radius: var(--r-card); box-shadow: var(--shadow); padding: 12px 14px; text-align: left; width: 100%; }
 .ic { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; }
 .ic svg { width: 24px; height: 24px; }
-.water-ic { background: #e0f4fd; color: var(--water); } .water-ic svg { fill: var(--water); }
+.water-ic { background: #e3f1fc; color: var(--water); } .water-ic svg { fill: var(--water); }
 .weight-ic { background: var(--accent-soft); color: var(--accent); }
-@media (prefers-color-scheme: dark) { .water-ic { background: #0f2c3b; } }
+@media (prefers-color-scheme: dark) { .water-ic { background: #0f2a3b; } }
 .row-main { display: flex; flex-direction: column; min-width: 0; font-size: .9rem; }
 .row-main b { font-size: 1rem; }
 .mini { display: block; height: 4px; border-radius: 2px; background: var(--line); margin-top: 6px; overflow: hidden; }
@@ -196,7 +197,7 @@ textarea#mealText:focus { outline: 2px solid var(--accent); }
 .spark { width: 100%; height: 60px; display: block; }
 
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px) + 12px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 14px; font-size: .9rem; z-index: 30; width: max-content; max-width: calc(100vw - 32px); display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); }
-.toast button { border: 0; background: none; color: #8fb0ff; font-weight: 750; padding: 6px 2px; min-height: 32px; white-space: nowrap; }
+.toast button { border: 0; background: none; color: #81d8d0; font-weight: 750; padding: 6px 2px; min-height: 32px; white-space: nowrap; }
 @media (prefers-color-scheme: dark) { .toast button { color: var(--accent-ink); } }
-@media (prefers-color-scheme: dark) { .btn.primary { background: #3b63f0; color: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); } }
+@media (prefers-color-scheme: dark) { .btn.primary { background: #0fa8a2; color: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
