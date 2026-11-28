@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.21
+agent: Claude
+change: Kcal: tap the plan tag (e.g. "Fat loss ▾") on the dashboard to switch mode. Modes are per day — changed on today it applies from today on; on a past day, that day only — and each day's target uses the weight logged up to that day, so past days no longer shift. Week preview, calendar and trends judge each day against its own goal.
+
 version: v2.5.20
 agent: Claude
 change: Kcal: Sign in sits in the header (photo + "Kcal" + Sign in) instead of a separate card; in Profile, Sign in / Sign out is in the top account card. New "i" next to Daily target opens Plan details: resting burn, daily burn, goal, and a protein/fat/carbs table (g, kcal, %, g/kg) with sugar and fibre limits.
