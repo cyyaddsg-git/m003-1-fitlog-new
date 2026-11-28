@@ -265,3 +265,8 @@ textarea#mealText:focus { outline: 2px solid var(--accent); }
 .acts { display: flex; gap: 8px; }
 .pill { border: 0; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-weight: 650; font-size: .86rem; padding: 7px 16px; min-height: 34px; }
 .pill.danger { background: #fdecec; color: var(--bad); }
+
+/* ---------- 2.5.13: hero side = Goal / Eaten / Burned (like v2's Goal / Eat / Move) ---------- */
+.gem { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.gem span { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: .86rem; opacity: .9; }
+.gem b { font-size: 1.05rem; font-variant-numeric: tabular-nums; opacity: 1; }

@@ -17,7 +17,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f1f8f7">
 <meta name="color-scheme" content="light only">
-<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.12">
+<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.13">
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -51,8 +51,11 @@
       <div class="ring-num"><b id="left">—</b><span id="leftLbl">kcal left</span></div>
       <div class="hero-side">
         <span class="tag" id="goalLine">No target yet</span>
-        <div class="eaten"><b id="eaten">0</b> eaten</div>
-        <div class="of" id="ofLine"></div>
+        <div class="gem">
+          <span>Goal<b id="goalNum">—</b></span>
+          <span>Eaten<b id="eaten">0</b></span>
+          <span>Burned<b id="burned">0</b></span>
+        </div>
         <button class="hero-btn" type="button" id="setTargetBtn" hidden>Set my target ›</button>
       </div>
     </div>
@@ -205,8 +208,8 @@
 </div>
 
 <div class="toast" id="toast" hidden></div>
-<script src="/lib/generated_libraries.js?v=2.5.12"></script>
-<script src="/app-kcal/gemini-prompt.js?v=2.5.12"></script>
-<script src="/app-kcal/app.js?v=2.5.12"></script>
+<script src="/lib/generated_libraries.js?v=2.5.13"></script>
+<script src="/app-kcal/gemini-prompt.js?v=2.5.13"></script>
+<script src="/app-kcal/app.js?v=2.5.13"></script>
 </body>
 </html>
