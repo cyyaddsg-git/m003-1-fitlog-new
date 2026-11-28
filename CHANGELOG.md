@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.18
+agent: Claude
+change: Kcal: Home meals card is fixed — latest 3 meals as plain rows (name + kcal), nothing expands there. Tapping a meal or "All meals ›" opens the full list, where meals expand to macros, items, ☆ Save / Edit / Delete; Edit and Save return to the list. Fix: Edit from the list opened behind it.
+
 version: v2.5.17
 agent: Claude
 change: Kcal Log meal: fix squashed text box / clipped title (sheet content no longer shrinks). Text box moved to the top with a type-ahead dropdown (recent meals re-log in one tap, My foods and default library open the amount picker); empty box shows My foods. The dropdown floats, so the photo buttons below never move. Separate My foods search section removed.

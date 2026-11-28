@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.17';
+  const VERSION = '2.5.18';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -237,30 +237,35 @@
     }).join('');
   }
   let pending = null; // { key, label } while Gemini works
-  const openMeals = new Set(); // meal rows the user expanded (collapsed by default)
+  const openMeals = new Set(); // meals expanded in the full list
+  const findMeal = (id) => { for (const k of Object.keys(log)) { const e = (log[k] || []).find((x) => x.id === id); if (e) return { k, e }; } return null; };
+  // Full-list row: collapsed = time, name, kcal; expanded = macros, items, ☆ Save / Edit / Delete.
+  function mealBlock(e) {
+    const t = e.total || {};
+    const tm = e.at ? new Date(e.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+    const open = openMeals.has(e.id);
+    const items = (e.items || []).length > 1 ? `<div class="its">${e.items.map((it) => `<div><span>${esc(it.item)}</span><b>${it.kcal}</b></div>`).join('')}</div>` : '';
+    return `<div class="meal${open ? ' open' : ''}" data-mid="${esc(e.id)}">
+      <button class="entry" type="button" data-toggle="${esc(e.id)}" aria-expanded="${open}">
+        <span class="nm"><span class="tm">${tm}</span>${esc(e.name)}${e.confidence === 'low' ? '<span class="lo">rough</span>' : ''}</span>
+        <span class="kc">${Math.round(num(t.kcal))} <small>kcal</small><i class="caret" aria-hidden="true">›</i></span>
+      </button>
+      ${open ? `<div class="more">
+        <div class="mc">P ${r1(t.p)} · F ${r1(t.f)} · C ${r1(t.c)} · Su ${r1(t.su)} · Fb ${r1(t.fb)}</div>${items}
+        <div class="acts"><button type="button" class="pill star" data-save="${esc(e.id)}">☆ Save</button><button type="button" class="pill" data-id="${esc(e.id)}">Edit</button><button type="button" class="pill danger" data-del="${esc(e.id)}">Delete</button></div>
+      </div>` : ''}</div>`;
+  }
+  // Home: fixed card, latest 3 meals as plain rows (name + kcal). Everything else is in the full list.
   function renderLog() {
     const list = (log[dayKey()] || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
     const pend = pending && pending.key === dayKey()
-      ? `<div class="entry pending"><span class="nm"><span class="tm">Analysing…</span>${esc(pending.label)}</span><span class="kc"></span><span class="mc"></span></div>` : '';
-    const shown = list.slice(0, 3);
-    const anyMeals = Object.values(log).some((d) => d && d.length);
-    $('#allMeals').hidden = !anyMeals;
-    $('#logList').innerHTML = pend + (shown.length ? shown.map((e) => {
-      const t = e.total || {};
-      const tm = e.at ? new Date(e.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-      const open = openMeals.has(e.id);
-      const items = (e.items || []).length > 1 ? `<div class="its">${e.items.map((it) => `<div><span>${esc(it.item)}</span><b>${it.kcal}</b></div>`).join('')}</div>` : '';
-      return `<div class="meal${open ? ' open' : ''}">
-        <button class="entry" type="button" data-toggle="${esc(e.id)}" aria-expanded="${open}">
-          <span class="nm"><span class="tm">${tm}</span>${esc(e.name)}${e.confidence === 'low' ? '<span class="lo">rough</span>' : ''}</span>
-          <span class="kc">${Math.round(num(t.kcal))} <small>kcal</small><i class="caret" aria-hidden="true">›</i></span>
-        </button>
-        ${open ? `<div class="more">
-          <div class="mc">P ${r1(t.p)} · F ${r1(t.f)} · C ${r1(t.c)} · Su ${r1(t.su)} · Fb ${r1(t.fb)}</div>${items}
-          <div class="acts"><button type="button" class="pill star" data-save="${esc(e.id)}">☆ Save</button><button type="button" class="pill" data-id="${esc(e.id)}">Edit</button><button type="button" class="pill danger" data-del="${esc(e.id)}">Delete</button></div>
-        </div>` : ''}</div>`;
-    }).join('') : (pend ? '' : `<p class="muted empty">${user ? 'No meals yet' : ''}</p>`));
+      ? `<div class="srow pending"><span>${esc(pending.label)}</span><span class="spin"></span></div>` : '';
+    $('#allMeals').hidden = !Object.values(log).some((d) => d && d.length);
+    $('#logList').innerHTML = pend + (list.length ? list.slice(0, 3).map((e) =>
+      `<button class="srow" type="button" data-open="${esc(e.id)}"><span>${esc(e.name)}</span><b>${Math.round(num(e.total?.kcal))} <small>kcal</small></b></button>`).join('')
+      : (pend ? '' : `<p class="muted empty">${user ? 'No meals yet' : ''}</p>`));
   }
+  $('#logList').addEventListener('click', (e) => { const b = e.target.closest('[data-open]'); if (b) openHist(b.dataset.open); });
 
   // ---------- water: cup buttons add; ↶ undoes the last add ----------
   const waterGoal = () => { const w = +profile.weight; return w ? Math.max(1500, Math.round(w * 35 / 250) * 250) : 2000; };
@@ -467,7 +472,7 @@
 
   // ---------- entry sheet: edits save on close (✕); a new manual meal has one "Add meal" ----------
   const EF = { kcal: '#eKcal', p: '#eP', f: '#eF', c: '#eC', su: '#eSu', fb: '#eFb' };
-  let editing = null;
+  let editing = null; let editingKey = null;
   let creating = false;
   function openManual(name = '') {
     if (!user) { toast('Sign in first'); return; }
@@ -497,7 +502,9 @@
     const b = e.target.closest('[data-id]'); if (b) openEntry(b.dataset.id);
   });
   function openEntry(id) {
-    editing = (log[dayKey()] || []).find((x) => x.id === id); if (!editing) return;
+    const fm = findMeal(id); if (!fm) return;
+    document.querySelectorAll('.sheet-bg').forEach((x) => { x.hidden = true; });
+    editing = fm.e; editingKey = fm.k;
     creating = false;
     $('#eItemsHead').hidden = !(editing.items || []).length && !(editing.notes || []).length && !editing.input;
     $('#eItems').hidden = $('#eItemsHead').hidden;
@@ -523,7 +530,7 @@
       const changed = (f.name && f.name !== editing.name) || KEYS.some((k) => f.total[k] !== num(editing.total?.[k]));
       if (changed) { editing.name = f.name || editing.name; editing.total = f.total; editing.edited = true; save('log'); }
     }
-    closeSheets(); renderAll();
+    closeSheets(); renderAll(); maybeBackToHist();
   }
   $('#entryClose').addEventListener('click', closeEntry);
   $('#entrySheet').addEventListener('click', (e) => { if (e.target.id === 'entrySheet') closeEntry(); });
@@ -537,8 +544,8 @@
   });
   $('#entryDel').addEventListener('click', () => {
     if (!editing || !confirm(`Delete “${editing.name}”?`)) return;
-    log[dayKey()] = (log[dayKey()] || []).filter((x) => x !== editing);
-    save('log'); closeSheets(); renderAll();
+    log[editingKey] = (log[editingKey] || []).filter((x) => x !== editing);
+    save('log'); closeSheets(); renderAll(); maybeBackToHist();
   });
 
   // ---------- last 7 days preview (the whole card opens Trends) ----------
@@ -598,17 +605,35 @@
     $('#histList').innerHTML = shown.length ? shown.map((k) => {
       const list = log[k].slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
       const name = k === todayKey ? 'Today' : offsetOf(k) === -1 ? 'Yesterday' : fmtDay(k, { weekday: 'long', day: 'numeric', month: 'short' });
-      return `<div class="hday"><button class="hhead" type="button" data-day="${k}">${name}<span>${kcalOf(k).toLocaleString()} kcal ›</span></button>
-        <div class="card">${list.map((e) => `<button class="hrow" type="button" data-day="${k}" data-open="${esc(e.id)}"><span>${esc(e.name)}<small>${e.at ? new Date(e.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}</small></span><b>${Math.round(num(e.total?.kcal))}</b></button>`).join('')}</div></div>`;
+      return `<div class="hday"><div class="hhead">${name}<span>${kcalOf(k).toLocaleString()} kcal</span></div>
+        <div class="card list">${list.map(mealBlock).join('')}</div></div>`;
     }).join('') : '<p class="muted empty">No meals yet</p>';
   }
-  $('#allMeals').addEventListener('click', () => { histDays = 14; renderHist(); closeSheets(); $('#histSheet').hidden = false; });
+  let backToHist = false; // Edit / Save opened from the full list return to it
+  function openHist(focusId) {
+    histDays = 14;
+    if (focusId) {
+      openMeals.clear(); openMeals.add(focusId);
+      const fm = findMeal(focusId);
+      if (fm) { const keys = Object.keys(log).filter((k) => (log[k] || []).length).sort().reverse(); histDays = Math.max(14, keys.indexOf(fm.k) + 1); }
+    }
+    renderHist(); closeSheets(); $('#histSheet').hidden = false;
+    if (focusId) requestAnimationFrame(() => { const el = $('#histList').querySelector(`[data-mid="${CSS.escape(focusId)}"]`); if (el) el.scrollIntoView({ block: 'center' }); });
+  }
+  $('#allMeals').addEventListener('click', () => openHist(null));
   $('#histMore').addEventListener('click', () => { histDays += 14; renderHist(); });
   $('#histList').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-day]'); if (!b) return;
-    dayOffset = offsetOf(b.dataset.day);
-    closeSheets(); renderAll();
-    if (b.dataset.open) openEntry(b.dataset.open); else window.scrollTo({ top: 0, behavior: 'smooth' });
+    const tg = e.target.closest('[data-toggle]');
+    if (tg) { const id = tg.dataset.toggle; openMeals.has(id) ? openMeals.delete(id) : openMeals.add(id); renderHist(); return; }
+    const sv = e.target.closest('[data-save]');
+    if (sv) { const fm = findMeal(sv.dataset.save); if (fm) { backToHist = true; openSave(fm.e); } return; }
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      const fm = findMeal(del.dataset.del);
+      if (fm && confirm(`Delete “${fm.e.name}”?`)) { log[fm.k] = log[fm.k].filter((x) => x !== fm.e); save('log'); renderAll(); renderHist(); }
+      return;
+    }
+    const ed = e.target.closest('[data-id]'); if (ed) { backToHist = true; openEntry(ed.dataset.id); }
   });
 
   // ---------- trends: one metric at a time, week / month / year ----------
@@ -883,7 +908,7 @@
       ...sf.per, addedAt: new Date().toISOString() };
     try {
       await writeLibrary((lib) => [...lib.filter((x) => String(x.item || '').toLowerCase() !== name.toLowerCase() || String(x.id || '').startsWith('seed-')), food]);
-      closeSheets(); toast(`☆ ${name} saved`);
+      closeSheets(); toast(`☆ ${name} saved`); maybeBackToHist();
     } catch (e) { console.error(e); toast('Could not save (' + (e.code || e.message) + ')'); }
   });
 
@@ -1009,7 +1034,11 @@
     profile.goal = b.dataset.g; save('profile'); renderProfile(); renderAll();
   });
   function closeSheets() { document.querySelectorAll('.sheet-bg').forEach((x) => { x.hidden = true; }); editing = null; creating = false; }
-  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeSheets));
+  // Called when a sheet the full list opened is dismissed: go back to the list.
+  function maybeBackToHist() { if (!backToHist) return; backToHist = false; renderHist(); $('#histSheet').hidden = false; }
+  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => {
+    const fromSave = !$('#foodSheet').hidden; closeSheets(); if (fromSave) maybeBackToHist(); else backToHist = false;
+  }));
   document.querySelectorAll('.sheet-bg').forEach((bg) => bg.addEventListener('click', (e) => { if (e.target === bg) closeSheets(); }));
 
   renderAll();
