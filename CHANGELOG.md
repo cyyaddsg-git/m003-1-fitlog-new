@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.17
+agent: Claude
+change: Kcal Log meal: fix squashed text box / clipped title (sheet content no longer shrinks). Text box moved to the top with a type-ahead dropdown (recent meals re-log in one tap, My foods and default library open the amount picker); empty box shows My foods. The dropdown floats, so the photo buttons below never move. Separate My foods search section removed.
+
 version: v2.5.16
 agent: Claude
 change: Kcal: "All meals ›" without the +N count; date pill text back to normal size; calendar's Today is a small "Go to today" link; Trends metric picker is 4 icon tabs and Week/Month/Year is a compact W/M/Y switch in the chart header.
