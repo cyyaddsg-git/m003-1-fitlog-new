@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.11';
+  const VERSION = '2.5.12';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -236,6 +236,7 @@
     }).join('');
   }
   let pending = null; // { key, label } while Gemini works
+  const openMeals = new Set(); // meal rows the user expanded (collapsed by default)
   function renderLog() {
     const list = (log[dayKey()] || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
     const pend = pending && pending.key === dayKey()
@@ -243,10 +244,17 @@
     $('#logList').innerHTML = pend + (list.length ? list.map((e) => {
       const t = e.total || {};
       const tm = e.at ? new Date(e.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-      return `<button class="entry" type="button" data-id="${esc(e.id)}">
-        <span class="nm"><span class="tm">${tm}</span>${esc(e.name)}${e.confidence === 'low' ? '<span class="lo">rough</span>' : ''}</span>
-        <span class="kc">${Math.round(num(t.kcal))} <small>kcal</small></span>
-        <span class="mc">P ${r1(t.p)} · F ${r1(t.f)} · C ${r1(t.c)} · Su ${r1(t.su)} · Fb ${r1(t.fb)}</span></button>`;
+      const open = openMeals.has(e.id);
+      const items = (e.items || []).length > 1 ? `<div class="its">${e.items.map((it) => `<div><span>${esc(it.item)}</span><b>${it.kcal}</b></div>`).join('')}</div>` : '';
+      return `<div class="meal${open ? ' open' : ''}">
+        <button class="entry" type="button" data-toggle="${esc(e.id)}" aria-expanded="${open}">
+          <span class="nm"><span class="tm">${tm}</span>${esc(e.name)}${e.confidence === 'low' ? '<span class="lo">rough</span>' : ''}</span>
+          <span class="kc">${Math.round(num(t.kcal))} <small>kcal</small><i class="caret" aria-hidden="true">›</i></span>
+        </button>
+        ${open ? `<div class="more">
+          <div class="mc">P ${r1(t.p)} · F ${r1(t.f)} · C ${r1(t.c)} · Su ${r1(t.su)} · Fb ${r1(t.fb)}</div>${items}
+          <div class="acts"><button type="button" class="pill" data-id="${esc(e.id)}">Edit</button><button type="button" class="pill danger" data-del="${esc(e.id)}">Delete</button></div>
+        </div>` : ''}</div>`;
     }).join('') : (pend ? '' : `<p class="muted empty">${user ? 'No meals yet' : ''}</p>`));
   }
 
@@ -465,19 +473,27 @@
     $('#eName').value = name;
     Object.values(EF).forEach((s) => { $(s).value = ''; });
     $('#eItemsHead').hidden = true; $('#eItems').hidden = true;
-    $('#entryAdd').hidden = false; $('#entryAuto').hidden = true; $('#entryDel').hidden = true;
+    $('#entryAdd').hidden = false; $('#entryDel').hidden = true;
     $('#entryTitle').textContent = 'New meal';
     $('#entrySheet').hidden = false;
     setTimeout(() => (name ? $('#eKcal') : $('#eName')).focus(), 50);
   }
   $('#manualBtn').addEventListener('click', () => openManual($('#mealText').value.trim()));
   $('#logList').addEventListener('click', (e) => {
-    const b = e.target.closest('.entry'); if (!b) return;
+    const tg = e.target.closest('[data-toggle]');
+    if (tg) { const id = tg.dataset.toggle; openMeals.has(id) ? openMeals.delete(id) : openMeals.add(id); renderLog(); return; }
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      const m = (log[dayKey()] || []).find((x) => x.id === del.dataset.del);
+      if (m && confirm(`Delete “${m.name}”?`)) { log[dayKey()] = log[dayKey()].filter((x) => x !== m); save('log'); renderAll(); }
+      return;
+    }
+    const b = e.target.closest('[data-id]'); if (!b) return;
     editing = (log[dayKey()] || []).find((x) => x.id === b.dataset.id); if (!editing) return;
     creating = false;
     $('#eItemsHead').hidden = !(editing.items || []).length && !(editing.notes || []).length && !editing.input;
     $('#eItems').hidden = $('#eItemsHead').hidden;
-    $('#entryAdd').hidden = true; $('#entryAuto').hidden = false; $('#entryDel').hidden = false;
+    $('#entryAdd').hidden = true; $('#entryDel').hidden = false;
     $('#entryTitle').textContent = 'Meal';
     $('#eName').value = editing.name;
     Object.entries(EF).forEach(([k, s]) => { $(s).value = editing.total?.[k] ?? 0; });

@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.12
+agent: Claude
+change: Kcal: meal rows are collapsed (time, name, kcal) and expand on tap to show macros, item breakdown, Edit and Delete. Fix: tapping a meal to edit did nothing in 2.5.11 (a removed element was still referenced).
+
 version: v2.5.11
 agent: Claude
 change: Kcal: page order dashboard → meals → water → exercise (new: log activity with minutes and/or kcal, kcal estimated from minutes) → weight → last 7 days. New header with photo, name and date pill. No Save buttons: weight uses − / + steppers and saves itself, goal weight on the same sheet, meal edits save when the sheet closes. Water: +150 / +250 / +500 cups and undo. Logged meals feed the AI memory automatically ("Save food" removed). Removed help and explanation text; sheets close with ✕.
