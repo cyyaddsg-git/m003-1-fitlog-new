@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.10
+agent: Claude
+change: Kcal always uses the light theme, even when the phone is in dark mode.
+
 version: v2.5.9
 agent: Claude
 change: Kcal palette changed from power blue to Tiffany blue (hero, buttons, icon, theme colour), light and dark. Cloud-save message shows once per session and confirms "Saved to cloud ✓" when it recovers.

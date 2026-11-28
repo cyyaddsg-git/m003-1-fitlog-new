@@ -1,4 +1,4 @@
-/* Palette (2.5.9, YY): Tiffany blue — #0ABAB5 family; deeper #0a9c97 / #08857f where white text sits on it.
+/* Light only (2.5.10, YY: dark mode looks bad with Tiffany). Palette (2.5.9, YY): Tiffany blue — #0ABAB5 family; deeper #0a9c97 / #08857f where white text sits on it.
  * KCAL APP — phone-first (iPhone 15 Pro, 393 × 852). Redesign 2.5.8 on the Thai-Koala pattern:
  * neutral paper background, ONE strong colour card (the blue hero), plain white rows, one primary
  * action docked in the thumb zone. Blue is used only for the hero and actions; red only for "over". */
@@ -11,12 +11,6 @@
   --r-card: 18px; --gap: 12px; --dock-h: 76px;
   --f-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
   color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #081312; --card: #10201f; --ink: #e9f5f4; --muted: #93abaa; --line: #1d3331;
-    --accent: #5fd6cf; --accent-ink: #04201f; --accent-soft: #123a38; --hero-a: #0a5f5b; --hero-b: #11938c;
-    --bad: #ff6b6f; --good: #3ccf8e;
-    --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 4px 14px rgba(0, 0, 0, .3); color-scheme: dark; }
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -96,7 +90,6 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ic svg { width: 24px; height: 24px; }
 .water-ic { background: #e3f1fc; color: var(--water); } .water-ic svg { fill: var(--water); }
 .weight-ic { background: var(--accent-soft); color: var(--accent); }
-@media (prefers-color-scheme: dark) { .water-ic { background: #0f2a3b; } }
 .row-main { display: flex; flex-direction: column; min-width: 0; font-size: .9rem; }
 .row-main b { font-size: 1rem; }
 .mini { display: block; height: 4px; border-radius: 2px; background: var(--line); margin-top: 6px; overflow: hidden; }
@@ -198,6 +191,4 @@ textarea#mealText:focus { outline: 2px solid var(--accent); }
 
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px) + 12px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 14px; font-size: .9rem; z-index: 30; width: max-content; max-width: calc(100vw - 32px); display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); }
 .toast button { border: 0; background: none; color: #81d8d0; font-weight: 750; padding: 6px 2px; min-height: 32px; white-space: nowrap; }
-@media (prefers-color-scheme: dark) { .toast button { color: var(--accent-ink); } }
-@media (prefers-color-scheme: dark) { .btn.primary { background: #0fa8a2; color: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, .4); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
