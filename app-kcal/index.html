@@ -9,14 +9,15 @@
      Photos/text → /api/gemini → entry. Data: users/{uid}/data/v3Profile|v3Log|v3Water.
      Absolute paths on purpose: /app-kcal (no slash) must not resolve app.js to the site root. -->
 <link rel="icon" type="image/svg+xml" href="/app-kcal/icon.svg">
-<link rel="apple-touch-icon" href="/app-kcal/icon.svg">
+<link rel="apple-touch-icon" href="/app-kcal/icon-180.png">
+<link rel="manifest" href="/app-kcal/manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kcal">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#eef3fb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a1020" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.4">
+<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.5">
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -54,6 +55,8 @@
     </div>
     <textarea id="mealText" rows="2" placeholder="What did you eat? (optional)"></textarea>
     <button class="plus" id="addBtn" type="button" aria-label="Analyse and log">+</button>
+    <div class="again" id="again" hidden></div>
+    <button class="link" type="button" id="manualBtn">Type numbers yourself</button>
   </div>
 
   <div class="card water">
@@ -63,6 +66,19 @@
 
   <div class="eyebrow">Log</div>
   <div class="card list" id="logList"></div>
+
+  <div class="eyebrow">Last 7 days</div>
+  <div class="card week" id="week"></div>
+
+  <div class="eyebrow">Weight</div>
+  <div class="card weight">
+    <div class="wrow">
+      <input id="wInput" type="number" inputmode="decimal" step="0.1" placeholder="kg">
+      <button class="btn primary" type="button" id="wSave">Save</button>
+      <div class="wstat" id="wStat"></div>
+    </div>
+    <svg class="spark" id="wSpark" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"></svg>
+  </div>
 
 </main>
 
@@ -108,9 +124,9 @@
       <label>Su g<input id="eSu" type="number" inputmode="decimal"></label>
       <label>Fb g<input id="eFb" type="number" inputmode="decimal"></label>
     </div>
-    <div class="eyebrow">AI breakdown</div>
+    <div class="eyebrow" id="eItemsHead">AI breakdown</div>
     <div class="card items" id="eItems"></div>
-    <div class="row2">
+    <div class="row2" id="entryActions">
       <button class="btn" type="button" id="entryFav">☆ Save food</button>
       <button class="btn danger" type="button" id="entryDel">Delete</button>
     </div>
@@ -119,8 +135,8 @@
 </div>
 
 <div class="toast" id="toast" hidden></div>
-<script src="/lib/generated_libraries.js?v=2.5.4"></script>
-<script src="/app-kcal/gemini-prompt.js?v=2.5.4"></script>
-<script src="/app-kcal/app.js?v=2.5.4"></script>
+<script src="/lib/generated_libraries.js?v=2.5.5"></script>
+<script src="/app-kcal/gemini-prompt.js?v=2.5.5"></script>
+<script src="/app-kcal/app.js?v=2.5.5"></script>
 </body>
 </html>

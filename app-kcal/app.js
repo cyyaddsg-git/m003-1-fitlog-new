@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.4';
+  const VERSION = '2.5.5';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -14,9 +14,12 @@
   const KEYS = ['kcal', 'p', 'f', 'c', 'su', 'fb'];
 
   let toastTimer;
-  function toast(msg, ms = 2800) {
-    const t = $('#toast'); t.textContent = msg; t.hidden = false;
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, ms);
+  function toast(msg, ms = 2800, action = null) {
+    const t = $('#toast');
+    t.innerHTML = `<span>${esc(msg)}</span>${action ? `<button type="button">${esc(action.label)}</button>` : ''}`;
+    if (action) t.querySelector('button').onclick = () => { t.hidden = true; action.fn(); };
+    t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, action ? Math.max(ms, 5000) : ms);
   }
 
   // ---------- local cache (per user; cloud is the source of truth once signed in) ----------
@@ -31,11 +34,13 @@
   let profile = { ...DEFAULT_PROFILE };
   let log = {};      // { 'YYYY-MM-DD': [entry] }
   let water = {};    // { 'YYYY-MM-DD': ml }
+  let weights = {};  // { 'YYYY-MM-DD': kg }
   let myFoods = [];  // v2 custom foods from users/{uid}/data/library
   function loadCache(uid) {
     profile = { ...DEFAULT_PROFILE, ...local.get(uid + '.profile', {}) };
     log = local.get(uid + '.log', {});
     water = local.get(uid + '.water', {});
+    weights = local.get(uid + '.weight', {});
   }
 
   // ---------- Firebase (same project as v2.5.2) ----------
@@ -51,9 +56,9 @@
   const db = firebase.firestore();
   const dataDoc = (name) => db.collection('users').doc(user.uid).collection('data').doc(name);
 
-  const DOCS = { profile: 'v3Profile', log: 'v3Log', water: 'v3Water' };
+  const DOCS = { profile: 'v3Profile', log: 'v3Log', water: 'v3Water', weight: 'v3Weight' };
   function save(which) {
-    const value = which === 'profile' ? profile : which === 'log' ? log : water;
+    const value = { profile, log, water, weight: weights }[which];
     if (!user) return;
     local.set(user.uid + '.' + which, value);
     dataDoc(DOCS[which]).set({ payload: JSON.stringify(value), updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
@@ -66,12 +71,13 @@
       try { return JSON.parse(snap.data().payload); } catch { return undefined; }
     };
     try {
-      const [p, l, w, lib] = await Promise.all([read(DOCS.profile), read(DOCS.log), read(DOCS.water), read('library')]);
+      const [p, l, w, wt, lib] = await Promise.all([read(DOCS.profile), read(DOCS.log), read(DOCS.water), read(DOCS.weight), read('library')]);
       if (p) profile = { ...DEFAULT_PROFILE, ...p }; else save('profile');
       if (l) log = l; else save('log');
       if (w) water = w; else save('water');
+      if (wt) weights = wt; else save('weight');
       myFoods = Array.isArray(lib) ? lib.filter((e) => e && e.item && !String(e.id || '').startsWith('seed-')) : [];
-      local.set(user.uid + '.profile', profile); local.set(user.uid + '.log', log); local.set(user.uid + '.water', water);
+      local.set(user.uid + '.profile', profile); local.set(user.uid + '.log', log); local.set(user.uid + '.water', water); local.set(user.uid + '.weight', weights);
     } catch (e) {
       console.error('[kcal] load failed', e);
       toast('Could not load from cloud — showing this phone\'s copy');
@@ -82,7 +88,7 @@
   auth.onAuthStateChanged((u) => {
     user = u || null;
     if (user) { loadCache(user.uid); renderAll(); loadCloud(); }
-    else { profile = { ...DEFAULT_PROFILE }; log = {}; water = {}; myFoods = []; renderAll(); }
+    else { profile = { ...DEFAULT_PROFILE }; log = {}; water = {}; weights = {}; myFoods = []; renderAll(); }
   });
   async function signIn() {
     try { await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); }
@@ -121,9 +127,9 @@
   $('#dayNext').addEventListener('click', () => { if (dayOffset < 0) { dayOffset++; renderAll(); } });
 
   // ---------- render ----------
-  function dayTotals() {
+  function dayTotals(key = dayKey()) {
     const t = { kcal: 0, p: 0, f: 0, c: 0, su: 0, fb: 0 };
-    (log[dayKey()] || []).forEach((e) => KEYS.forEach((k) => { t[k] += num(e.total?.[k]); }));
+    (log[key] || []).forEach((e) => KEYS.forEach((k) => { t[k] += num(e.total?.[k]); }));
     return t;
   }
   function renderAll() {
@@ -135,7 +141,7 @@
     const av = $('#profileBtn');
     if (user && user.photoURL) { av.style.backgroundImage = `url("${user.photoURL}")`; av.classList.add('img'); }
     else { av.style.backgroundImage = ''; av.classList.remove('img'); }
-    renderTarget(); renderWater(); renderLog();
+    renderTarget(); renderWater(); renderLog(); renderAgain(); renderWeek(); renderWeight();
   }
   function renderTarget() {
     const eaten = dayTotals(); const t = currentTarget();
@@ -287,7 +293,7 @@
       notes.push(`Check: macros add up to ~${Math.round(calc)} kcal, not ${total.kcal}.`);
     }
     return {
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      id: newId(),
       at: new Date().toISOString(),
       name: String(res.name || items.map((i) => i.item).join(', ')).slice(0, 120),
       input: text, items, total, notes,
@@ -295,6 +301,41 @@
       model: res.model, prompt: PROMPT_VERSION,
     };
   }
+
+  // Every new entry goes through here: AI, "again" chips and manual. Logs to the day on screen
+  // (so yesterday can be back-filled) and offers Undo.
+  function addEntry(entry, key, msg) {
+    if (key !== keyOf(new Date())) { const d = new Date(key + 'T12:00:00'); entry.at = d.toISOString(); }
+    (log[key] = log[key] || []).push(entry);
+    save('log'); renderAll();
+    toast(msg, 5000, { label: 'Undo', fn: () => {
+      log[key] = (log[key] || []).filter((x) => x !== entry); save('log'); renderAll();
+    } });
+  }
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+  // ---------- log again: last distinct meals, one tap, no AI call ----------
+  function recentMeals() {
+    const all = Object.values(log).flat().filter((e) => e && e.name && e.total)
+      .sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const seen = new Set(); const out = [];
+    for (const e of all) { const k = e.name.trim().toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(e); } if (out.length >= 10) break; }
+    return out;
+  }
+  function renderAgain() {
+    const list = user ? recentMeals() : [];
+    $('#again').hidden = !list.length;
+    $('#again').innerHTML = list.length ? '<span class="lbl">Again:</span>' + list.map((e, i) =>
+      `<button class="chip" type="button" data-i="${i}">${esc(e.name.length > 28 ? e.name.slice(0, 27) + '…' : e.name)} <b>${Math.round(num(e.total.kcal))}</b></button>`).join('') : '';
+  }
+  $('#again').addEventListener('click', (ev) => {
+    const b = ev.target.closest('.chip'); if (!b) return;
+    const src = recentMeals()[+b.dataset.i]; if (!src) return;
+    const copy = JSON.parse(JSON.stringify(src));
+    Object.assign(copy, { id: newId(), at: new Date().toISOString(), again: src.id, notes: [] });
+    delete copy.edited;
+    addEntry(copy, dayKey(), `${copy.name} · ${Math.round(num(copy.total.kcal))} kcal (again)`);
+  });
 
   let busy = false;
   $('#addBtn').addEventListener('click', async () => {
@@ -307,19 +348,15 @@
     const key = dayKey(); // log to the day on screen (so yesterday can be back-filled)
     try {
       const entry = toEntry(await estimate(text, images), text);
-      if (dayOffset !== 0) { const d = dayDate(); d.setHours(12, 0, 0, 0); entry.at = d.toISOString(); }
-      (log[key] = log[key] || []).push(entry);
-      save('log');
       $('#mealText').value = ''; setPhoto(0, null); setPhoto(1, null);
-      renderAll();
-      toast(`${entry.name} · ${entry.total.kcal} kcal — tap it to check or edit`, 3500);
+      addEntry(entry, key, `${entry.name} · ${entry.total.kcal} kcal`);
     } catch (e) {
       console.error('[kcal] estimate failed', e);
       const s = e.status;
-      toast(s === 429 ? 'Gemini quota hit — try again in a minute'
-        : s === 401 ? 'Session expired — sign in again'
-        : e.name === 'AbortError' ? 'Gemini took too long — try again'
-        : 'Could not analyse: ' + e.message, 5000);
+      toast(s === 429 ? 'Gemini quota hit — try again in a minute, or'
+        : s === 401 ? 'Session expired — sign in again, or'
+        : e.name === 'AbortError' ? 'Gemini took too long — try again, or'
+        : 'Could not analyse (' + e.message + ') —', 8000, { label: 'Type numbers', fn: () => openManual(text) });
     } finally {
       busy = false; $('#addBtn').classList.remove('busy'); $('#composer').classList.remove('busy');
     }
@@ -328,9 +365,23 @@
   // ---------- entry sheet ----------
   const EF = { kcal: '#eKcal', p: '#eP', f: '#eF', c: '#eC', su: '#eSu', fb: '#eFb' };
   let editing = null;
+  let creating = false;
+  function openManual(name = '') {
+    if (!user) { toast('Sign in first'); return; }
+    creating = true;
+    editing = { id: newId(), name, input: '', items: [], notes: [], total: { kcal: 0, p: 0, f: 0, c: 0, su: 0, fb: 0 }, confidence: 'high', model: 'manual' };
+    $('#eName').value = name;
+    Object.values(EF).forEach((s) => { $(s).value = ''; });
+    $('#eItemsHead').hidden = true; $('#eItems').hidden = true; $('#entryActions').hidden = true;
+    $('#entrySheet').hidden = false;
+    setTimeout(() => (name ? $('#eKcal') : $('#eName')).focus(), 50);
+  }
+  $('#manualBtn').addEventListener('click', () => openManual($('#mealText').value.trim()));
   $('#logList').addEventListener('click', (e) => {
     const b = e.target.closest('.entry'); if (!b) return;
     editing = (log[dayKey()] || []).find((x) => x.id === b.dataset.id); if (!editing) return;
+    creating = false;
+    $('#eItemsHead').hidden = false; $('#eItems').hidden = false; $('#entryActions').hidden = false;
     $('#eName').value = editing.name;
     Object.entries(EF).forEach(([k, s]) => { $(s).value = editing.total?.[k] ?? 0; });
     $('#eItems').innerHTML = (editing.items || []).map((it) =>
@@ -341,8 +392,15 @@
   });
   $('#entrySave').addEventListener('click', () => {
     if (!editing) return;
-    editing.name = $('#eName').value.trim() || editing.name;
+    editing.name = $('#eName').value.trim() || editing.name || 'Meal';
     Object.entries(EF).forEach(([k, s]) => { editing.total[k] = k === 'kcal' ? Math.round(num($(s).value)) : r1($(s).value); });
+    if (creating) {
+      if (!editing.total.kcal) { toast('Enter kcal first'); return; }
+      const entry = editing; entry.at = new Date().toISOString();
+      if (entry.name === $('#mealText').value.trim()) $('#mealText').value = '';
+      closeSheets(); addEntry(entry, dayKey(), `${entry.name} · ${entry.total.kcal} kcal`);
+      return;
+    }
     editing.edited = true;
     save('log'); closeSheets(); renderAll();
   });
@@ -366,6 +424,59 @@
       myFoods = lib.filter((e) => e && e.item && !String(e.id || '').startsWith('seed-'));
       toast(`Saved “${food.item}” to your foods`);
     } catch (e) { console.error(e); toast('Could not save food: ' + e.message); }
+  });
+
+  // ---------- last 7 days (ending on the day on screen); tap a day to open it ----------
+  function renderWeek() {
+    const t = currentTarget(); const days = [];
+    for (let i = 6; i >= 0; i--) { const d = dayDate(); d.setDate(d.getDate() - i); days.push({ d, off: dayOffset - i, kcal: Math.round(dayTotals(keyOf(d)).kcal) }); }
+    const max = Math.max(t ? t.kcal : 0, ...days.map((x) => x.kcal), 1);
+    const logged = days.filter((x) => x.kcal > 0);
+    const avg = logged.length ? Math.round(logged.reduce((s, x) => s + x.kcal, 0) / logged.length) : 0;
+    $('#week').innerHTML = `<div class="bars">${days.map((x) => `
+      <button type="button" class="wd${x.off === dayOffset ? ' on' : ''}${t && x.kcal > t.kcal ? ' over' : ''}" data-off="${x.off}" aria-label="${x.d.toDateString()}: ${x.kcal} kcal">
+        <span class="v">${x.kcal ? (x.kcal >= 1000 ? (x.kcal / 1000).toFixed(1) + 'k' : x.kcal) : ''}</span>
+        <span class="col"><span style="height:${(x.kcal / max) * 100}%"></span>${t ? `<i style="bottom:${(t.kcal / max) * 100}%"></i>` : ''}</span>
+        <span class="dn">${x.d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span></button>`).join('')}</div>
+      <div class="muted small wsum">${logged.length ? `Average ${avg.toLocaleString()} kcal on ${logged.length} logged day${logged.length > 1 ? 's' : ''}${t ? ` · target ${t.kcal.toLocaleString()}` : ''}` : 'No days logged yet.'}</div>`;
+  }
+  $('#week').addEventListener('click', (e) => {
+    const b = e.target.closest('.wd'); if (!b) return;
+    const off = +b.dataset.off; if (off > 0) return;
+    dayOffset = off; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  // ---------- weight: one number per day; the latest also becomes the profile weight ----------
+  function renderWeight() {
+    const keys = Object.keys(weights).filter((k) => num(weights[k]) > 0).sort();
+    const today = weights[dayKey()];
+    if (document.activeElement !== $('#wInput')) $('#wInput').value = today ?? '';
+    const latestKey = keys[keys.length - 1];
+    let stat = '';
+    if (latestKey) {
+      const latest = num(weights[latestKey]);
+      const ref = new Date(latestKey + 'T12:00:00'); ref.setDate(ref.getDate() - 7);
+      const older = keys.filter((k) => k <= keyOf(ref)).pop() || keys[0];
+      const diff = r1(latest - num(weights[older]));
+      stat = `<b>${latest} kg</b>${older !== latestKey ? `<span class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '+' : ''}${diff} kg</span><span class="muted">since ${new Date(older + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>` : ''}`;
+    }
+    $('#wStat').innerHTML = stat || '<span class="muted">Log your weight to see the trend.</span>';
+    const pts = keys.slice(-30).map((k) => num(weights[k]));
+    if (pts.length > 1) {
+      const lo = Math.min(...pts), hi = Math.max(...pts), span = Math.max(hi - lo, 0.5);
+      const xy = pts.map((v, i) => `${(i / (pts.length - 1)) * 296 + 2},${56 - ((v - lo) / span) * 52}`);
+      $('#wSpark').innerHTML = `<polyline points="${xy.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+      $('#wSpark').hidden = false;
+    } else { $('#wSpark').innerHTML = ''; $('#wSpark').hidden = true; }
+  }
+  $('#wSave').addEventListener('click', () => {
+    if (!user) { toast('Sign in first'); return; }
+    const kg = r1($('#wInput').value);
+    if (!(kg >= 25 && kg <= 300)) { toast('Enter your weight in kg'); return; }
+    weights[dayKey()] = kg; save('weight');
+    const latestKey = Object.keys(weights).sort().pop();
+    if (latestKey === dayKey() && String(profile.weight) !== String(kg)) { profile.weight = String(kg); save('profile'); }
+    renderAll(); toast(`Weight ${kg} kg saved`);
   });
 
   // ---------- profile sheet ----------
@@ -396,7 +507,7 @@
     const b = e.target.closest('.gopt'); if (!b) return;
     profile.goal = b.dataset.g; save('profile'); renderProfile(); renderTarget();
   });
-  function closeSheets() { $('#profileSheet').hidden = true; $('#entrySheet').hidden = true; editing = null; }
+  function closeSheets() { $('#profileSheet').hidden = true; $('#entrySheet').hidden = true; editing = null; creating = false; }
   document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeSheets));
   document.querySelectorAll('.sheet-bg').forEach((bg) => bg.addEventListener('click', (e) => { if (e.target === bg) closeSheets(); }));
 
