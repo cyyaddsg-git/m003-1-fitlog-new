@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.5
+agent: Claude
+change: Kcal: Undo after every log; "Again" chips re-log a recent meal in one tap with no AI call; "Type numbers yourself" for manual entries, also offered when Gemini fails; Last 7 days bar chart against target (tap a day to open it); Weight log with change since a week ago and a trend line (latest weight updates the profile and targets); home-screen icon and app manifest.
+
 version: v2.5.4
 agent: Claude
 change: Kcal app live at /app-kcal/ for personal use (/ stays on the Renovating page). Google sign-in; up to 2 photos and/or text → Gemini estimate of kcal, P, F, C, sugar, fibre per item (totals summed in the app, not by the model); edit, delete or save an entry as one of your foods; profile with 3 suggested targets (muscle build / maintain / fat loss) and bars that turn red when over; water tracker. Food memory = your saved foods + the default food library. New photo-aware prompt (app-kcal/gemini-prompt.js). /api/gemini restored. New scheduled check .github/workflows/gemini-check.yml probes every Gemini model daily and weekly (needs repo secret GEMINI_API_KEY).

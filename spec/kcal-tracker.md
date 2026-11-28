@@ -44,6 +44,15 @@ The avatar (top right) opens one sheet: sign-in, then bio (sex, age, height, wei
 - The selected goal shows at the top of the page. Any of kcal / P / F / C / Su **over target
   turns red**. Fibre is a minimum → turns green when reached (to confirm with YY).
 
+## Also on the page (2.5.5)
+
+- **Undo** toast after every new entry.
+- **Again** chips: the last 10 distinct meals; one tap logs a copy (no AI call, no quota).
+- **Type numbers yourself**: manual entry; also offered in the error toast when Gemini fails.
+- **Last 7 days**: kcal bars against the target line, red when over; tap a day to open it.
+- **Weight**: one number per day (`v3Weight`), change vs ~7 days earlier, 30-point trend line.
+  The latest weight also updates the profile, so targets follow the diet.
+
 ## Water tracker
 
 - Target = 35 ml × body weight (default 2.0 L without a profile), rounded to 250 ml.
@@ -58,6 +67,7 @@ The avatar (top right) opens one sheet: sign-in, then bio (sex, age, height, wei
 | `v3Profile` | sex, age, height, weight, activity, goal |
 | `v3Log` | `{ "YYYY-MM-DD": [entry…] }` — entries keep totals + items, no photos |
 | `v3Water` | `{ "YYYY-MM-DD": ml }` |
+| `v3Weight` | `{ "YYYY-MM-DD": kg }` |
 | `v3FoodMemory` | deduplicated foods with per-serving P F C Su Fb (see below) |
 
 New doc names so v2.5.2 data is never overwritten. Photos are **not** stored (privacy + quota).
