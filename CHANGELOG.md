@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.7
+agent: Claude
+change: Kcal: fix "Could not save to cloud" — if Firestore rules refuse the new v3 docs, data is kept in the existing settings doc (key kcal3, v2 settings untouched); saves are batched and retried, errors show their code. Profile sheet: Done is a plain text button, Sign out moved to the bottom, new Goal weight (kg to go + progress bar on the Weight card), and an info card on how targets are worked out. 7-day chart shows the target line.
+
 version: v2.5.6
 agent: Claude
 change: Kcal: sign-in from the home-screen app. There it uses a redirect through the site's own /__/auth (vercel.json proxies it to Firebase), since pop-ups do not work in a home-screen app; Safari tabs keep the pop-up. Sign-in errors now show their code.

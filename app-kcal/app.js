@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.6';
+  const VERSION = '2.5.7';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -29,7 +29,7 @@
   };
 
   // ---------- state ----------
-  const DEFAULT_PROFILE = { sex: 'male', age: '', height: '', weight: '', act: '1.375', goal: null };
+  const DEFAULT_PROFILE = { sex: 'male', age: '', height: '', weight: '', goalWeight: '', act: '1.375', goal: null };
   let user = null;
   let profile = { ...DEFAULT_PROFILE };
   let log = {};      // { 'YYYY-MM-DD': [entry] }
@@ -62,31 +62,76 @@
   const db = firebase.firestore();
   const dataDoc = (name) => db.collection('users').doc(user.uid).collection('data').doc(name);
 
+  // Storage. Preferred: one doc per kind (v3Profile, v3Log, v3Water, v3Weight). If the project's
+  // Firestore rules only allow the v2 doc names (permission-denied — seen 2026-11-28), everything
+  // goes into the v2 'settings' doc under the key "kcal3", keeping the v2 settings beside it.
+  // Saves are debounced, so typing in the profile is one write, not one per key.
   const DOCS = { profile: 'v3Profile', log: 'v3Log', water: 'v3Water', weight: 'v3Weight' };
+  const state = () => ({ profile, log, water, weight: weights });
+  let mode = 'docs';          // 'docs' | 'settings'
+  let settingsBase = {};      // the v2 settings payload, kept as it was
+  const dirty = new Set(); let saveTimer = null;
+  const denied = (e) => e && (e.code === 'permission-denied' || /permission/i.test(e.message || ''));
   function save(which) {
-    const value = { profile, log, water, weight: weights }[which];
     if (!user) return;
-    local.set(user.uid + '.' + which, value);
-    dataDoc(DOCS[which]).set({ payload: JSON.stringify(value), updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
-      .catch((e) => { console.error('[kcal] save failed', which, e); toast('Could not save to cloud — check connection'); });
+    local.set(user.uid + '.' + which, state()[which]);
+    dirty.add(which);
+    clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
   }
+  async function flush() {
+    if (!user || !dirty.size) return;
+    const kinds = [...dirty]; dirty.clear();
+    const stamp = firebase.firestore.FieldValue.serverTimestamp();
+    try {
+      if (mode === 'docs') {
+        try {
+          await Promise.all(kinds.map((k) => dataDoc(DOCS[k]).set({ payload: JSON.stringify(state()[k]), updatedAt: stamp })));
+          return;
+        } catch (e) { if (!denied(e)) throw e; mode = 'settings'; local.set(user.uid + '.mode', mode); }
+      }
+      await dataDoc('settings').set({ payload: JSON.stringify({ ...settingsBase, kcal3: state() }), updatedAt: stamp });
+    } catch (e) {
+      kinds.forEach((k) => dirty.add(k));
+      console.error('[kcal] save failed', e);
+      toast('Could not save to cloud (' + (e.code || e.message) + ') — kept on this phone, will retry', 6000);
+      clearTimeout(saveTimer); saveTimer = setTimeout(flush, 15000);
+    }
+  }
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+
   async function loadCloud() {
     const read = async (name) => {
       const snap = await dataDoc(name).get();
       if (!snap.exists) return undefined;
       try { return JSON.parse(snap.data().payload); } catch { return undefined; }
     };
+    const apply = (got) => {
+      if (got.profile) profile = { ...DEFAULT_PROFILE, ...got.profile }; else save('profile');
+      if (got.log) log = got.log; else save('log');
+      if (got.water) water = got.water; else save('water');
+      if (got.weight) weights = got.weight; else save('weight');
+    };
     try {
-      const [p, l, w, wt, lib] = await Promise.all([read(DOCS.profile), read(DOCS.log), read(DOCS.water), read(DOCS.weight), read('library')]);
-      if (p) profile = { ...DEFAULT_PROFILE, ...p }; else save('profile');
-      if (l) log = l; else save('log');
-      if (w) water = w; else save('water');
-      if (wt) weights = wt; else save('weight');
+      const [st, lib] = await Promise.all([read('settings').catch(() => undefined), read('library').catch(() => undefined)]);
+      settingsBase = st && typeof st === 'object' ? { ...st } : {};
+      const inSettings = settingsBase.kcal3; delete settingsBase.kcal3;
       myFoods = Array.isArray(lib) ? lib.filter((e) => e && e.item && !String(e.id || '').startsWith('seed-')) : [];
-      local.set(user.uid + '.profile', profile); local.set(user.uid + '.log', log); local.set(user.uid + '.water', water); local.set(user.uid + '.weight', weights);
+      if (local.get(user.uid + '.mode', 'docs') === 'settings' || inSettings) mode = 'settings';
+      if (mode === 'docs') {
+        try {
+          const [p, l, w, wt] = await Promise.all([read(DOCS.profile), read(DOCS.log), read(DOCS.water), read(DOCS.weight)]);
+          apply({ profile: p, log: l, water: w, weight: wt });
+        } catch (e) {
+          if (!denied(e)) throw e;
+          mode = 'settings'; local.set(user.uid + '.mode', mode);
+        }
+      }
+      if (mode === 'settings') apply(inSettings || {});
+      ['profile', 'log', 'water', 'weight'].forEach((k) => local.set(user.uid + '.' + k, state()[k]));
     } catch (e) {
       console.error('[kcal] load failed', e);
-      toast('Could not load from cloud — showing this phone\'s copy');
+      toast('Could not load from cloud (' + (e.code || e.message) + ') — showing this phone\'s copy', 6000);
     }
     renderAll();
   }
@@ -445,7 +490,7 @@
   function renderWeek() {
     const t = currentTarget(); const days = [];
     for (let i = 6; i >= 0; i--) { const d = dayDate(); d.setDate(d.getDate() - i); days.push({ d, off: dayOffset - i, kcal: Math.round(dayTotals(keyOf(d)).kcal) }); }
-    const max = Math.max(t ? t.kcal : 0, ...days.map((x) => x.kcal), 1);
+    const max = Math.max(t ? t.kcal * 1.2 : 0, ...days.map((x) => x.kcal), 1);
     const logged = days.filter((x) => x.kcal > 0);
     const avg = logged.length ? Math.round(logged.reduce((s, x) => s + x.kcal, 0) / logged.length) : 0;
     $('#week').innerHTML = `<div class="bars">${days.map((x) => `
@@ -475,14 +520,22 @@
       const diff = r1(latest - num(weights[older]));
       stat = `<b>${latest} kg</b>${older !== latestKey ? `<span class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '+' : ''}${diff} kg</span><span class="muted">since ${new Date(older + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>` : ''}`;
     }
-    $('#wStat').innerHTML = stat || '<span class="muted">Log your weight to see the trend.</span>';
+    const goalW = num(profile.goalWeight);
+    if (latestKey && goalW > 0) {
+      const latest = num(weights[latestKey]); const start = num(weights[keys[0]]);
+      const left = r1(latest - goalW);
+      const done = start !== goalW ? Math.max(0, Math.min(1, (start - latest) / (start - goalW))) : 1;
+      stat += `<span class="goalw">${Math.abs(left) < 0.05 ? 'Goal reached 🎉' : left > 0 ? `${left} kg to go · goal ${goalW}` : `${-left} kg under goal ${goalW}`}</span>`;
+      $('#wGoal').hidden = false; $('#wGoal').firstElementChild.style.width = (done * 100) + '%';
+    } else $('#wGoal').hidden = true;
+    $('#wStat').innerHTML = stat || `<span class="muted">${goalW > 0 ? `Goal ${goalW} kg — log today's weight.` : 'Log your weight to see the trend.'}</span>`;
     const pts = keys.slice(-30).map((k) => num(weights[k]));
     if (pts.length > 1) {
       const lo = Math.min(...pts), hi = Math.max(...pts), span = Math.max(hi - lo, 0.5);
       const xy = pts.map((v, i) => `${(i / (pts.length - 1)) * 296 + 2},${56 - ((v - lo) / span) * 52}`);
       $('#wSpark').innerHTML = `<polyline points="${xy.join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
-      $('#wSpark').hidden = false;
-    } else { $('#wSpark').innerHTML = ''; $('#wSpark').hidden = true; }
+      $('#wSpark').style.display = '';
+    } else { $('#wSpark').innerHTML = ''; $('#wSpark').style.display = 'none'; }
   }
   $('#wSave').addEventListener('click', () => {
     if (!user) { toast('Sign in first'); return; }
@@ -495,11 +548,12 @@
   });
 
   // ---------- profile sheet ----------
-  const PF = { sex: '#pSex', age: '#pAge', height: '#pHeight', weight: '#pWeight', act: '#pAct' };
+  const PF = { sex: '#pSex', age: '#pAge', height: '#pHeight', weight: '#pWeight', goalWeight: '#pGoalW', act: '#pAct' };
   function renderProfile() {
     $('#accName').textContent = user ? (user.displayName || 'Signed in') : 'Not signed in';
     $('#accSub').textContent = user ? user.email : 'Sign in to save your log on every device.';
     $('#accBtn').textContent = user ? 'Sign out' : 'Sign in';
+    $('#accBtn').classList.toggle('danger', !!user);
     const acc = $('#accAvatar');
     acc.style.backgroundImage = user && user.photoURL ? `url("${user.photoURL}")` : '';
     acc.classList.toggle('img', !!(user && user.photoURL));
@@ -516,7 +570,7 @@
     renderProfile(); $('#profileSheet').hidden = false;
   });
   Object.entries(PF).forEach(([k, s]) => $(s).addEventListener('input', () => {
-    profile[k] = $(s).value; save('profile'); renderProfile(); renderTarget(); renderWater();
+    profile[k] = $(s).value; save('profile'); renderProfile(); renderTarget(); renderWater(); renderWeight();
   }));
   $('#goalOpts').addEventListener('click', (e) => {
     const b = e.target.closest('.gopt'); if (!b) return;
