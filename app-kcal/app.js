@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.20';
+  const VERSION = '2.5.21';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -185,7 +185,35 @@
       return { ...g, kcal, p: pG, f: fG, c: cG, su: Math.min(50, Math.round(tdee * 0.10 / 4 / 5) * 5), fb: p.sex === 'male' ? 38 : 25 };
     });
   }
-  const currentTarget = () => (targetsFor(profile) || []).find((g) => g.id === profile.goal) || null;
+  // Each day keeps its own mode: profile.goalLog = { 'YYYY-MM-DD': goalId } means "from this day on".
+  // A day's target also uses the weight logged up to that day, so past days don't shift later.
+  const nextKey = (key) => { const d = new Date(key + 'T12:00:00'); d.setDate(d.getDate() + 1); return keyOf(d); };
+  function goalOn(key) {
+    const gl = profile.goalLog || {};
+    const ks = Object.keys(gl).filter((k) => k <= key).sort();
+    return ks.length ? gl[ks[ks.length - 1]] : profile.goal;
+  }
+  function weightOn(key) {
+    const ks = Object.keys(weights).filter((k) => k <= key && num(weights[k]) > 0).sort();
+    return ks.length ? num(weights[ks[ks.length - 1]]) : num(profile.weight);
+  }
+  function targetOn(key) {
+    const g = goalOn(key); if (!g) return null;
+    return (targetsFor({ ...profile, weight: weightOn(key) || profile.weight }) || []).find((x) => x.id === g) || null;
+  }
+  const currentTarget = () => targetOn(dayKey());
+  // Today (or later) → from that day on. A past day → that day only.
+  function setGoal(g, key) {
+    const gl = { ...(profile.goalLog || {}) };
+    // First change ever: pin the old mode for all earlier days, so they don't follow the new one.
+    if (!Object.keys(gl).length && profile.goal) gl['0000-01-01'] = profile.goal;
+    if (key < keyOf(new Date())) {
+      const nk = nextKey(key);
+      if (!(nk in gl)) { const prev = goalOn(nk); if (prev) gl[nk] = prev; }
+    } else profile.goal = g;
+    gl[key] = g; profile.goalLog = gl;
+    save('profile'); renderAll();
+  }
 
   // ---------- day (local calendar date, not UTC) ----------
   let dayOffset = 0;
@@ -580,7 +608,7 @@
     const logged = days.filter((x) => x.kcal > 0);
     const avg = logged.length ? Math.round(logged.reduce((s, x) => s + x.kcal, 0) / logged.length) : 0;
     $('#week').innerHTML = `<div class="wtitle">Last 7 days<span>Trends ›</span></div><div class="bars">${days.map((x) => `
-      <span class="wd${x.off === dayOffset ? ' on' : ''}${t && x.kcal > t.kcal ? ' over' : ''}">
+      <span class="wd${x.off === dayOffset ? ' on' : ''}${(targetOn(keyOf(x.d))?.kcal || Infinity) < x.kcal ? ' over' : ''}">
         <span class="v">${x.kcal ? (x.kcal >= 1000 ? (x.kcal / 1000).toFixed(1) + 'k' : x.kcal) : ''}</span>
         <span class="col"><span style="height:${(x.kcal / max) * 100}%"></span>${t ? `<i style="bottom:${(t.kcal / max) * 100}%"></i>` : ''}</span>
         <span class="dn">${x.d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span></span>`).join('')}</div>
@@ -598,7 +626,7 @@
   let calMonth = null; // Date at the 1st of the shown month
   function openCal() { const d = dayDate(); calMonth = new Date(d.getFullYear(), d.getMonth(), 1); renderCal(); closeSheets(); $('#calSheet').hidden = false; }
   function renderCal() {
-    const t = currentTarget(); const now = new Date(); const todayKey = keyOf(now); const sel = dayKey();
+    const now = new Date(); const todayKey = keyOf(now); const sel = dayKey();
     $('#calMonth').textContent = calMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
     $('#calNext').disabled = calMonth.getFullYear() === now.getFullYear() && calMonth.getMonth() === now.getMonth();
     const first = new Date(calMonth); const lead = first.getDay();
@@ -608,7 +636,7 @@
     for (let n = 1; n <= days; n++) {
       const key = keyOf(new Date(calMonth.getFullYear(), calMonth.getMonth(), n, 12));
       const k = kcalOf(key); const fut = key > todayKey;
-      const cls = ['cd', k ? 'has' : '', t && k > t.kcal ? 'over' : '', key === todayKey ? 'today' : '', key === sel ? 'sel' : ''].join(' ');
+      const tk = targetOn(key); const cls = ['cd', k ? 'has' : '', tk && k > tk.kcal ? 'over' : '', key === todayKey ? 'today' : '', key === sel ? 'sel' : ''].join(' ');
       html += `<button type="button" class="${cls}" data-k="${key}"${fut ? ' disabled' : ''}>${n}<i></i></button>`;
     }
     $('#calGrid').innerHTML = html;
@@ -662,7 +690,7 @@
 
   // ---------- trends: one metric at a time, week / month / year ----------
   const TR = {
-    kcal: { label: 'kcal', color: '#0a9c97', day: kcalOf, goal: () => currentTarget()?.kcal || null, agg: 'avg', fmt: (v) => Math.round(v).toLocaleString() },
+    kcal: { label: 'kcal', color: '#0a9c97', day: kcalOf, goal: () => targetOn(keyOf(new Date()))?.kcal || null, agg: 'avg', fmt: (v) => Math.round(v).toLocaleString() },
     water: { label: 'ml', color: '#2a86d1', day: (k) => water[k] || 0, goal: () => waterGoal(), agg: 'avg', fmt: (v) => Math.round(v).toLocaleString() },
     move: { label: 'kcal burned', color: '#7a5af0', day: moveOf, goal: () => null, agg: 'sum', fmt: (v) => Math.round(v).toLocaleString() },
     weight: { label: 'kg', color: '#10201f', day: (k) => num(weights[k]) || 0, goal: () => num(profile.goalWeight) || null, agg: 'avg', fmt: (v) => r1(v).toFixed(1), line: true },
@@ -706,7 +734,7 @@
     } else {
       trPts.forEach((p, i) => {
         if (!p.v) return; const x = L + slot * i + (slot - bw) / 2; const top = y(p.v); const h = T + ih - top; const r = Math.min(4, bw / 2, h);
-        const over = trM === 'kcal' && goal && p.v > goal;
+        const pg = p.key ? targetOn(p.key)?.kcal : goal; const over = trM === 'kcal' && pg && p.v > pg;
         g += `<path d="M${x},${T + ih}V${top + r}Q${x},${top} ${x + r},${top}H${x + bw - r}Q${x + bw},${top} ${x + bw},${top + r}V${T + ih}Z" fill="${over ? '#E5484D' : def.color}"/>`;
       });
     }
@@ -723,7 +751,7 @@
     } else {
       const avg = n ? sum / n : 0;
       $('#trSel').innerHTML = n ? `<b>${def.fmt(avg)}</b> ${def.label} · avg/${trR === 'year' && def.agg === 'sum' ? 'month' : 'day'}` : 'Nothing logged';
-      const third = trM === 'kcal' && goal ? [`${trPts.filter((p) => p.v && p.v <= goal).length}/${n}`, trR === 'year' ? 'Months on goal' : 'Days on goal'] : trM === 'water' && goal ? [`${trPts.filter((p) => p.v >= goal).length}/${n}`, trR === 'year' ? 'Months on target' : 'Days on target'] : [def.fmt(Math.max(0, ...vals)), 'Best'];
+      const third = trM === 'kcal' && goal ? [`${trPts.filter((p) => p.v && p.v <= (p.key ? targetOn(p.key)?.kcal || goal : goal)).length}/${n}`, trR === 'year' ? 'Months on goal' : 'Days on goal'] : trM === 'water' && goal ? [`${trPts.filter((p) => p.v >= goal).length}/${n}`, trR === 'year' ? 'Months on target' : 'Days on target'] : [def.fmt(Math.max(0, ...vals)), 'Best'];
       $('#trStats').innerHTML = `<div><b>${def.fmt(avg)}</b>Average</div><div><b>${n}</b>${trR === 'year' ? 'Months' : 'Days'} logged</div><div><b>${third[0]}</b>${third[1]}</div>`;
     }
   }
@@ -1026,10 +1054,23 @@
     catch (e) { toast('Could not remove (' + (e.code || e.message) + ')'); }
   });
 
+  // ---------- mode picker (tap the plan tag on the dashboard) ----------
+  function openMode() {
+    const ts = targetsFor({ ...profile, weight: weightOn(dayKey()) || profile.weight });
+    if (!ts) { openProfile(); return; }
+    const key = dayKey(); const today = keyOf(new Date()); const cur = goalOn(key);
+    $('#modeFor').textContent = key === today ? 'From today' : fmtDay(key, { weekday: 'long', day: 'numeric', month: 'short' }) + ' only';
+    $('#modeOpts').innerHTML = ts.map((g) => `<button class="gopt" type="button" role="radio" data-g="${g.id}" aria-checked="${g.id === cur}">
+      <span>${g.name}</span><b>${g.kcal.toLocaleString()} kcal</b><small>P ${g.p} g · F ${g.f} g · C ${g.c} g</small></button>`).join('');
+    closeSheets(); $('#modeSheet').hidden = false;
+  }
+  $('#goalLine').addEventListener('click', openMode);
+  $('#modeOpts').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b) return; setGoal(b.dataset.g, dayKey()); closeSheets(); toast(b.querySelector('span').textContent); });
+
   // ---------- plan details (Profile → i) ----------
   function renderInfo() {
     const ts = targetsFor(profile); if (!ts) return;
-    const t = ts.find((g) => g.id === profile.goal) || ts.find((g) => g.id === 'maintain');
+    const t = ts.find((g) => g.id === goalOn(keyOf(new Date()))) || ts.find((g) => g.id === 'maintain');
     const w = num(profile.weight);
     $('#infoTitle').textContent = t.name;
     $('#infoBurn').innerHTML = `<div class="tr"><span>Resting burn (BMR)</span><b>${t.bmr.toLocaleString()} kcal</b></div>
@@ -1056,7 +1097,7 @@
     acc.classList.toggle('img', !!(user && user.photoURL));
     const ts = targetsFor(profile);
     $('#goalOpts').innerHTML = ts ? ts.map((g) => `
-      <button class="gopt" type="button" role="radio" data-g="${g.id}" aria-checked="${g.id === profile.goal}">
+      <button class="gopt" type="button" role="radio" data-g="${g.id}" aria-checked="${g.id === goalOn(keyOf(new Date()))}">
         <span>${g.name}</span><b>${g.kcal.toLocaleString()} kcal</b>
         <small>P ${g.p} g · F ${g.f} g · C ${g.c} g · Su ≤ ${g.su} g · Fb ≥ ${g.fb} g</small>
       </button>`).join('') : '<p class="muted">Fill in age, height and weight to see 3 suggested targets.</p>';
@@ -1073,7 +1114,7 @@
   }));
   $('#goalOpts').addEventListener('click', (e) => {
     const b = e.target.closest('.gopt'); if (!b) return;
-    profile.goal = b.dataset.g; save('profile'); renderProfile(); renderAll();
+    setGoal(b.dataset.g, keyOf(new Date())); renderProfile();
   });
   function closeSheets() { document.querySelectorAll('.sheet-bg').forEach((x) => { x.hidden = true; }); editing = null; creating = false; }
   // Called when a sheet the full list opened is dismissed: go back to the list.

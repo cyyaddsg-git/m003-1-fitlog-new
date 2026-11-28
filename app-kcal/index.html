@@ -17,7 +17,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f1f8f7">
 <meta name="color-scheme" content="light only">
-<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.20">
+<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.21">
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -48,7 +48,7 @@
       </svg>
       <div class="ring-num"><b id="left">—</b><span id="leftLbl">kcal left</span></div>
       <div class="hero-side">
-        <span class="tag" id="goalLine">No target yet</span>
+        <button class="tag" type="button" id="goalLine">No target yet</button>
         <div class="gem">
           <span>Goal<b id="goalNum">—</b></span>
           <span>Eaten<b id="eaten">0</b></span>
@@ -292,9 +292,18 @@
   </div>
 </div>
 
+<!-- Mode picker (tap the plan tag) -->
+<div class="sheet-bg" id="modeSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Mode">
+    <div class="sheet-top"><button class="xbtn" type="button" data-close aria-label="Close">✕</button><h2>Mode</h2><span class="sp"></span></div>
+    <div class="eyebrow center" id="modeFor"></div>
+    <div class="goals" id="modeOpts"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
-<script src="/lib/generated_libraries.js?v=2.5.20"></script>
-<script src="/app-kcal/gemini-prompt.js?v=2.5.20"></script>
-<script src="/app-kcal/app.js?v=2.5.20"></script>
+<script src="/lib/generated_libraries.js?v=2.5.21"></script>
+<script src="/app-kcal/gemini-prompt.js?v=2.5.21"></script>
+<script src="/app-kcal/app.js?v=2.5.21"></script>
 </body>
 </html>

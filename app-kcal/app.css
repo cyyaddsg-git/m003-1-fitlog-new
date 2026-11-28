@@ -390,3 +390,7 @@ textarea#mealText:focus { outline: 2px solid var(--accent); }
 .tbl .strong > * { font-weight: 800; }
 .tbl .sub { color: var(--muted); }
 .tbl .sub b { font-weight: 600; }
+
+/* ---------- 2.5.21: tappable plan tag ---------- */
+button.tag { border: 0; color: #fff; font: inherit; font-size: .78rem; font-weight: 650; cursor: pointer; }
+button.tag::after { content: " ▾"; opacity: .8; }
