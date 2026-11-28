@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.23
+agent: Claude
+change: Kcal dashboard: when a macro is over target only the eaten amount turns red (red badge); the "/target g" and the bar stay as they were.
+
 version: v2.5.22
 agent: Claude
 change: Default food library: every food now has a natural logging portion (new Portion column: 1 slice (30 g), 1 glass (250 ml), 1 tbsp (16 g), 1 can (320 ml), 1 scoop, 1 sachet, 1 biscuit…) — 95 of 103 foods; 8 stay in grams where a portion weight would be a guess. Nutrition values unchanged. Kcal's amount picker logs in that unit first (Slices / Glasses / Scoops…) with grams/ml as the alternative; the AI also sees the usual portion.

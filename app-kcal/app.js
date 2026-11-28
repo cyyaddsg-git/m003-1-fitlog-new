@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.22';
+  const VERSION = '2.5.23';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -261,7 +261,7 @@
       const goal = t ? t[k] : null; const v = Math.round(eaten[k]);
       const cls = goal == null ? '' : k === 'fb' ? (v >= goal ? 'met' : '') : (v > goal ? 'over' : '');
       const pct = goal ? Math.min(100, (v / goal) * 100) : 0;
-      return `<div class="mac ${cls}"><span class="k">${label}</span><span class="v">${v}<small>${goal != null ? '/' + goal : ''}g</small></span><span class="track"><span class="fill" style="width:${pct}%"></span></span></div>`;
+      return `<div class="mac ${cls}"><span class="k">${label}</span><span class="v"><b class="x">${v}</b><small>${goal != null ? '/' + goal : ''}g</small></span><span class="track"><span class="fill" style="width:${pct}%"></span></span></div>`;
     }).join('');
   }
   let pending = null; // { key, label } while Gemini works
