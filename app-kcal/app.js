@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.14';
+  const VERSION = '2.5.15';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -242,7 +242,11 @@
     const list = (log[dayKey()] || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
     const pend = pending && pending.key === dayKey()
       ? `<div class="entry pending"><span class="nm"><span class="tm">Analysing…</span>${esc(pending.label)}</span><span class="kc"></span><span class="mc"></span></div>` : '';
-    $('#logList').innerHTML = pend + (list.length ? list.map((e) => {
+    const shown = list.slice(0, 3);
+    const anyMeals = Object.values(log).some((d) => d && d.length);
+    $('#allMeals').hidden = !anyMeals;
+    $('#allMeals').textContent = list.length > 3 ? `+${list.length - 3} more · All meals ›` : 'All meals ›';
+    $('#logList').innerHTML = pend + (shown.length ? shown.map((e) => {
       const t = e.total || {};
       const tm = e.at ? new Date(e.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
       const open = openMeals.has(e.id);
@@ -491,8 +495,10 @@
       if (m && confirm(`Delete “${m.name}”?`)) { log[dayKey()] = log[dayKey()].filter((x) => x !== m); save('log'); renderAll(); }
       return;
     }
-    const b = e.target.closest('[data-id]'); if (!b) return;
-    editing = (log[dayKey()] || []).find((x) => x.id === b.dataset.id); if (!editing) return;
+    const b = e.target.closest('[data-id]'); if (b) openEntry(b.dataset.id);
+  });
+  function openEntry(id) {
+    editing = (log[dayKey()] || []).find((x) => x.id === id); if (!editing) return;
     creating = false;
     $('#eItemsHead').hidden = !(editing.items || []).length && !(editing.notes || []).length && !editing.input;
     $('#eItems').hidden = $('#eItemsHead').hidden;
@@ -505,7 +511,7 @@
       + (editing.notes || []).map((n) => `<div class="note">${esc(n)}</div>`).join('')
       + (editing.input ? `<div class="note">You wrote: “${esc(editing.input)}”</div>` : '');
     $('#entrySheet').hidden = false;
-  });
+  }
   const readEntryForm = () => {
     const total = {};
     Object.entries(EF).forEach(([k, s]) => { total[k] = k === 'kcal' ? Math.round(num($(s).value)) : r1($(s).value); });
@@ -536,24 +542,148 @@
     save('log'); closeSheets(); renderAll();
   });
 
-  // ---------- last 7 days (ending on the day on screen); tap a day to open it ----------
+  // ---------- last 7 days preview (the whole card opens Trends) ----------
   function renderWeek() {
     const t = currentTarget(); const days = [];
     for (let i = 6; i >= 0; i--) { const d = dayDate(); d.setDate(d.getDate() - i); days.push({ d, off: dayOffset - i, kcal: Math.round(dayTotals(keyOf(d)).kcal) }); }
     const max = Math.max(t ? t.kcal * 1.2 : 0, ...days.map((x) => x.kcal), 1);
     const logged = days.filter((x) => x.kcal > 0);
     const avg = logged.length ? Math.round(logged.reduce((s, x) => s + x.kcal, 0) / logged.length) : 0;
-    $('#week').innerHTML = `<div class="wtitle">Last 7 days</div><div class="bars">${days.map((x) => `
-      <button type="button" class="wd${x.off === dayOffset ? ' on' : ''}${t && x.kcal > t.kcal ? ' over' : ''}" data-off="${x.off}" aria-label="${x.d.toDateString()}: ${x.kcal} kcal">
+    $('#week').innerHTML = `<div class="wtitle">Last 7 days<span>Trends ›</span></div><div class="bars">${days.map((x) => `
+      <span class="wd${x.off === dayOffset ? ' on' : ''}${t && x.kcal > t.kcal ? ' over' : ''}">
         <span class="v">${x.kcal ? (x.kcal >= 1000 ? (x.kcal / 1000).toFixed(1) + 'k' : x.kcal) : ''}</span>
         <span class="col"><span style="height:${(x.kcal / max) * 100}%"></span>${t ? `<i style="bottom:${(t.kcal / max) * 100}%"></i>` : ''}</span>
-        <span class="dn">${x.d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span></button>`).join('')}</div>
+        <span class="dn">${x.d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span></span>`).join('')}</div>
       <div class="muted small wsum">${logged.length ? `Avg ${avg.toLocaleString()} kcal` : ''}</div>`;
   }
-  $('#week').addEventListener('click', (e) => {
-    const b = e.target.closest('.wd'); if (!b) return;
-    const off = +b.dataset.off; if (off > 0) return;
-    dayOffset = off; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  $('#week').addEventListener('click', () => openTrends('kcal'));
+
+  // ---------- date helpers ----------
+  const offsetOf = (key) => { const a = new Date(key + 'T12:00:00'); const b = new Date(); b.setHours(12, 0, 0, 0); return Math.round((a - b) / 864e5); };
+  const kcalOf = (key) => Math.round(dayTotals(key).kcal);
+  const moveOf = (key) => Math.round((moves[key] || []).reduce((t, m) => t + num(m.kcal), 0));
+  const fmtDay = (key, o = { weekday: 'short', day: 'numeric', month: 'short' }) => new Date(key + 'T12:00:00').toLocaleDateString(undefined, o);
+
+  // ---------- calendar (tap the date pill) ----------
+  let calMonth = null; // Date at the 1st of the shown month
+  function openCal() { const d = dayDate(); calMonth = new Date(d.getFullYear(), d.getMonth(), 1); renderCal(); closeSheets(); $('#calSheet').hidden = false; }
+  function renderCal() {
+    const t = currentTarget(); const now = new Date(); const todayKey = keyOf(now); const sel = dayKey();
+    $('#calMonth').textContent = calMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    $('#calNext').disabled = calMonth.getFullYear() === now.getFullYear() && calMonth.getMonth() === now.getMonth();
+    const first = new Date(calMonth); const lead = first.getDay();
+    $('#calWk').innerHTML = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((w) => `<span>${w}</span>`).join('');
+    const days = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 0).getDate();
+    let html = '<span></span>'.repeat(lead);
+    for (let n = 1; n <= days; n++) {
+      const key = keyOf(new Date(calMonth.getFullYear(), calMonth.getMonth(), n, 12));
+      const k = kcalOf(key); const fut = key > todayKey;
+      const cls = ['cd', k ? 'has' : '', t && k > t.kcal ? 'over' : '', key === todayKey ? 'today' : '', key === sel ? 'sel' : ''].join(' ');
+      html += `<button type="button" class="${cls}" data-k="${key}"${fut ? ' disabled' : ''}>${n}<i></i></button>`;
+    }
+    $('#calGrid').innerHTML = html;
+  }
+  $('#dayTitle').addEventListener('click', openCal);
+  $('#calPrev').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() - 1); renderCal(); });
+  $('#calNext').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() + 1); renderCal(); });
+  $('#calGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b || b.disabled) return; dayOffset = offsetOf(b.dataset.k); closeSheets(); renderAll(); });
+  $('#calToday').addEventListener('click', () => { dayOffset = 0; closeSheets(); renderAll(); });
+
+  // ---------- all meals (history by day) ----------
+  let histDays = 14;
+  function renderHist() {
+    const keys = Object.keys(log).filter((k) => (log[k] || []).length).sort().reverse();
+    const shown = keys.slice(0, histDays);
+    $('#histMore').hidden = keys.length <= histDays;
+    const todayKey = keyOf(new Date());
+    $('#histList').innerHTML = shown.length ? shown.map((k) => {
+      const list = log[k].slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
+      const name = k === todayKey ? 'Today' : offsetOf(k) === -1 ? 'Yesterday' : fmtDay(k, { weekday: 'long', day: 'numeric', month: 'short' });
+      return `<div class="hday"><button class="hhead" type="button" data-day="${k}">${name}<span>${kcalOf(k).toLocaleString()} kcal ›</span></button>
+        <div class="card">${list.map((e) => `<button class="hrow" type="button" data-day="${k}" data-open="${esc(e.id)}"><span>${esc(e.name)}<small>${e.at ? new Date(e.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''}</small></span><b>${Math.round(num(e.total?.kcal))}</b></button>`).join('')}</div></div>`;
+    }).join('') : '<p class="muted empty">No meals yet</p>';
+  }
+  $('#allMeals').addEventListener('click', () => { histDays = 14; renderHist(); closeSheets(); $('#histSheet').hidden = false; });
+  $('#histMore').addEventListener('click', () => { histDays += 14; renderHist(); });
+  $('#histList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-day]'); if (!b) return;
+    dayOffset = offsetOf(b.dataset.day);
+    closeSheets(); renderAll();
+    if (b.dataset.open) openEntry(b.dataset.open); else window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  // ---------- trends: one metric at a time, week / month / year ----------
+  const TR = {
+    kcal: { label: 'kcal', color: '#0a9c97', day: kcalOf, goal: () => currentTarget()?.kcal || null, agg: 'avg', fmt: (v) => Math.round(v).toLocaleString() },
+    water: { label: 'ml', color: '#2a86d1', day: (k) => water[k] || 0, goal: () => waterGoal(), agg: 'avg', fmt: (v) => Math.round(v).toLocaleString() },
+    move: { label: 'kcal burned', color: '#7a5af0', day: moveOf, goal: () => null, agg: 'sum', fmt: (v) => Math.round(v).toLocaleString() },
+    weight: { label: 'kg', color: '#10201f', day: (k) => num(weights[k]) || 0, goal: () => num(profile.goalWeight) || null, agg: 'avg', fmt: (v) => r1(v).toFixed(1), line: true },
+  };
+  let trM = 'kcal'; let trR = 'week'; let trPts = [];
+  function openTrends(m) { trM = m || trM; renderTrends(); closeSheets(); $('#trendSheet').hidden = false; }
+  function trendPoints() {
+    const def = TR[trM]; const now = new Date(); now.setHours(12, 0, 0, 0); const pts = [];
+    if (trR === 'year') {
+      for (let i = 11; i >= 0; i--) {
+        const m0 = new Date(now.getFullYear(), now.getMonth() - i, 1, 12); const n = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate();
+        const vals = []; for (let d = 1; d <= n; d++) { const v = def.day(keyOf(new Date(m0.getFullYear(), m0.getMonth(), d, 12))); if (v) vals.push(v); }
+        const v = vals.length ? (def.agg === 'sum' ? vals.reduce((a, b) => a + b, 0) : vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
+        pts.push({ v, x: m0.toLocaleDateString(undefined, { month: 'narrow' }), title: m0.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) + (def.agg === 'sum' ? ' total' : ' · daily avg'), n: vals.length });
+      }
+    } else {
+      const N = trR === 'week' ? 7 : 30;
+      for (let i = N - 1; i >= 0; i--) {
+        const d = new Date(now); d.setDate(d.getDate() - i); const k = keyOf(d);
+        pts.push({ v: def.day(k), x: trR === 'week' ? d.toLocaleDateString(undefined, { weekday: 'narrow' }) : ((N - 1 - i) % 5 === 0 ? String(d.getDate()) : ''), title: fmtDay(k), key: k });
+      }
+    }
+    return pts;
+  }
+  function renderTrends() {
+    const def = TR[trM];
+    document.querySelectorAll('#trMetric button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === trM)));
+    document.querySelectorAll('#trRange button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.r === trR)));
+    trPts = trendPoints(); const goal = trR === 'year' && def.agg === 'sum' ? null : def.goal();
+    const W = 340, H = 190, L = 4, R = 4, T = 14, B = 22, ih = H - T - B, iw = W - L - R;
+    const vals = trPts.map((p) => p.v).filter((v) => v);
+    let lo = 0, hi = Math.max(goal || 0, ...vals, 1) * 1.12;
+    if (def.line && vals.length) { lo = Math.min(...vals, goal || Infinity) - 1; hi = Math.max(...vals, goal || -Infinity) + 1; }
+    const y = (v) => T + ih - ((v - lo) / (hi - lo)) * ih;
+    const slot = iw / trPts.length; const bw = Math.max(3, slot - 2);
+    let g = `<line x1="${L}" x2="${W - R}" y1="${T + ih}" y2="${T + ih}" stroke="#E3EAE9"/>`;
+    if (def.line) {
+      const pp = trPts.map((p, i) => p.v ? [L + slot * i + slot / 2, y(p.v)] : null).filter(Boolean);
+      if (pp.length > 1) g += `<polyline points="${pp.map((q) => q.join(',')).join(' ')}" fill="none" stroke="${def.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      pp.forEach((q) => { g += `<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="${def.color}" stroke="#fff" stroke-width="2"/>`; });
+    } else {
+      trPts.forEach((p, i) => {
+        if (!p.v) return; const x = L + slot * i + (slot - bw) / 2; const top = y(p.v); const h = T + ih - top; const r = Math.min(4, bw / 2, h);
+        const over = trM === 'kcal' && goal && p.v > goal;
+        g += `<path d="M${x},${T + ih}V${top + r}Q${x},${top} ${x + r},${top}H${x + bw - r}Q${x + bw},${top} ${x + bw},${top + r}V${T + ih}Z" fill="${over ? '#E5484D' : def.color}"/>`;
+      });
+    }
+    if (goal) g += `<line x1="${L}" x2="${W - R}" y1="${y(goal)}" y2="${y(goal)}" stroke="#6B7C7A" stroke-dasharray="4 4" stroke-width="1"/><text class="gl" x="${W - R}" y="${y(goal) - 5}" text-anchor="end">${trM === 'weight' ? 'Goal ' : ''}${def.fmt(goal)}</text>`;
+    trPts.forEach((p, i) => { if (p.x) g += `<text x="${L + slot * i + slot / 2}" y="${H - 6}" text-anchor="middle">${p.x}</text>`; });
+    trPts.forEach((p, i) => { g += `<rect class="hit" x="${L + slot * i}" y="0" width="${slot}" height="${H}" data-i="${i}"/>`; });
+    $('#trChart').innerHTML = g;
+    // headline + stats
+    const n = vals.length; const sum = vals.reduce((a, b) => a + b, 0);
+    if (trM === 'weight') {
+      const first = vals[0], last = vals[n - 1];
+      $('#trSel').innerHTML = n ? `<b>${def.fmt(last)}</b> kg now` : 'No weight logged';
+      $('#trStats').innerHTML = `<div><b>${n ? def.fmt(first) : '—'}</b>Start</div><div><b>${n ? (last - first > 0 ? '+' : '') + r1(last - first) : '—'}</b>Change kg</div><div><b>${goal ? def.fmt(goal) : '—'}</b>Goal</div>`;
+    } else {
+      const avg = n ? sum / n : 0;
+      $('#trSel').innerHTML = n ? `<b>${def.fmt(avg)}</b> ${def.label} ${trR === 'year' && def.agg === 'sum' ? 'per month' : 'per day'} (avg)` : 'Nothing logged';
+      const third = trM === 'kcal' && goal ? [`${trPts.filter((p) => p.v && p.v <= goal).length}/${n}`, trR === 'year' ? 'Months on goal' : 'Days on goal'] : trM === 'water' && goal ? [`${trPts.filter((p) => p.v >= goal).length}/${n}`, trR === 'year' ? 'Months on target' : 'Days on target'] : [def.fmt(Math.max(0, ...vals)), 'Best'];
+      $('#trStats').innerHTML = `<div><b>${def.fmt(avg)}</b>Average</div><div><b>${n}</b>${trR === 'year' ? 'Months' : 'Days'} logged</div><div><b>${third[0]}</b>${third[1]}</div>`;
+    }
+  }
+  $('#trMetric').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) { trM = b.dataset.t; renderTrends(); } });
+  $('#trRange').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b) { trR = b.dataset.r; renderTrends(); } });
+  $('#trChart').addEventListener('click', (e) => {
+    const h = e.target.closest('[data-i]'); if (!h) return; const p = trPts[+h.dataset.i]; const def = TR[trM];
+    $('#trSel').innerHTML = `${esc(p.title)} · <b>${p.v ? def.fmt(p.v) : '—'}</b> ${p.v ? def.label : ''}`;
   });
 
   // ---------- weight: one number per day; the latest also becomes the profile weight ----------
