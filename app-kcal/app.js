@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.10';
+  const VERSION = '2.5.11';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -35,12 +35,14 @@
   let log = {};      // { 'YYYY-MM-DD': [entry] }
   let water = {};    // { 'YYYY-MM-DD': ml }
   let weights = {};  // { 'YYYY-MM-DD': kg }
+  let moves = {};    // { 'YYYY-MM-DD': [{ id, at, name, min, kcal }] }
   let myFoods = [];  // v2 custom foods from users/{uid}/data/library
   function loadCache(uid) {
     profile = { ...DEFAULT_PROFILE, ...local.get(uid + '.profile', {}) };
     log = local.get(uid + '.log', {});
     water = local.get(uid + '.water', {});
     weights = local.get(uid + '.weight', {});
+    moves = local.get(uid + '.move', {});
   }
 
   // ---------- Firebase (same project as v2.5.2) ----------
@@ -66,8 +68,8 @@
   // Firestore rules only allow the v2 doc names (permission-denied — seen 2026-11-28), everything
   // goes into the v2 'settings' doc under the key "kcal3", keeping the v2 settings beside it.
   // Saves are debounced, so typing in the profile is one write, not one per key.
-  const DOCS = { profile: 'v3Profile', log: 'v3Log', water: 'v3Water', weight: 'v3Weight' };
-  const state = () => ({ profile, log, water, weight: weights });
+  const DOCS = { profile: 'v3Profile', log: 'v3Log', water: 'v3Water', weight: 'v3Weight', move: 'v3Move' };
+  const state = () => ({ profile, log, water, weight: weights, move: moves });
   let mode = 'docs';          // 'docs' | 'settings'
   let settingsBase = {};      // the v2 settings payload, kept as it was
   const dirty = new Set(); let saveTimer = null; let saveWarned = false;
@@ -86,7 +88,7 @@
       if (mode === 'docs') {
         try {
           await Promise.all(kinds.map((k) => dataDoc(DOCS[k]).set({ payload: JSON.stringify(state()[k]), updatedAt: stamp })));
-          if (saveWarned) { saveWarned = false; toast('Saved to cloud ✓'); }
+          if (saveWarned) { saveWarned = false; toast('Synced ✓'); }
           return;
         } catch (e) { if (!denied(e)) throw e; mode = 'settings'; local.set(user.uid + '.mode', mode); }
       }
@@ -97,11 +99,11 @@
       // Both places refused (e.g. expired Firestore rules): try the preferred docs again next time,
       // and say so once per session, not on every retry.
       if (denied(e)) { mode = 'docs'; local.set(user.uid + '.mode', mode); }
-      if (!saveWarned) { saveWarned = true; toast('Not saved to cloud yet (' + (e.code || e.message) + ') — kept on this phone, retrying', 7000); }
+      if (!saveWarned) { saveWarned = true; toast('Not synced (' + (e.code || e.message) + ')', 7000); }
       clearTimeout(saveTimer); saveTimer = setTimeout(flush, 30000);
       return;
     }
-    if (saveWarned) { saveWarned = false; toast('Saved to cloud ✓'); }
+    if (saveWarned) { saveWarned = false; toast('Synced ✓'); }
   }
   window.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
@@ -117,6 +119,7 @@
       if (got.log) log = got.log; else save('log');
       if (got.water) water = got.water; else save('water');
       if (got.weight) weights = got.weight; else save('weight');
+      if (got.move) moves = got.move; else save('move');
     };
     try {
       const [st, lib] = await Promise.all([read('settings').catch(() => undefined), read('library').catch(() => undefined)]);
@@ -126,18 +129,18 @@
       if (local.get(user.uid + '.mode', 'docs') === 'settings' || inSettings) mode = 'settings';
       if (mode === 'docs') {
         try {
-          const [p, l, w, wt] = await Promise.all([read(DOCS.profile), read(DOCS.log), read(DOCS.water), read(DOCS.weight)]);
-          apply({ profile: p, log: l, water: w, weight: wt });
+          const [p, l, w, wt, mv] = await Promise.all([read(DOCS.profile), read(DOCS.log), read(DOCS.water), read(DOCS.weight), read(DOCS.move)]);
+          apply({ profile: p, log: l, water: w, weight: wt, move: mv });
         } catch (e) {
           if (!denied(e)) throw e;
           mode = 'settings'; local.set(user.uid + '.mode', mode);
         }
       }
       if (mode === 'settings') apply(inSettings || {});
-      ['profile', 'log', 'water', 'weight'].forEach((k) => local.set(user.uid + '.' + k, state()[k]));
+      ['profile', 'log', 'water', 'weight', 'move'].forEach((k) => local.set(user.uid + '.' + k, state()[k]));
     } catch (e) {
       console.error('[kcal] load failed', e);
-      toast('Could not load from cloud (' + (e.code || e.message) + ') — showing this phone\'s copy', 6000);
+      toast('Offline (' + (e.code || e.message) + ')', 6000);
     }
     renderAll();
   }
@@ -145,7 +148,7 @@
   auth.onAuthStateChanged((u) => {
     user = u || null;
     if (user) { loadCache(user.uid); renderAll(); loadCloud(); }
-    else { profile = { ...DEFAULT_PROFILE }; log = {}; water = {}; weights = {}; myFoods = []; renderAll(); }
+    else { profile = { ...DEFAULT_PROFILE }; log = {}; water = {}; weights = {}; moves = {}; myFoods = []; renderAll(); }
   });
   async function signIn() {
     const provider = new firebase.auth.GoogleAuthProvider();
@@ -200,19 +203,15 @@
   }
   function renderAll() {
     const d = dayDate();
-    $('#dayTitle').textContent = dayOffset === 0 ? 'Today' : dayOffset === -1 ? 'Yesterday' : d.toLocaleDateString(undefined, { weekday: 'long' });
-    $('#dayLabel').textContent = d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    $('#dayTitle').textContent = dayOffset === 0 ? 'Today' : dayOffset === -1 ? 'Yesterday' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    $('#dayLabel').textContent = d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+    $('#hello').textContent = user ? `Hi, ${(user.displayName || 'there').split(' ')[0]}` : 'Kcal';
     $('#dayNext').disabled = dayOffset >= 0;
     $('#signinCard').hidden = !!user;
-    const av = $('#profileBtn');
+    const av = $('#avatarImg');
     if (user && user.photoURL) { av.style.backgroundImage = `url("${user.photoURL}")`; av.classList.add('img'); }
     else { av.style.backgroundImage = ''; av.classList.remove('img'); }
-    renderTarget(); renderWater(); renderLog(); renderAgain(); renderWeek(); renderWeight(); renderGuide();
-  }
-  function renderGuide() {
-    const hasTarget = !!currentTarget(); const hasMeal = Object.values(log).some((d) => d && d.length);
-    $('#guide').hidden = !user || (hasTarget && hasMeal);
-    $('#g1').classList.toggle('done', hasTarget); $('#g2').classList.toggle('done', hasMeal);
+    renderTarget(); renderWater(); renderLog(); renderAgain(); renderWeek(); renderWeight(); renderMoves();
   }
   function renderTarget() {
     const eaten = dayTotals(); const t = currentTarget();
@@ -240,7 +239,7 @@
   function renderLog() {
     const list = (log[dayKey()] || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
     const pend = pending && pending.key === dayKey()
-      ? `<div class="entry pending"><span class="nm"><span class="tm">Analysing…</span>${esc(pending.label)}</span><span class="kc"></span><span class="mc">Gemini is working it out</span></div>` : '';
+      ? `<div class="entry pending"><span class="nm"><span class="tm">Analysing…</span>${esc(pending.label)}</span><span class="kc"></span><span class="mc"></span></div>` : '';
     $('#logList').innerHTML = pend + (list.length ? list.map((e) => {
       const t = e.total || {};
       const tm = e.at ? new Date(e.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
@@ -248,14 +247,15 @@
         <span class="nm"><span class="tm">${tm}</span>${esc(e.name)}${e.confidence === 'low' ? '<span class="lo">rough</span>' : ''}</span>
         <span class="kc">${Math.round(num(t.kcal))} <small>kcal</small></span>
         <span class="mc">P ${r1(t.p)} · F ${r1(t.f)} · C ${r1(t.c)} · Su ${r1(t.su)} · Fb ${r1(t.fb)}</span></button>`;
-    }).join('') : (pend ? '' : `<p class="muted empty">${user ? 'No meals yet — tap ＋ Log meal below.' : 'Sign in to see your meals.'}</p>`));
+    }).join('') : (pend ? '' : `<p class="muted empty">${user ? 'No meals yet' : ''}</p>`));
   }
 
-  // ---------- water: +/- 250 ml ----------
+  // ---------- water: cup buttons add; ↶ undoes the last add ----------
   const waterGoal = () => { const w = +profile.weight; return w ? Math.max(1500, Math.round(w * 35 / 250) * 250) : 2000; };
+  const waterUndo = [];
   function renderWater() {
     const ml = water[dayKey()] || 0; const goal = waterGoal();
-    $('#waterTxt').textContent = `${+(ml / 1000).toFixed(2)} of ${(goal / 1000).toFixed(1)} L${ml >= goal ? ' ✓' : ''}`;
+    $('#waterTxt').textContent = `${ml.toLocaleString()} / ${goal.toLocaleString()} ml`;
     $('#waterBar').style.width = Math.min(100, (ml / goal) * 100) + '%';
     $('#waterMinus').disabled = !ml;
   }
@@ -264,8 +264,8 @@
     water[dayKey()] = Math.max(0, (water[dayKey()] || 0) + d);
     save('water'); renderWater();
   }
-  $('#waterPlus').addEventListener('click', () => addWater(250));
-  $('#waterMinus').addEventListener('click', () => addWater(-250));
+  document.querySelectorAll('.cup[data-ml]').forEach((b) => b.addEventListener('click', () => { const ml = +b.dataset.ml; waterUndo.push(ml); addWater(ml); }));
+  $('#waterMinus').addEventListener('click', () => addWater(-(waterUndo.pop() || 250)));
 
   // ---------- photos: downscale in the browser (long edge 1024 px, JPEG) ----------
   const photos = [null, null];
@@ -318,7 +318,10 @@
       const hits = scored.filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.e);
       mine = [...hits, ...mine.slice(-20).reverse()].filter((e, i, a) => a.indexOf(e) === i).slice(0, 60);
     }
-    const lines = [...mine.map(fmtFood), ...HOST_FOODS.map(fmtFood)];
+    // The user's own logged meals are memory too (newest 40 distinct), so a repeat meal comes back with
+    // the numbers they saw or corrected — no separate "save food" step.
+    const meals = recentMeals(40).map((e) => ({ item: e.name, serving: '1 serving as logged', ...e.total }));
+    const lines = [...meals.map(fmtFood), ...mine.map(fmtFood), ...HOST_FOODS.map(fmtFood)];
     return lines.length ? '\n\nLIBRARY_CONTEXT (item | serving | values per that serving):\n' + lines.join('\n') : '';
   }
 
@@ -395,11 +398,11 @@
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   // ---------- log again: last distinct meals, one tap, no AI call ----------
-  function recentMeals() {
+  function recentMeals(max = 10) {
     const all = Object.values(log).flat().filter((e) => e && e.name && e.total)
       .sort((a, b) => String(b.at).localeCompare(String(a.at)));
     const seen = new Set(); const out = [];
-    for (const e of all) { const k = e.name.trim().toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(e); } if (out.length >= 10) break; }
+    for (const e of all) { const k = e.name.trim().toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(e); } if (out.length >= max) break; }
     return out;
   }
   function renderAgain() {
@@ -424,11 +427,11 @@
     renderAgain(); $('#logSheet').hidden = false;
   });
   $('#addBtn').addEventListener('click', async () => {
-    if (pending) { toast('Still analysing the last meal…'); return; }
+    if (pending) { toast('Still analysing…'); return; }
     if (!user) { toast('Sign in first'); signIn(); return; }
     const text = $('#mealText').value.trim();
     const images = photos.filter(Boolean);
-    if (!images.length && !text) { toast('Take a photo or type what you ate first'); return; }
+    if (!images.length && !text) { toast('Add a photo or text'); return; }
     const key = dayKey(); // log to the day on screen (so yesterday can be back-filled)
     const draft = { text, photos: photos.slice() };
     pending = { key, label: text || (images.length > 1 ? '2 photos' : 'Photo') };
@@ -443,14 +446,14 @@
       // Put the draft back so nothing has to be retaken.
       photos[0] = draft.photos[0]; photos[1] = draft.photos[1]; $('#mealText').value = draft.text; renderThumbs();
       const s = e.status;
-      toast(s === 429 ? 'Gemini is busy (quota) — try again in a minute'
-        : s === 401 ? 'Session expired — sign in again'
-        : e.name === 'AbortError' ? 'Gemini took too long — try again'
-        : 'Could not analyse (' + e.message + ')', 9000, { label: 'Retry', fn: () => { $('#logSheet').hidden = false; } });
+      toast(s === 429 ? 'Busy — try again'
+        : s === 401 ? 'Please sign in again'
+        : e.name === 'AbortError' ? 'Timed out — try again'
+        : 'Could not analyse', 9000, { label: 'Retry', fn: () => { $('#logSheet').hidden = false; } });
     }
   });
 
-  // ---------- entry sheet ----------
+  // ---------- entry sheet: edits save on close (✕); a new manual meal has one "Add meal" ----------
   const EF = { kcal: '#eKcal', p: '#eP', f: '#eF', c: '#eC', su: '#eSu', fb: '#eFb' };
   let editing = null;
   let creating = false;
@@ -461,7 +464,8 @@
     editing = { id: newId(), name, input: '', items: [], notes: [], total: { kcal: 0, p: 0, f: 0, c: 0, su: 0, fb: 0 }, confidence: 'high', model: 'manual' };
     $('#eName').value = name;
     Object.values(EF).forEach((s) => { $(s).value = ''; });
-    $('#eItemsHead').hidden = true; $('#eItems').hidden = true; $('#entryActions').hidden = true;
+    $('#eItemsHead').hidden = true; $('#eItems').hidden = true;
+    $('#entryAdd').hidden = false; $('#entryAuto').hidden = true; $('#entryDel').hidden = true;
     $('#entryTitle').textContent = 'New meal';
     $('#entrySheet').hidden = false;
     setTimeout(() => (name ? $('#eKcal') : $('#eName')).focus(), 50);
@@ -472,7 +476,8 @@
     editing = (log[dayKey()] || []).find((x) => x.id === b.dataset.id); if (!editing) return;
     creating = false;
     $('#eItemsHead').hidden = !(editing.items || []).length && !(editing.notes || []).length && !editing.input;
-    $('#eItems').hidden = $('#eItemsHead').hidden; $('#entryActions').hidden = false;
+    $('#eItems').hidden = $('#eItemsHead').hidden;
+    $('#entryAdd').hidden = true; $('#entryAuto').hidden = false; $('#entryDel').hidden = false;
     $('#entryTitle').textContent = 'Meal';
     $('#eName').value = editing.name;
     Object.entries(EF).forEach(([k, s]) => { $(s).value = editing.total?.[k] ?? 0; });
@@ -482,40 +487,34 @@
       + (editing.input ? `<div class="note">You wrote: “${esc(editing.input)}”</div>` : '');
     $('#entrySheet').hidden = false;
   });
-  $('#entrySave').addEventListener('click', () => {
-    if (!editing) return;
-    editing.name = $('#eName').value.trim() || editing.name || 'Meal';
-    Object.entries(EF).forEach(([k, s]) => { editing.total[k] = k === 'kcal' ? Math.round(num($(s).value)) : r1($(s).value); });
-    if (creating) {
-      if (!editing.total.kcal) { toast('Enter kcal first'); return; }
-      const entry = editing; entry.at = new Date().toISOString();
-      if (entry.name === $('#mealText').value.trim()) clearDraft();
-      closeSheets(); addEntry(entry, dayKey(), `${entry.name} · ${entry.total.kcal} kcal`);
-      return;
+  const readEntryForm = () => {
+    const total = {};
+    Object.entries(EF).forEach(([k, s]) => { total[k] = k === 'kcal' ? Math.round(num($(s).value)) : r1($(s).value); });
+    return { name: $('#eName').value.trim(), total };
+  };
+  // Existing meal: whatever is in the form when the sheet closes is kept (only if something changed).
+  function closeEntry() {
+    if (editing && !creating) {
+      const f = readEntryForm();
+      const changed = (f.name && f.name !== editing.name) || KEYS.some((k) => f.total[k] !== num(editing.total?.[k]));
+      if (changed) { editing.name = f.name || editing.name; editing.total = f.total; editing.edited = true; save('log'); }
     }
-    editing.edited = true;
-    save('log'); closeSheets(); renderAll();
+    closeSheets(); renderAll();
+  }
+  $('#entryClose').addEventListener('click', closeEntry);
+  $('#entrySheet').addEventListener('click', (e) => { if (e.target.id === 'entrySheet') closeEntry(); });
+  $('#entryAdd').addEventListener('click', () => {
+    if (!editing) return;
+    const f = readEntryForm();
+    if (!f.total.kcal) { toast('Enter kcal first'); $('#eKcal').focus(); return; }
+    const entry = editing; entry.name = f.name || 'Meal'; entry.total = f.total; entry.at = new Date().toISOString();
+    if (entry.name === $('#mealText').value.trim()) clearDraft();
+    closeSheets(); addEntry(entry, dayKey(), `${entry.name} · ${entry.total.kcal} kcal`);
   });
   $('#entryDel').addEventListener('click', () => {
     if (!editing || !confirm(`Delete “${editing.name}”?`)) return;
     log[dayKey()] = (log[dayKey()] || []).filter((x) => x !== editing);
     save('log'); closeSheets(); renderAll();
-  });
-  // Saves the entry (as now shown in the sheet) into the v2 custom-food library, so the next
-  // estimate of the same meal reuses these numbers ("[lib]").
-  $('#entryFav').addEventListener('click', async () => {
-    if (!editing || !user) return;
-    const food = { id: 'k3-' + editing.id, item: $('#eName').value.trim() || editing.name, brand: '', serving: '1 serving', qty: '1', unit: 'serving', addedAt: new Date().toISOString() };
-    Object.entries(EF).forEach(([k, s]) => { food[k] = k === 'kcal' ? Math.round(num($(s).value)) : r1($(s).value); });
-    try {
-      const snap = await dataDoc('library').get();
-      let lib = [];
-      if (snap.exists) { try { lib = JSON.parse(snap.data().payload) || []; } catch { lib = []; } }
-      lib = lib.filter((x) => x.id !== food.id); lib.push(food);
-      await dataDoc('library').set({ payload: JSON.stringify(lib), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
-      myFoods = lib.filter((e) => e && e.item && !String(e.id || '').startsWith('seed-'));
-      toast(`Saved “${food.item}” to your foods`);
-    } catch (e) { console.error(e); toast('Could not save food: ' + e.message); }
   });
 
   // ---------- last 7 days (ending on the day on screen); tap a day to open it ----------
@@ -525,12 +524,12 @@
     const max = Math.max(t ? t.kcal * 1.2 : 0, ...days.map((x) => x.kcal), 1);
     const logged = days.filter((x) => x.kcal > 0);
     const avg = logged.length ? Math.round(logged.reduce((s, x) => s + x.kcal, 0) / logged.length) : 0;
-    $('#week').innerHTML = `<div class="bars">${days.map((x) => `
+    $('#week').innerHTML = `<div class="wtitle">Last 7 days</div><div class="bars">${days.map((x) => `
       <button type="button" class="wd${x.off === dayOffset ? ' on' : ''}${t && x.kcal > t.kcal ? ' over' : ''}" data-off="${x.off}" aria-label="${x.d.toDateString()}: ${x.kcal} kcal">
         <span class="v">${x.kcal ? (x.kcal >= 1000 ? (x.kcal / 1000).toFixed(1) + 'k' : x.kcal) : ''}</span>
         <span class="col"><span style="height:${(x.kcal / max) * 100}%"></span>${t ? `<i style="bottom:${(t.kcal / max) * 100}%"></i>` : ''}</span>
         <span class="dn">${x.d.toLocaleDateString(undefined, { weekday: 'narrow' })}</span></button>`).join('')}</div>
-      <div class="muted small wsum">${logged.length ? `Average ${avg.toLocaleString()} kcal on ${logged.length} logged day${logged.length > 1 ? 's' : ''}${t ? ` · target ${t.kcal.toLocaleString()}` : ''}` : 'No days logged yet.'}</div>`;
+      <div class="muted small wsum">${logged.length ? `Avg ${avg.toLocaleString()} kcal` : ''}</div>`;
   }
   $('#week').addEventListener('click', (e) => {
     const b = e.target.closest('.wd'); if (!b) return;
@@ -543,6 +542,7 @@
     const keys = Object.keys(weights).filter((k) => num(weights[k]) > 0).sort();
     const today = weights[dayKey()];
     if (document.activeElement !== $('#wInput')) $('#wInput').value = today ?? '';
+    $('#wInput').placeholder = keys.length ? String(num(weights[keys[keys.length - 1]])) : (profile.weight || '--');
     const latestKey = keys[keys.length - 1];
     let stat = '';
     if (latestKey) {
@@ -550,7 +550,7 @@
       const ref = new Date(latestKey + 'T12:00:00'); ref.setDate(ref.getDate() - 7);
       const older = keys.filter((k) => k <= keyOf(ref)).pop() || keys[0];
       const diff = r1(latest - num(weights[older]));
-      stat = `<b>${latest} kg</b>${older !== latestKey ? `<span class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '+' : ''}${diff} kg</span><span class="muted">since ${new Date(older + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>` : ''}`;
+      stat = `${older !== latestKey ? `<span class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '+' : ''}${diff} kg</span><span class="muted">since ${new Date(older + 'T12:00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>` : ''}`;
     }
     const goalW = num(profile.goalWeight);
     if (latestKey && goalW > 0) {
@@ -562,8 +562,8 @@
     } else $('#wGoal').hidden = true;
     if (latestKey) {
       const latest = num(weights[latestKey]); const gw = num(profile.goalWeight);
-      $('#weightTxt').textContent = `${latest} kg${gw > 0 ? (latest - gw > 0.05 ? ` · ${r1(latest - gw)} kg to go` : ' · goal reached') : ''}${weights[keyOf(new Date())] ? '' : ' · tap to log today'}`;
-    } else $('#weightTxt').textContent = 'Tap to log your weight';
+      $('#weightTxt').textContent = `${latest} kg${gw > 0 ? (latest - gw > 0.05 ? ` · ${r1(latest - gw)} kg to go` : ' · goal reached') : ''}`;
+    } else $('#weightTxt').textContent = 'Not logged';
     $('#wStat').innerHTML = stat || `<span class="muted">${goalW > 0 ? `Goal ${goalW} kg — log today's weight.` : 'Log your weight to see the trend.'}</span>`;
     const pts = keys.slice(-30).map((k) => num(weights[k]));
     if (pts.length > 1) {
@@ -573,19 +573,93 @@
       $('#wSpark').style.display = '';
     } else { $('#wSpark').innerHTML = ''; $('#wSpark').style.display = 'none'; }
   }
-  $('#weightRow').addEventListener('click', () => { renderWeight(); $('#weightSheet').hidden = false; });
-  $('#wSave').addEventListener('click', () => {
+  // Weight sheet: − / + steppers or type; every change saves itself (debounced). No Save button.
+  let wTimer = null;
+  const latestWeight = () => { const k = Object.keys(weights).filter((x) => num(weights[x]) > 0).sort().pop(); return k ? num(weights[k]) : num(profile.weight); };
+  function setWeight(kg) {
     if (!user) { toast('Sign in first'); return; }
-    const kg = r1($('#wInput').value);
-    if (!(kg >= 25 && kg <= 300)) { toast('Enter your weight in kg'); return; }
-    weights[dayKey()] = kg; save('weight');
+    kg = r1(kg);
+    if (!(kg >= 25 && kg <= 300)) return;
+    weights[dayKey()] = kg;
     const latestKey = Object.keys(weights).sort().pop();
-    if (latestKey === dayKey() && String(profile.weight) !== String(kg)) { profile.weight = String(kg); save('profile'); }
-    renderAll(); toast(`Weight ${kg} kg saved`);
+    if (latestKey === dayKey() && String(profile.weight) !== String(kg)) profile.weight = String(kg);
+    clearTimeout(wTimer); wTimer = setTimeout(() => { save('weight'); save('profile'); }, 500);
+    renderAll();
+  }
+  function setGoalWeight(kg) {
+    kg = r1(kg); profile.goalWeight = kg > 0 ? String(kg) : '';
+    clearTimeout(wTimer); wTimer = setTimeout(() => save('profile'), 500);
+    renderAll();
+  }
+  $('#weightRow').addEventListener('click', () => {
+    renderWeight(); $('#wGoalInput').value = profile.goalWeight || '';
+    $('#wDayLbl').textContent = dayOffset === 0 ? 'Today' : dayDate().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
+    $('#weightSheet').hidden = false;
+  });
+  document.querySelectorAll('#weightSheet [data-w]').forEach((b) => b.addEventListener('click', () => {
+    const cur = num($('#wInput').value) || latestWeight() || 60;
+    const next = r1(cur + Number(b.dataset.w)); $('#wInput').value = next; setWeight(next);
+  }));
+  $('#wInput').addEventListener('input', () => { const v = num($('#wInput').value); if (v >= 25) setWeight(v); });
+  document.querySelectorAll('#weightSheet [data-g]').forEach((b) => b.addEventListener('click', () => {
+    const cur = num($('#wGoalInput').value) || Math.round(latestWeight() || 60);
+    const next = r1(cur + Number(b.dataset.g)); $('#wGoalInput').value = next; setGoalWeight(next);
+  }));
+  $('#wGoalInput').addEventListener('input', () => setGoalWeight(num($('#wGoalInput').value)));
+
+  // ---------- exercise: name + minutes and/or kcal; kcal estimated from minutes when left blank ----------
+  const METS = [[/run|jog/, 9], [/hiit|circuit|crossfit/, 8], [/swim/, 7], [/cycl|bike|spin/, 7], [/badminton|tennis|football|basketball/, 6.5],
+    [/gym|weight|lift|strength/, 5], [/hike/, 6], [/walk/, 3.5], [/yoga|pilates|stretch/, 3]];
+  const estimateKcal = (name, min) => {
+    const met = (METS.find(([re]) => re.test(String(name).toLowerCase())) || [null, 5])[1];
+    return Math.round(met * 3.5 * (num(profile.weight) || 60) / 200 * min);
+  };
+  function renderMoves() {
+    const list = (moves[dayKey()] || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const total = list.reduce((t, m) => t + num(m.kcal), 0);
+    $('#moveList').innerHTML = list.length ? list.map((m) => `<button class="entry" type="button" data-mid="${esc(m.id)}">
+      <span class="nm">${esc(m.name)}</span><span class="kc">${Math.round(num(m.kcal))} <small>kcal</small></span>
+      <span class="mc">${m.min ? m.min + ' min' : ''}</span></button>`).join('') : '<p class="muted empty">No exercise yet</p>';
+  }
+  function recentMoves() {
+    const seen = new Set(); const out = [];
+    Object.values(moves).flat().sort((a, b) => String(b.at).localeCompare(String(a.at))).forEach((m) => {
+      const k = m.name.toLowerCase(); if (!seen.has(k) && out.length < 6) { seen.add(k); out.push(m); }
+    });
+    return out;
+  }
+  $('#moveBtn').addEventListener('click', () => {
+    if (!user) { toast('Sign in first'); signIn(); return; }
+    $('#mName').value = ''; $('#mMin').value = ''; $('#mKcal').value = '';
+    const r = recentMoves();
+    $('#movePresets').innerHTML = r.map((m, i) => `<button class="chip" type="button" data-i="${i}">${esc(m.name)}${m.min ? ' · ' + m.min + ' min' : ''}</button>`).join('');
+    $('#moveSheet').hidden = false;
+  });
+  $('#movePresets').addEventListener('click', (e) => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    const m = recentMoves()[+b.dataset.i]; if (!m) return;
+    $('#mName').value = m.name; $('#mMin').value = m.min || ''; $('#mKcal').value = m.kcal || '';
+  });
+  $('#mMin').addEventListener('input', () => { if (!$('#mKcal').dataset.typed && num($('#mMin').value) > 0) $('#mKcal').placeholder = '≈ ' + estimateKcal($('#mName').value, num($('#mMin').value)); });
+  $('#mKcal').addEventListener('input', () => { $('#mKcal').dataset.typed = $('#mKcal').value ? '1' : ''; });
+  $('#moveAdd').addEventListener('click', () => {
+    const name = $('#mName').value.trim() || 'Exercise'; const min = Math.round(num($('#mMin').value));
+    const kcal = Math.round(num($('#mKcal').value)) || (min ? estimateKcal(name, min) : 0);
+    if (!kcal) { toast('Enter minutes or kcal'); return; }
+    const m = { id: newId(), at: new Date().toISOString(), name, min: min || null, kcal };
+    const key = dayKey();
+    (moves[key] = moves[key] || []).push(m); save('move');
+    closeSheets(); renderMoves();
+    toast(`${name} · ${kcal} kcal`, 5000, { label: 'Undo', fn: () => { moves[key] = (moves[key] || []).filter((x) => x !== m); save('move'); renderMoves(); } });
+  });
+  $('#moveList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mid]'); if (!b) return;
+    const m = (moves[dayKey()] || []).find((x) => x.id === b.dataset.mid); if (!m || !confirm(`Delete “${m.name}”?`)) return;
+    moves[dayKey()] = moves[dayKey()].filter((x) => x !== m); save('move'); renderMoves();
   });
 
   // ---------- profile sheet ----------
-  const PF = { sex: '#pSex', age: '#pAge', height: '#pHeight', weight: '#pWeight', goalWeight: '#pGoalW', act: '#pAct' };
+  const PF = { sex: '#pSex', age: '#pAge', height: '#pHeight', weight: '#pWeight', act: '#pAct' };
   function renderProfile() {
     $('#accName').textContent = user ? (user.displayName || 'Signed in') : 'Not signed in';
     $('#accSub').textContent = user ? user.email : 'Sign in to save your log on every device.';
