@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.19
+agent: Claude
+change: Kcal: calories always match the macros. AI items now include alcohol grams; if an item's kcal is more than 15% away from 4·P + 4·C − 2·fibre + 9·F + 7·alcohol, kcal is corrected to the macros (labels stay as read). In Edit, changing protein/fat/carbs/fibre recalculates kcal, and changing kcal scales the macros. Prompt kcal-3.2.
+
 version: v2.5.18
 agent: Claude
 change: Kcal: Home meals card is fixed — latest 3 meals as plain rows (name + kcal), nothing expands there. Tapping a meal or "All meals ›" opens the full list, where meals expand to macros, items, ☆ Save / Edit / Delete; Edit and Save return to the list. Fix: Edit from the list opened behind it.

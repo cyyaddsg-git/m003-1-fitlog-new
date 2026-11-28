@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.18';
+  const VERSION = '2.5.19';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -379,19 +379,22 @@
     throw lastErr || new Error('No model answered');
   }
 
+  const macroKcal = (o) => 4 * num(o.p) + 4 * num(o.c) - 2 * num(o.fb) + 9 * num(o.f);
   function toEntry(res, text) {
     const items = res.items.map((it) => {
       const o = { item: String(it.item || 'Item'), amount: num(it.amount) || null, unit: it.unit === 'ml' ? 'ml' : (num(it.amount) ? 'g' : null) };
       KEYS.forEach((k) => { o[k] = k === 'kcal' ? Math.round(num(it[k])) : r1(it[k]); });
+      // kcal must agree with the macros (Atwater: 4 P, 4 C − 2 per g fibre, 9 F, 7 alcohol).
+      // More than 15% apart → the macros win; a read nutrition label is always within that.
+      const alc = Math.max(0, num(it.alc)); if (alc) o.alc = r1(alc);
+      const mk = macroKcal(o) + 7 * alc;
+      if (mk > 20 && Math.abs(o.kcal - mk) / Math.max(o.kcal, mk) > 0.15) { o.kcalAI = o.kcal; o.kcal = Math.round(mk); }
       return o;
     });
     const total = {};
     KEYS.forEach((k) => { total[k] = k === 'kcal' ? items.reduce((s, it) => s + it.kcal, 0) : r1(items.reduce((s, it) => s + it[k], 0)); });
     const notes = (Array.isArray(res.notes) ? res.notes : []).map(String).filter(Boolean).slice(0, 3);
-    const calc = 4 * total.p + 4 * total.c + 9 * total.f;
-    if (total.kcal > 80 && Math.abs(calc - total.kcal) / total.kcal > 0.25) {
-      notes.push(`Check: macros add up to ~${Math.round(calc)} kcal, not ${total.kcal}.`);
-    }
+    if (items.some((it) => it.kcalAI != null)) notes.push('kcal corrected to match the macros.');
     return {
       id: newId(),
       at: new Date().toISOString(),
@@ -481,6 +484,7 @@
     editing = { id: newId(), name, input: '', items: [], notes: [], total: { kcal: 0, p: 0, f: 0, c: 0, su: 0, fb: 0 }, confidence: 'high', model: 'manual' };
     $('#eName').value = name;
     Object.values(EF).forEach((s) => { $(s).value = ''; });
+    formBase = null;
     $('#eItemsHead').hidden = true; $('#eItems').hidden = true;
     $('#entryAdd').hidden = false; $('#entryDel').hidden = true;
     $('#entryTitle').textContent = 'New meal';
@@ -512,12 +516,32 @@
     $('#entryTitle').textContent = 'Meal';
     $('#eName').value = editing.name;
     Object.entries(EF).forEach(([k, s]) => { $(s).value = editing.total?.[k] ?? 0; });
+    captureForm();
     $('#eItems').innerHTML = (editing.items || []).map((it) =>
       `<div class="it"><span>${esc(it.item)}</span><b>${it.kcal}</b><small>P ${it.p} · F ${it.f} · C ${it.c} · Su ${it.su} · Fb ${it.fb}</small></div>`).join('')
       + (editing.notes || []).map((n) => `<div class="note">${esc(n)}</div>`).join('')
       + (editing.input ? `<div class="note">You wrote: “${esc(editing.input)}”</div>` : '');
     $('#entrySheet').hidden = false;
   }
+  // Edit sheet keeps kcal and macros in step: change P/F/C/fibre → kcal recalculates (any alcohol
+  // kcal of the original is kept as an offset); change kcal → all macros scale by the same factor.
+  let formBase = null; // { kcal, p, f, c, su, fb, extra } as the sheet opened
+  function captureForm() {
+    const b = {}; Object.entries(EF).forEach(([k, s]) => { b[k] = num($(s).value); });
+    b.extra = Math.max(0, b.kcal - macroKcal(b)); formBase = b;
+  }
+  ['p', 'f', 'c', 'fb'].forEach((k) => $(EF[k]).addEventListener('input', () => {
+    if (!formBase) captureForm();
+    const v = {}; ['p', 'f', 'c', 'fb'].forEach((x) => { v[x] = num($(EF[x]).value); });
+    $(EF.kcal).value = Math.round(macroKcal(v) + formBase.extra);
+    captureForm();
+  }));
+  $(EF.kcal).addEventListener('input', () => {
+    if (!formBase || !formBase.kcal) { captureForm(); return; }
+    const f = num($(EF.kcal).value) / formBase.kcal;
+    ['p', 'f', 'c', 'su', 'fb'].forEach((x) => { $(EF[x]).value = r1(formBase[x] * f); });
+  });
+  $(EF.kcal).addEventListener('change', captureForm);
   const readEntryForm = () => {
     const total = {};
     Object.entries(EF).forEach(([k, s]) => { total[k] = k === 'kcal' ? Math.round(num($(s).value)) : r1($(s).value); });
