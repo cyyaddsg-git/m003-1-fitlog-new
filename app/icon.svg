@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- FitLog-Koala mark: 力 (lì, "strength") — the proposed one-glyph logo, like Thai-Koala's ก. -->
+  <rect width="100" height="100" rx="22" fill="#1747c9"/>
+  <g fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 38H73Q73 68 67 79Q63 86 54 82"/>
+    <path d="M51 16V44Q49 70 25 84"/>
+  </g>
+</svg>
