@@ -88,6 +88,17 @@
 .plan .top{display:flex;justify-content:space-between;align-items:baseline}.plan b{font-size:16px}.plan .n2{font-family:var(--num);font-size:22px;font-weight:700}.plan .n2 small{font-size:12px;color:var(--mut)}
 .plan .mm{color:var(--mut);font-size:12.5px;margin-top:4px}
 .tick{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--tfd);color:#fff;font-size:12px;margin-right:6px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:#e6eceb;border-radius:12px;padding:3px;gap:3px}
+.seg span{text-align:center;padding:9px 4px;border-radius:10px;font-weight:650;font-size:13px;color:var(--mut)}.seg span.on{background:#fff;color:var(--ink);box-shadow:var(--sh)}
+.fld{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.fld .n{font-size:18px;font-weight:700}.fld small{color:var(--mut);font-weight:600}
+.vals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.vals div{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:9px 10px;font-size:11.5px;color:var(--mut);font-weight:600}.vals b{display:block;font-family:var(--num);font-size:17px;color:var(--ink)}
+.star{color:#E0A100}
+.srch{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:12px 14px;color:var(--mut);display:flex;gap:8px;align-items:center}
+.unit{display:grid;grid-template-columns:1fr 1fr;background:#e6eceb;border-radius:12px;padding:3px;gap:3px;margin:12px 0}
+.unit span{text-align:center;padding:9px;border-radius:10px;font-weight:650;font-size:14px;color:var(--mut)}.unit span.on{background:#fff;color:var(--ink);box-shadow:var(--sh)}
+.qs{display:flex;gap:8px;justify-content:center;margin-top:12px}.qs span{background:#fff;box-shadow:var(--sh);border-radius:99px;padding:7px 14px;font-weight:650;font-size:14px}.qs span.on{background:var(--tfs);color:var(--tfd)}
 .cap{font:600 13px -apple-system,system-ui;color:#10201F;width:393px;text-align:center;margin-top:-16px}
 .wrap{display:flex;flex-direction:column;gap:22px;align-items:center}
 </style></head><body>
@@ -143,6 +154,7 @@
       <div class="card"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#078C88" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 2.5-2.5L20 19"/></svg>Photo</div>
       <div class="card"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#078C88" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h7"/></svg>Type it</div>
     </div>
+    <div class="card" style="padding:14px;display:flex;align-items:center;gap:10px;font-weight:650;margin-top:10px"><span class="star" style="font-size:20px">★</span>My foods<span class="sub" style="margin-left:auto">12 saved ›</span></div>
     <div class="lbl">Recent</div>
     <div class="card rc">
       <div class="rr"><span><b>Mini mooncake + black coffee</b><br><span class="sub">245 kcal</span></span><span class="add">+</span></div>
@@ -175,8 +187,8 @@
     </div>
     <div class="lbl" style="margin-top:4px">Items</div>
     <div class="card rc">
-      <div class="it"><span>Mini mooncake<small>1 piece · 60 g</small></span><b class="n">240</b></div>
-      <div class="it"><span>Black coffee<small>1 cup · 250 ml</small></span><b class="n">5</b></div>
+      <div class="it"><span>Mini mooncake<small>1 piece · 60 g</small></span><span><b class="n">240</b> &nbsp;<span class="star">☆</span></span></div>
+      <div class="it"><span>Black coffee<small>1 cup · 250 ml</small></span><span><b class="n">5</b> &nbsp;<span class="star">☆</span></span></div>
     </div>
   </div>
 </div><div class="cap">3 · Meal (tap a meal)</div></div>
@@ -237,5 +249,49 @@
     <div style="text-align:center;color:var(--bad);font-weight:600;margin-top:18px">Sign out</div>
   </div>
 </div><div class="cap">6 · My plan (tap your photo)</div></div>
+
+<!-- 7 SAVE FOOD -->
+<div class="wrap"><div class="ph" id="s7">
+  <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="dim"></div>
+  <div class="sh" style="top:150px">
+    <div class="hdl"></div>
+    <div class="st"><span class="x">✕</span><h2>Save food</h2><span></span></div>
+    <div class="fld" style="margin-bottom:12px"><span>Mini mooncake</span><small>Name</small></div>
+    <div class="seg"><span>Per 100 g</span><span>Per 100 ml</span><span class="on">Per serving</span></div>
+    <div class="fld" style="margin-top:12px"><span>1 serving =</span><span class="n">60 <small>g</small></span></div>
+    <div class="lbl">Per serving (60 g)</div>
+    <div class="vals">
+      <div><b>240</b>kcal</div><div><b>3.0</b>Protein g</div><div><b>9.6</b>Fat g</div>
+      <div><b>35.2</b>Carbs g</div><div><b>18.0</b>Sugar g</div><div><b>1.5</b>Fibre g</div>
+    </div>
+    <div class="sub" style="text-align:center;margin-top:10px">= 400 kcal per 100 g</div>
+    <div class="btn">Save to My foods</div>
+  </div>
+</div><div class="cap">7 · Save food (☆ on an item)</div></div>
+
+<!-- 8 ADD FROM MY FOODS -->
+<div class="wrap"><div class="ph" id="s8">
+  <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="dim"></div>
+  <div class="sh" style="top:110px">
+    <div class="hdl"></div>
+    <div class="st"><span class="x">✕</span><h2>My foods</h2><span></span></div>
+    <div class="srch"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>Search my foods</div>
+    <div class="card rc" style="margin-top:10px">
+      <div class="rr"><span><b>Mini mooncake</b><br><span class="sub">1 serving (60 g) · 240 kcal</span></span><span class="add">+</span></div>
+      <div class="rr"><span><b>Oatside oat milk</b><br><span class="sub">100 ml · 65 kcal</span></span><span class="add">+</span></div>
+      <div class="rr"><span><b>Cooked white rice</b><br><span class="sub">100 g · 130 kcal</span></span><span class="add">+</span></div>
+    </div>
+    <div class="card" style="padding:16px;margin-top:12px">
+      <div style="font-weight:700;font-size:17px">Cooked white rice</div>
+      <div class="unit"><span class="on">Grams</span><span>Servings</span></div>
+      <div class="stp"><span class="sb2">−</span><div class="wv">150<small> g</small></div><span class="sb2">+</span></div>
+      <div class="qs"><span>100 g</span><span class="on">150 g</span><span>200 g</span></div>
+      <div style="text-align:center;margin-top:12px;font-weight:600;color:var(--mut)"><b class="n" style="color:var(--ink);font-size:22px">195</b> kcal · P 4.1 · F 0.5 · C 42</div>
+    </div>
+    <div class="btn">Add</div>
+  </div>
+</div><div class="cap">8 · Add from My foods (＋ Log → My foods)</div></div>
 
 </body></html>

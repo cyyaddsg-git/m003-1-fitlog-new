@@ -28,6 +28,8 @@ One screen (**Home**) + bottom sheets. No tabs, no settings page.
 |---|---|
 | Log | **Snap a meal** (camera) · Photo · Type it · Recent meals (one tap adds) · Water / Exercise / Weight shortcuts |
 | Meal | Name, time, kcal, macro pills, items; ••• → Delete. Edits save on close |
+| Save food | ☆ on a meal item (or ••• → Save whole meal). Choose **Per 100 g / Per 100 ml / Per serving (xx g)**; the AI numbers are converted to that basis; shows the per-100 g equivalent |
+| My foods | ＋ Log → My foods: search, list (basis shown), tap → amount in grams/ml or servings with quick chips → live kcal/macros → Add |
 | Exercise | 6 activity tiles + minutes stepper → kcal shown live → Add |
 | Weight | Big − value + stepper, 30-day chart with goal line, Start / Now / Goal |
 | Plan (profile) | Body summary chips (tap to change) · 3 plan cards · goal weight · sign out |
@@ -46,3 +48,18 @@ One screen (**Home**) + bottom sheets. No tabs, no settings page.
 | Numbers | `ui-rounded` (SF Pro Rounded on iPhone), tabular |
 | Text | system (SF Pro) |
 | Light theme only | |
+
+## Saved foods — standard basis
+
+Every saved food is stored on exactly one basis, so amounts can be scaled:
+
+```js
+{ id, name, basis: '100g' | '100ml' | 'serving', servingSize: 60, unit: 'g' | 'ml',
+  kcal, p, f, c, su, fb }          // values per 100 g/ml, or per 1 serving of servingSize
+```
+
+- The AI item schema gains numeric `amount` + `unit` (today the weight is only inside the label),
+  so "Mini mooncake 60 g, 240 kcal" converts exactly: per 100 g = 400 kcal.
+- Logging a saved food: grams/ml → value × amount / 100 (or / servingSize); servings → value × n.
+- The default library CSV (`Size` such as "100ml", "1 can (320ml)") maps onto the same shape.
+- The AI still gets My foods as LIBRARY_CONTEXT, so a photo of a saved food comes back with its numbers.
