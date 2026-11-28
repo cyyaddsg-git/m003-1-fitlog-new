@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.24
+agent: Claude
+change: Kcal dashboard reminders made gentle: an over-target macro only tints its eaten number soft coral (no badge), and the ring stays white when over — "kcal over" is the reminder.
+
 version: v2.5.23
 agent: Claude
 change: Kcal dashboard: when a macro is over target only the eaten amount turns red (red badge); the "/target g" and the bar stay as they were.

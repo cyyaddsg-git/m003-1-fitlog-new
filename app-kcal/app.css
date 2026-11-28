@@ -60,7 +60,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ring { width: 132px; height: 132px; transform: rotate(-90deg); grid-row: 1; grid-column: 1; }
 .ring-track { fill: none; stroke: rgba(255, 255, 255, .18); stroke-width: 11; }
 .ring-fill { fill: none; stroke: #fff; stroke-width: 11; stroke-linecap: round; transition: stroke-dasharray .35s; }
-.hero.over .ring-fill { stroke: #ffb4b6; }
+
 .ring-num { grid-row: 1; grid-column: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .ring-num b { font-size: 1.9rem; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .ring-num span { font-size: .74rem; opacity: .8; margin-top: 4px; }
@@ -76,7 +76,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .mac .v small { font-weight: 500; opacity: .7; font-size: .72rem; }
 .mac .track { display: block; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .2); overflow: hidden; }
 .mac .fill { display: block; height: 100%; border-radius: 3px; background: #fff; transition: width .3s; }
-.mac .v .x { font-weight: 700; } .mac.over .v .x { background: #e5484d; color: #fff; border-radius: 6px; padding: 0 4px; margin-left: -4px; }
+.mac .v .x { font-weight: 700; } .mac.over .v .x { color: #ffc4c4; }
 .mac.met .fill { background: #8ff0c0; }
 
 .guide { font-size: .92rem; }
