@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Kcal v3 mockups</title>
+<style>
+:root{--pg:#F3F6F5;--card:#fff;--ink:#10201F;--mut:#6B7C7A;--line:#E3EAE9;--tf:#0ABAB5;--tfd:#078C88;--tfs:#E3F6F5;--bad:#E5484D;
+--sh:0 2px 10px rgba(16,32,31,.06);--num:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#dfe5e4;font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--ink);display:flex;flex-wrap:wrap;gap:28px;padding:28px}
+.ph{width:393px;height:852px;background:var(--pg);border-radius:48px;position:relative;overflow:hidden;box-shadow:0 0 0 10px #10201F}
+.sb{height:54px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 32px 6px;font-weight:600;font-size:15px}
+.in{padding:6px 16px 0}
+.n{font-family:var(--num);font-variant-numeric:tabular-nums}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--sh)}
+/* header */
+.hd{display:flex;align-items:center;gap:12px}
+.av{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#bfe9e6,#7fd3ce);display:grid;place-items:center;font-weight:700;color:var(--tfd);border:2px solid #fff;box-shadow:var(--sh)}
+.hd .t{flex:1;min-width:0}.hd b{font-size:20px;display:block;line-height:1.15}
+.chip{display:inline-block;margin-top:3px;font-size:12px;font-weight:650;color:var(--tfd);background:var(--tfs);border-radius:99px;padding:2px 9px}
+.ib{width:42px;height:42px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;color:var(--ink)}
+/* week */
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:14px 0 12px}
+.wd{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--mut);font-weight:600}
+.wd i{font-style:normal;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:var(--num);font-size:15px;color:var(--ink);background:#fff;box-shadow:var(--sh)}
+.wd.on i{background:var(--tfd);color:#fff}
+.wd s{width:5px;height:5px;border-radius:50%;background:var(--tf);text-decoration:none}.wd s.x{background:var(--bad)}.wd s.e{background:transparent}
+/* hero */
+.hero{border-radius:24px;padding:16px;color:#fff;background:linear-gradient(135deg,#078C88,#2CC4BD);box-shadow:0 10px 24px rgba(7,140,136,.25)}
+.ht{display:grid;grid-template-columns:118px 1fr;gap:16px;align-items:center}
+.ring{position:relative;width:118px;height:118px}.ring svg{transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .c b{font-family:var(--num);font-size:30px;line-height:1}.ring .c span{font-size:11px;opacity:.85;margin-top:3px}
+.gem{display:flex;flex-direction:column;gap:6px}.gem div{display:flex;justify-content:space-between;font-size:13px;opacity:.9}.gem b{font-family:var(--num);font-size:17px;opacity:1}
+.mac{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:14px}
+.mac div{font-size:11px;opacity:.9}.mac b{display:block;font-family:var(--num);font-size:14px;margin:2px 0 4px}.mac b small{opacity:.7;font-weight:500;font-size:10px}
+.bar{height:5px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}.bar i{display:block;height:100%;background:#fff;border-radius:3px}
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.tl{padding:12px;display:flex;flex-direction:column;gap:6px;position:relative;height:108px}
+.tl .ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center}
+.tl small{color:var(--mut);font-size:12px;font-weight:600}
+.tl b{font-family:var(--num);font-size:20px;line-height:1}.tl b u{text-decoration:none;font-size:12px;color:var(--mut);font-weight:600;margin-left:2px}
+.tl .mini{height:4px;border-radius:2px;background:#e8eef5;overflow:hidden}.tl .mini i{display:block;height:100%;background:#3B9EE8}
+.tl .plus{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:50%;background:#3B9EE8;color:#fff;display:grid;place-items:center;font-weight:700}
+.sub{font-size:11.5px;color:var(--mut)}
+/* meals */
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:18px 4px 8px}.sec b{font-size:17px}.sec span{color:var(--mut);font-weight:600;font-family:var(--num)}
+.ml{padding:4px 14px}
+.mr{display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.mr:last-child{border:0}
+.mi{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:19px}
+.mr b{font-size:15px;display:block;line-height:1.25}.mr .k{font-family:var(--num);font-weight:700;font-size:16px}.mr .k small{color:var(--mut);font-weight:500;font-size:11px}
+/* fab */
+.fab{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:15px 34px;font-weight:700;font-size:17px;box-shadow:0 10px 24px rgba(16,32,31,.3);display:flex;gap:8px;align-items:center}
+.fade{position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(to top,var(--pg) 40%,transparent)}
+/* sheet */
+.dim{position:absolute;inset:0;background:rgba(16,32,31,.35)}
+.sh{position:absolute;left:0;right:0;bottom:0;background:var(--pg);border-radius:28px 28px 0 0;padding:8px 16px 34px}
+.hdl{width:40px;height:5px;border-radius:3px;background:#cfd9d8;margin:0 auto 8px}
+.st{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;margin-bottom:14px}.st h2{margin:0;text-align:center;font-size:18px}
+.x{width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;font-size:14px}
+.big{display:flex;align-items:center;gap:14px;padding:18px;background:var(--tfd);color:#fff;border-radius:20px}
+.big .ic{width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.18);display:grid;place-items:center}
+.big b{font-size:19px;display:block}.big span{opacity:.85;font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.two .card{padding:14px;display:flex;align-items:center;gap:10px;font-weight:650}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--mut);text-transform:uppercase;margin:16px 4px 8px}
+.rc{padding:2px 14px}.rr{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.rr:last-child{border:0}
+.rr .add{width:30px;height:30px;border-radius:50%;background:var(--tfs);color:var(--tfd);display:grid;place-items:center;font-weight:800}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.three .card{padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:650}
+/* meal sheet */
+.kc{font-family:var(--num);font-size:44px;font-weight:700;line-height:1}.kc small{font-size:16px;color:var(--mut);font-weight:600}
+.pills{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:14px 0}
+.pill{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:8px 4px;text-align:center;font-size:11px;color:var(--mut);font-weight:600}.pill b{display:block;font-family:var(--num);font-size:16px;color:var(--ink)}
+.it{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}.it:last-child{border:0}.it span small{display:block;color:var(--mut);font-size:12px}
+.est{display:inline-block;font-size:11.5px;font-weight:650;color:var(--tfd);background:var(--tfs);border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+/* weight */
+.stp{display:grid;grid-template-columns:60px 1fr 60px;align-items:center}.sb2{width:60px;height:60px;border-radius:50%;background:var(--tfs);color:var(--tfd);display:grid;place-items:center;font-size:30px;font-weight:500}
+.wv{text-align:center;font-family:var(--num);font-size:56px;font-weight:700;line-height:1}.wv small{font-size:18px;color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:12px}.stats small{display:block;color:var(--mut);font-size:12px;font-weight:600}.stats b{font-family:var(--num);font-size:18px}
+.pb{height:8px;border-radius:4px;background:var(--tfs);overflow:hidden;margin-top:12px}.pb i{display:block;height:100%;width:23%;background:var(--tf);border-radius:4px}
+/* exercise */
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.act{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:650;font-size:13px;border:2px solid transparent}
+.act.on{border-color:var(--tfd);background:#f3fbfa}.act i{font-style:normal;font-size:24px}
+.btn{background:var(--ink);color:#fff;border-radius:16px;padding:16px;text-align:center;font-weight:700;font-size:17px;margin-top:16px}
+/* plan */
+.bchips{display:flex;flex-wrap:wrap;gap:8px}.bchips span{background:#fff;box-shadow:var(--sh);border-radius:99px;padding:8px 13px;font-weight:600;font-size:14px}
+.plan{padding:14px 16px;border:2px solid transparent;margin-bottom:10px}.plan.on{border-color:var(--tfd)}
+.plan .top{display:flex;justify-content:space-between;align-items:baseline}.plan b{font-size:16px}.plan .n2{font-family:var(--num);font-size:22px;font-weight:700}.plan .n2 small{font-size:12px;color:var(--mut)}
+.plan .mm{color:var(--mut);font-size:12.5px;margin-top:4px}
+.tick{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--tfd);color:#fff;font-size:12px;margin-right:6px}
+.cap{font:600 13px -apple-system,system-ui;color:#10201F;width:393px;text-align:center;margin-top:-16px}
+.wrap{display:flex;flex-direction:column;gap:22px;align-items:center}
+</style></head><body>
+
+<!-- 1 HOME -->
+<div class="wrap"><div class="ph" id="s1">
+  <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="in">
+    <div class="hd"><div class="av">YY</div><div class="t"><b>Hi, Yu Ying</b><span class="chip">Fat loss · 1,290 kcal</span></div>
+      <div class="ib"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></div></div>
+    <div class="wk">
+      <div class="wd">S<i>22</i><s class="e"></s></div><div class="wd">M<i>23</i><s></s></div><div class="wd">T<i>24</i><s class="x"></s></div>
+      <div class="wd">W<i>25</i><s></s></div><div class="wd">T<i>26</i><s></s></div><div class="wd">F<i>27</i><s class="x"></s></div><div class="wd on">S<i>28</i><s></s></div>
+    </div>
+    <div class="hero">
+      <div class="ht">
+        <div class="ring"><svg width="118" height="118" viewBox="0 0 118 118"><circle cx="59" cy="59" r="50" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="11"/><circle cx="59" cy="59" r="50" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" pathLength="100" stroke-dasharray="32 100"/></svg>
+          <div class="c"><b>873</b><span>kcal left</span></div></div>
+        <div class="gem"><div>Goal<b>1,290</b></div><div>Eaten<b>417</b></div><div>Burned<b>120</b></div></div>
+      </div>
+      <div class="mac">
+        <div>Protein<b>10<small>/117g</small></b><div class="bar"><i style="width:9%"></i></div></div>
+        <div>Fat<b>15<small>/36g</small></b><div class="bar"><i style="width:41%"></i></div></div>
+        <div>Carbs<b>60<small>/127g</small></b><div class="bar"><i style="width:47%"></i></div></div>
+        <div>Sugar<b>19<small>/40g</small></b><div class="bar"><i style="width:48%"></i></div></div>
+        <div>Fibre<b>3<small>/25g</small></b><div class="bar"><i style="width:13%"></i></div></div>
+      </div>
+    </div>
+    <div class="tiles">
+      <div class="card tl"><span class="ic" style="background:#E6F2FC"><svg width="16" height="16" viewBox="0 0 24 24" fill="#3B9EE8"><path d="M12 3C9 8 6 11.5 6 15a6 6 0 0 0 12 0c0-3.5-3-7-6-12z"/></svg></span><span class="plus">+</span><small>Water</small><b class="n">1.0<u>/1.8 L</u></b><div class="mini"><i style="width:55%"></i></div></div>
+      <div class="card tl"><span class="ic" style="background:#EFEAFD"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#7A5AF0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4.5" r="2"/><path d="M7 21l3-6 3 2v5M13 17l1-5-4-2-3 3M14 12l3 2 3-1"/></svg></span><small>Exercise</small><b class="n">120<u>kcal</u></b><span class="sub">Walk · 40 min</span></div>
+      <div class="card tl"><span class="ic" style="background:var(--tfs)"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#078C88" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9.5a4 4 0 0 1 6 0M12 9.5l1.2-1.6"/></svg></span><small>Weight</small><b class="n">52.3<u>kg</u></b><span class="sub" style="color:#12A366;font-weight:650">−0.7 this week</span></div>
+    </div>
+    <div class="sec"><b>Meals</b><span>417 kcal</span></div>
+    <div class="card ml">
+      <div class="mr"><span class="mi" style="background:#FFF1E6">🥨</span><span><b>Snyder's pretzels + peanut butter</b><span class="sub">5:50 PM · Snack</span></span><span class="k">172 <small>kcal</small></span></div>
+      <div class="mr"><span class="mi" style="background:#FFF6DC">🥮</span><span><b>Mini mooncake + black coffee</b><span class="sub">5:46 PM · Snack</span></span><span class="k">245 <small>kcal</small></span></div>
+    </div>
+  </div>
+  <div class="fade"></div>
+  <div class="fab"><span style="font-size:22px;line-height:1">＋</span> Log</div>
+</div><div class="cap">1 · Home</div></div>
+
+<!-- 2 LOG SHEET -->
+<div class="wrap"><div class="ph" id="s2">
+  <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="dim"></div>
+  <div class="sh">
+    <div class="hdl"></div>
+    <div class="st"><span class="x">✕</span><h2>Log</h2><span></span></div>
+    <div class="big"><span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span><b>Snap a meal</b><span>Calories and macros in seconds</span></span></div>
+    <div class="two">
+      <div class="card"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#078C88" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 2.5-2.5L20 19"/></svg>Photo</div>
+      <div class="card"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#078C88" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h7"/></svg>Type it</div>
+    </div>
+    <div class="lbl">Recent</div>
+    <div class="card rc">
+      <div class="rr"><span><b>Mini mooncake + black coffee</b><br><span class="sub">245 kcal</span></span><span class="add">+</span></div>
+      <div class="rr"><span><b>Snyder's pretzels + peanut butter</b><br><span class="sub">172 kcal</span></span><span class="add">+</span></div>
+      <div class="rr"><span><b>Chicken rice</b><br><span class="sub">600 kcal</span></span><span class="add">+</span></div>
+    </div>
+    <div class="lbl">Also</div>
+    <div class="three">
+      <div class="card"><svg width="22" height="22" viewBox="0 0 24 24" fill="#3B9EE8"><path d="M12 3C9 8 6 11.5 6 15a6 6 0 0 0 12 0c0-3.5-3-7-6-12z"/></svg>Water</div>
+      <div class="card"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7A5AF0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4.5" r="2"/><path d="M7 21l3-6 3 2v5M13 17l1-5-4-2-3 3M14 12l3 2 3-1"/></svg>Exercise</div>
+      <div class="card"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#078C88" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9.5a4 4 0 0 1 6 0M12 9.5l1.2-1.6"/></svg>Weight</div>
+    </div>
+  </div>
+</div><div class="cap">2 · ＋ Log</div></div>
+
+<!-- 3 MEAL -->
+<div class="wrap"><div class="ph" id="s3">
+  <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="dim"></div>
+  <div class="sh" style="top:120px">
+    <div class="hdl"></div>
+    <div class="st"><span class="x">✕</span><h2></h2><span class="x">•••</span></div>
+    <div style="padding:0 4px">
+      <div style="font-size:22px;font-weight:700;line-height:1.2">Mini mooncake + black coffee</div>
+      <div class="sub" style="font-size:13px;margin:4px 0 14px">5:46 PM · Snack <span class="est">AI estimate</span></div>
+      <div class="kc">245 <small>kcal</small></div>
+    </div>
+    <div class="pills">
+      <div class="pill"><b>3.3</b>Protein</div><div class="pill"><b>9.6</b>Fat</div><div class="pill"><b>36.8</b>Carbs</div><div class="pill"><b>18</b>Sugar</div><div class="pill"><b>1.5</b>Fibre</div>
+    </div>
+    <div class="lbl" style="margin-top:4px">Items</div>
+    <div class="card rc">
+      <div class="it"><span>Mini mooncake<small>1 piece · 60 g</small></span><b class="n">240</b></div>
+      <div class="it"><span>Black coffee<small>1 cup · 250 ml</small></span><b class="n">5</b></div>
+    </div>
+  </div>
+</div><div class="cap">3 · Meal (tap a meal)</div></div>
+
+<!-- 4 EXERCISE -->
+<div class="wrap"><div class="ph" id="s4">
+  <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="dim"></div>
+  <div class="sh">
+    <div class="hdl"></div>
+    <div class="st"><span class="x">✕</span><h2>Exercise</h2><span></span></div>
+    <div class="acts">
+      <div class="act on"><i>🚶</i>Walk</div><div class="act"><i>🏃</i>Run</div><div class="act"><i>🏋️</i>Gym</div>
+      <div class="act"><i>🚴</i>Cycle</div><div class="act"><i>🏊</i>Swim</div><div class="act"><i>🧘</i>Yoga</div>
+    </div>
+    <div class="card" style="padding:18px;margin-top:12px">
+      <div class="stp"><span class="sb2">−</span><div class="wv">40<small> min</small></div><span class="sb2">+</span></div>
+      <div style="text-align:center;margin-top:10px;color:var(--mut);font-weight:600">≈ <b class="n" style="color:var(--ink);font-size:18px">120</b> kcal</div>
+    </div>
+    <div class="btn">Add</div>
+  </div>
+</div><div class="cap">4 · Exercise</div></div>
+
+<!-- 5 WEIGHT -->
+<div class="wrap"><div class="ph" id="s5">
+  <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="dim"></div>
+  <div class="sh">
+    <div class="hdl"></div>
+    <div class="st"><span class="x">✕</span><h2>Weight</h2><span></span></div>
+    <div class="card" style="padding:18px">
+      <div class="stp"><span class="sb2">−</span><div class="wv">52.3<small> kg</small></div><span class="sb2">+</span></div>
+      <svg viewBox="0 0 320 110" width="100%" height="110" style="margin-top:14px">
+        <line x1="0" y1="96" x2="320" y2="96" stroke="#0ABAB5" stroke-dasharray="5 5" stroke-width="1.5"/>
+        <text x="316" y="90" text-anchor="end" font-size="11" fill="#078C88" font-weight="600">Goal 50</text>
+        <polyline points="4,22 50,30 96,18 142,36 188,40 234,44 280,52 316,55" fill="none" stroke="#10201F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="316" cy="55" r="5" fill="#0ABAB5" stroke="#fff" stroke-width="2"/>
+      </svg>
+      <div class="stats"><div><small>Start</small><b>53.0</b></div><div><small>Now</small><b>52.3</b></div><div><small>Goal</small><b>50.0</b></div></div>
+      <div class="pb"><i></i></div>
+    </div>
+  </div>
+</div><div class="cap">5 · Weight (saves as you tap)</div></div>
+
+<!-- 6 PLAN -->
+<div class="wrap"><div class="ph" id="s6">
+  <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+  <div class="dim"></div>
+  <div class="sh" style="top:96px">
+    <div class="hdl"></div>
+    <div class="st"><span class="x">✕</span><h2>My plan</h2><span></span></div>
+    <div class="bchips"><span>Female</span><span>37 y</span><span>159 cm</span><span>52.3 kg</span><span>Light activity</span></div>
+    <div class="lbl">Daily goal</div>
+    <div class="card plan on"><div class="top"><b><span class="tick">✓</span>Lose fat</b><span class="n2">1,290 <small>kcal</small></span></div><div class="mm">Protein 117 · Fat 36 · Carbs 127 g</div></div>
+    <div class="card plan"><div class="top"><b>Maintain</b><span class="n2">1,620 <small>kcal</small></span></div><div class="mm">Protein 85 · Fat 54 · Carbs 199 g</div></div>
+    <div class="card plan"><div class="top"><b>Build muscle</b><span class="n2">1,780 <small>kcal</small></span></div><div class="mm">Protein 106 · Fat 49 · Carbs 229 g</div></div>
+    <div class="card" style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center"><b>Goal weight</b><span class="n" style="font-size:20px;font-weight:700">50.0 <small style="color:var(--mut);font-size:13px">kg</small></span></div>
+    <div style="text-align:center;color:var(--bad);font-weight:600;margin-top:18px">Sign out</div>
+  </div>
+</div><div class="cap">6 · My plan (tap your photo)</div></div>
+
+</body></html>
