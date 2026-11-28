@@ -1,36 +1,31 @@
-# Design
+# Design (both apps)
 
 ## Frame — iPhone 15 Pro first
 
 | | |
 |---|---|
 | Viewport | 393 × 852 pt (CSS px), DPR 3 |
-| Safe area | top ≈ 59 pt (Dynamic Island), bottom ≈ 34 pt (home indicator) — use `env(safe-area-inset-*)` with `viewport-fit=cover` |
+| Safe area | top ≈ 59 pt (Dynamic Island), bottom ≈ 34 pt (home indicator) — `env(safe-area-inset-*)` with `viewport-fit=cover` |
 | Side gutter | 16 px |
-| Tap targets | ≥ 44 × 44 pt; primary actions 52 pt tall |
-| Thumb zone | Primary actions (**+**, Play, tab bar) in the bottom third; reading content in the top two thirds |
-| Bigger screens | Same app in a centred 560 px column (Thai-Koala rule: no second layout) |
-| Install | PWA: `apple-mobile-web-app-capable`, home-screen icon, standalone |
+| Tap targets | ≥ 44 × 44 pt; primary actions 52–56 pt |
+| Thumb zone | Primary actions (**+**, Read aloud) reachable one-handed; reading content above |
+| Bigger screens | Same page in a centred 560 px column — no second layout |
+| Install | PWA (standalone, home-screen icon) per app |
 
-Pattern borrowed from Thai-Koala v2: iOS grouped cards (white on tint, no borders, one soft shadow,
-16 px corners), large 2 rem page title, a frosted bottom tab bar.
+## No bars (YY, 2026-11-28)
 
-## Colour — two options (toggle in the skeleton: tap the logo)
+- **No brand bar** at the top and **no tab bar** at the bottom. Like Thai-Koala, the page title
+  *is* the top of the screen.
+- Kcal: the title row carries the day (‹ date › above a big "Today") and one round **avatar**
+  button on the right. The avatar opens the **Profile sheet** — sign-in, bio, daily target. That
+  sheet is the only settings place. No Home page needed: the app opens straight onto today's log,
+  because logging is the whole job.
+- Fitness: the title "Fitness Guide" + equipment chips; no account, so no avatar.
+  A workout page is a hash route (`#lat-pulldown`), so the iPhone back-swipe returns to the menu.
 
-Both: one accent for every action, white cards, red only for "over target".
+## Colour — Power blue only
 
-### A. Calm — blue and white
-
-| Token | Light | Dark |
-|---|---|---|
-| `--bg` | `#f3f7fb` | `#0e141b` |
-| `--card` | `#ffffff` | `#17202a` |
-| `--ink` | `#14202e` | `#e6edf5` |
-| `--muted` | `#627387` | `#94a4b6` |
-| `--accent` | `#3b82c4` | `#7ab4e8` |
-| `--accent-soft` | `#e3eef8` | `#1d2c3b` |
-
-### B. Power blue
+Calm blue was rejected ("office-doc colour").
 
 | Token | Light | Dark |
 |---|---|---|
@@ -41,28 +36,21 @@ Both: one accent for every action, white cards, red only for "over target".
 | `--accent` | `#1747c9` | `#5b8cff` |
 | `--accent-soft` | `#dfe7fb` | `#18244a` |
 
-Shared: `--bad #d1433a` (over target), `--good #2f9e6b` (fibre reached / water done),
-`--water #2aa6d6`.
+Shared: `--bad #d1433a` (over target), `--good #2f9e6b` (fibre reached), `--water #2aa6d6`.
 
-## Logo — one meaningful glyph (like ก ไก่ for Thai-Koala)
+## Logo — open
 
-Thai-Koala's ก is the first letter a learner meets. FitLog's mark should carry its meaning the same way:
+力 was rejected. The goal is still one meaningful glyph, the way ก ไก่ is for Thai-Koala.
+Each app now needs its own icon. Directions to try next (to sketch, not built):
 
-1. **力 (lì) — strength** *(proposed)*. One character, means power/strength, reads at 16 px,
-   pairs with "power blue". Drawn as two white strokes on the accent square.
-2. **Barbell-F** — an "F" whose top arm is a barbell with a plate at the end.
-3. **Koala plates** — a barbell whose two plates are koala ears.
+- **Kcal:** a plate seen from above whose rim is a progress ring; a koala face on a plate; a
+  single-stroke "K" in a circle.
+- **Fitness:** a barbell whose plates are koala ears; a koala silhouette holding a bar overhead.
 
-Icon: white glyph on a rounded accent square (`app/icon.svg`); PNG 180/512 exported at launch.
+Until chosen, each app uses a plain placeholder icon (`icon.svg`: ring for Kcal, barbell for Fitness).
 
-## Type
+## Type & components
 
-- UI: `-apple-system` / SF Pro (native on iPhone, no download). Numbers use `font-variant-numeric: tabular-nums`.
-- Sizes: title 32, section 13 caps, body 16, numbers in the target card 28–34.
-
-## Components
-
-- **Card**, **grouped list row** (44 pt min), **chip** (category filter), **thumb tile** (exercise),
-  **macro bar** (label · value / target · thin bar; red when over), **sheet** (bottom sheet for
-  profile and settings), **tab bar** (2 tabs, icon + label).
-- Motion: 150–200 ms, respects `prefers-reduced-motion`.
+- `-apple-system` / SF Pro (native, no download); numbers `tabular-nums`. Title 32, eyebrow 12 caps, body 16.
+- iOS grouped cards (white on tint, no border, soft shadow, 16 px corners), chips, thumbnail tiles,
+  macro bars (red when over), bottom sheet, toast. Motion 150–200 ms, respects reduced motion.

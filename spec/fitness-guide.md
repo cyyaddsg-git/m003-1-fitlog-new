@@ -1,11 +1,13 @@
-# Tab 1 — Fitness Guide
+# Fitness Guide app — `/app-fitness/`
+
+Independent app (spec/README.md). Public, no account.
 
 Goal: stand in front of a machine at Anytime Fitness, open the app, find it in two taps, and do it right.
 
 ## Catalogue
 
 - Scope: equipment typically found in an Anytime Fitness club (selectorised machines, cable
-  station, Smith machine) plus barbell lifts. ~30 entries at launch; data in `app/guide-data.js`.
+  station, Smith machine) plus barbell lifts. 33 entries in the skeleton; data in `app-fitness/guide-data.js`.
 - Each entry:
 
 ```js
@@ -20,7 +22,7 @@ Goal: stand in front of a machine at Anytime Fitness, open the app, find it in t
 - Menu: sections by muscle group; chips filter by equipment. Search box only if the list passes ~50.
 - Thumbnail tiles: 3 per row on a 393 pt screen (≈ 110 pt square), still frame + name + equipment badge.
 
-## Workout page
+## Workout page (`#id` route, so the iPhone back-swipe returns to the menu)
 
 1. **Motion clip** — looping, muted, `playsinline`. Use short **MP4/WebM (or animated WebP)**,
    not GIF: GIFs are 5–10× larger and stutter on iPhone. ~3–5 s, ≤ 400 KB each, poster = thumbnail.

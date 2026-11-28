@@ -1,4 +1,6 @@
-# Tab 2 — Kcal Tracker
+# Kcal app — `/app-kcal/`
+
+Independent app (spec/README.md). Opens straight onto today; the avatar opens the Profile sheet.
 
 ## Logging — as simple as possible
 
@@ -25,9 +27,9 @@
 
 - `c` = total carb (sugar is part of it, fibre included) — same convention as v2.5.2.
 
-## Bio profile → 3 targets
+## Profile sheet → 3 targets
 
-Small **Bio** button opens a sheet: sex, age, height, weight, activity level.
+The avatar (top right) opens one sheet: sign-in, then bio (sex, age, height, weight, activity level), then target.
 
 - BMR: Mifflin–St Jeor. TDEE = BMR × activity (1.20 / 1.375 / 1.55 / 1.725 / 1.90).
 - Targets:
@@ -39,7 +41,7 @@ Small **Bio** button opens a sheet: sex, age, height, weight, activity level.
 | Fat loss | TDEE − 20 % (floor: BMR) | 2.2 g/kg | 25 % kcal |
 
   Carb = remaining kcal / 4. Sugar max = 10 % of TDEE / 4, capped 50 g. Fibre min = 38 g (M) / 25 g (F).
-- The selected goal shows at the top of the tracker. Any of kcal / P / F / C / Su **over target
+- The selected goal shows at the top of the page. Any of kcal / P / F / C / Su **over target
   turns red**. Fibre is a minimum → turns green when reached (to confirm with YY).
 
 ## Water tracker
@@ -72,3 +74,16 @@ Gather everything previously logged in the **admin account** and **YY's personal
   the most recent numbers → write `v3FoodMemory` to the personal account (and admin if wanted).
 - Read-only on the old docs. Dry-run mode prints counts before writing.
 - Account emails/uids are passed as arguments, never committed (this repo is public).
+
+## Money (phase 3 — direction, not decided)
+
+The Kcal app is the one meant to earn. Every **+** costs a Gemini call (images cost more than text),
+so a public web app needs limits before it is shared.
+
+- **Free:** N photo analyses per day (e.g. 3) + unlimited text-only and manual entries.
+- **Pro (subscription):** unlimited analyses, history beyond 30 days, export.
+- **BYOK** stays as an option for power users (their key, their cost).
+- Measure real cost per analysis from the proxy before setting prices.
+- Web: Stripe Checkout + a `plan` field on the user doc, checked by `/api/gemini`.
+  If later wrapped for the App Store, digital subscriptions must use Apple in-app purchase.
+- Needed before going public: privacy policy page, terms, abuse/rate limits on `/api/gemini`.

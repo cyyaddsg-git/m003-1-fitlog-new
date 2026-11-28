@@ -1,99 +1,77 @@
 # UI layout (iPhone 15 Pro, 393 pt wide)
 
-## Tab bar (always)
+No brand bar, no tab bar — each app is one page (see design.md).
+
+## Kcal — `/app-kcal/`
 
 ```
 ┌──────────────────────────────┐
-│  🏋 Fitness Guide │ 🍽 Kcal Tracker │   58 pt + home-indicator inset
-└──────────────────────────────┘
-```
-
-## 1. Fitness Guide — menu
-
-```
-┌──────────────────────────────┐
-│ [力] FitLog-Koala       (👤) │  brand row
-│ Fitness Guide                │  title
-│ Anytime Fitness machines +   │  sub
-│ barbell                      │
-│ [All][Machine][Cable][Barbell]│ equipment chips (scroll-x)
-│                              │
-│ CHEST                        │  section = muscle group
-│ ┌──────┐ ┌──────┐ ┌──────┐   │  3 tiles per row, ~110 pt square
-│ │thumb │ │thumb │ │thumb │   │  thumbnail = still frame of the clip
-│ │Chest │ │Pec   │ │Bench │   │  name (2 lines max)
-│ │Press │ │Fly   │ │Press │   │  small equipment badge
-│ └──────┘ └──────┘ └──────┘   │
-│ BACK                         │
-│ ...                          │
-└──────────────────────────────┘
-```
-
-Sections: Chest · Back · Shoulders · Arms · Legs · Glutes & Hips · Core.
-
-## 1b. Fitness Guide — workout page (push from a tile)
-
-```
-┌──────────────────────────────┐
-│ ‹ Back                       │
-│ Lat Pulldown        [Machine]│
+│ ‹ Sat, Nov 28 ›              │  day switcher (small)
+│ Today                   (👤) │  big title + avatar → Profile sheet
 │ ┌──────────────────────────┐ │
-│ │   motion clip (loop)     │ │  16:10, muted autoplay, tap to pause
-│ └──────────────────────────┘ │
-│ ┌────────────┬─────────────┐ │
-│ │ muscle map │ Primary:    │ │  front/back body SVG, primary filled,
-│ │ front|back │  Lats       │ │  secondary tinted
-│ │            │ Secondary:  │ │
-│ │            │  Biceps …   │ │
-│ └────────────┴─────────────┘ │
-│ HOW TO                       │
-│ 1. Set knee pad …            │  current step highlighted while reading
-│ 2. …                         │
-│ TIPS · Common mistakes       │
-│                              │
-│ [ ▶  Read aloud  ]  [1×]     │  sticky above tab bar
-└──────────────────────────────┘
-```
-
-## 2. Kcal Tracker
-
-```
-┌──────────────────────────────┐
-│ [力] FitLog-Koala   [⚙ Bio]  │  small bio-profile button
-│ Kcal Tracker    ‹ Today ›    │
-│ ┌──────────────────────────┐ │
-│ │ Maintain · 2,150 kcal    │ │  selected target
-│ │   1,240 eaten · 910 left │ │  big numbers
-│ │ P  82/140  ███████░░     │ │  each bar red when over
-│ │ F  40/70   ██████░░░     │ │
-│ │ C 130/230  ██████░░░     │ │
-│ │ Su 18/50   ████░░░░░     │ │
-│ │ Fb 12/30   ████░░░░░     │ │  (fibre = minimum, green when reached)
+│ │ Maintain · 2,210 kcal    │ │  selected target
+│ │ 0 eaten        2,210 left│ │
+│ │ P  0/112  ░░░░░░░░░      │ │  each bar red when over
+│ │ F  0/74   ░░░░░░░░░      │ │
+│ │ C  0/274  ░░░░░░░░░      │ │
+│ │ Su 0/50   ░░░░░░░░░      │ │
+│ │ Fb 0/38   ░░░░░░░░░      │ │  fibre = minimum, green when reached
 │ └──────────────────────────┘ │
 │ ┌──────────────────────────┐ │
-│ │ [📷][📷]  What did you    │ │  max 2 photo slots
-│ │           eat? (optional) │ │  optional text
-│ │                    [ + ]  │ │  big round + = analyse & log
+│ │ [📷][📷] What did you eat?│ │  max 2 photos + optional text
+│ │          (optional)  ( + )│ │  + = analyse & log
 │ └──────────────────────────┘ │
-│ WATER  ●●●●○○○○  1.0 / 2.0 L │  tap a drop = +250 ml, long-press = undo
-│ TODAY                        │
-│ 12:40 Chicken rice   520 kcal│  swipe to delete, tap to edit
+│ WATER   💧💧💧○○○○○  0.75/2.5L │  tap = +250 ml, tap last = undo
+│ LOG                          │
+│ 12:40 Chicken rice   520 kcal│  tap to edit, swipe to delete
 │       P 28 F 18 C 62 Su 3 Fb2│
 └──────────────────────────────┘
 ```
 
-## 2b. Bio profile sheet
+### Profile sheet (avatar)
 
 ```
 ┌──────────────────────────────┐
-│ Bio profile              Done│
-│ Sex  [M|F]   Age [  ]        │
-│ Height [ ] cm Weight [ ] kg  │
-│ Activity [Sedentary ▾]       │
-│ ── Suggested daily targets ──│
-│ ○ Muscle build   2,450 kcal  │
-│ ● Maintain       2,150 kcal  │
-│ ○ Fat loss       1,700 kcal  │
-│ (each shows P / F / C)       │
+│ Profile                 Done │
+│ (👤) Not signed in  [Sign in]│  account; later: name, plan, sign out
+│ BIO                          │
+│ Sex [M▾]        Age [35]     │
+│ Height [172]    Weight [70]  │
+│ Activity [Light ▾]           │
+│ DAILY TARGET                 │
+│ ○ Muscle build   2,430 kcal  │
+│ ● Maintain       2,210 kcal  │
+│ ○ Fat loss       1,770 kcal  │
+└──────────────────────────────┘
+```
+
+## Fitness Guide — `/app-fitness/`
+
+```
+┌──────────────────────────────┐
+│ Fitness Guide                │
+│ Anytime Fitness machines +   │
+│ barbell                      │
+│ [All][Machine][Cable][Smith][Barbell]
+│ CHEST                        │  section = muscle group
+│ ┌──────┐ ┌──────┐ ┌──────┐   │  3 tiles/row, thumbnail + name + equipment
+│ └──────┘ └──────┘ └──────┘   │
+│ BACK …                       │
+└──────────────────────────────┘
+```
+
+### Workout page (`#id`)
+
+```
+┌──────────────────────────────┐
+│ ‹ All workouts               │  also iPhone back-swipe
+│ Lat Pulldown        [Machine]│
+│ ┌──────────────────────────┐ │
+│ │ motion clip (loop)       │ │
+│ └──────────────────────────┘ │
+│ [muscle map] Primary / Secondary
+│ HOW TO 1. 2. 3. 4.           │  step being read is highlighted
+│ TIPS                         │
+│ [ ▶ Read aloud ]   [1×]      │  sticky at the bottom
 └──────────────────────────────┘
 ```
