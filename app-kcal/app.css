@@ -295,3 +295,46 @@ textarea#mealText:focus { outline: 2px solid var(--accent); }
 .amtout { text-align: center; color: var(--muted); font-weight: 600; font-size: .9rem; }
 .amtout b { color: var(--ink); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
 .pill.star { background: #fff6dc; color: #b07a00; }
+
+/* ---------- 2.5.15: fixed meals card, calendar, history, trends ---------- */
+.daybtn { border: 0; background: none; font-weight: 700; font-size: .9rem; min-width: 64px; height: 40px; color: var(--ink); padding: 0 2px; }
+.morelink { align-self: flex-start; border: 0; background: none; color: var(--accent); font-weight: 650; font-size: .9rem; padding: 2px 0; min-height: 32px; }
+.week { border: 0; text-align: left; width: 100%; display: block; }
+.week .wtitle { display: flex; justify-content: space-between; }
+.week .wtitle span { color: var(--accent); font-weight: 650; font-size: .9rem; }
+.sheet.tall { min-height: 70vh; }
+/* calendar */
+.cal { padding: 12px; }
+.calhd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.calhd b { font-size: 1.05rem; }
+.calnav { border: 0; background: var(--bg); width: 38px; height: 38px; border-radius: 50%; color: var(--accent); font-size: 1.3rem; }
+.calnav:disabled { opacity: .3; }
+.calwk, .calgrid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+.calwk span { font-size: .72rem; font-weight: 650; color: var(--muted); padding: 6px 0; }
+.cd { border: 0; background: none; height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-weight: 600; font-variant-numeric: tabular-nums; border-radius: 12px; }
+.cd i { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+.cd.has i { background: var(--accent); } .cd.over i { background: var(--bad); }
+.cd.today { color: var(--accent); }
+.cd.sel { background: var(--accent); color: #fff; } .cd.sel i { background: #fff; }
+.cd:disabled { color: var(--line); }
+/* history */
+.hday { margin-top: 6px; }
+.hhead { display: flex; justify-content: space-between; align-items: baseline; width: 100%; border: 0; background: none; padding: 8px 4px; font-weight: 700; }
+.hhead span { color: var(--muted); font-weight: 650; font-variant-numeric: tabular-nums; }
+.hday .card { padding: 2px 14px; }
+.hrow { display: flex; justify-content: space-between; gap: 10px; width: 100%; border: 0; background: none; text-align: left; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.hrow:last-child { border-bottom: 0; }
+.hrow small { color: var(--muted); display: block; font-size: .78rem; }
+.hrow b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* trends */
+.seg.four { grid-template-columns: repeat(4, 1fr); }
+.seg.three { grid-template-columns: repeat(3, 1fr); }
+.trend { padding: 12px 10px 6px; }
+.trsel { text-align: center; font-size: .88rem; color: var(--muted); font-weight: 600; min-height: 1.4em; margin-bottom: 4px; }
+.trsel b { color: var(--ink); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+#trChart text { font: 600 10px -apple-system, system-ui, sans-serif; fill: var(--muted); }
+#trChart .hit { fill: transparent; }
+.trstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.trstats div { background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 10px 12px; font-size: .74rem; color: var(--muted); font-weight: 600; }
+.trstats b { display: block; font-size: 1.1rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+#trChart text.gl { fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }

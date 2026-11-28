@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.15
+agent: Claude
+change: Kcal: meals card shows the latest 3 with "+N more · All meals ›" opening a day-by-day meal history (tap a meal to open it, tap a day to go there). Tap the date pill to open a calendar (dots = logged, red = over goal). Last 7 days card opens Trends: Kcal / Water / Exercise / Weight by Week / Month / Year, goal line, tap a bar for its value, averages and days on goal.
+
 version: v2.5.14
 agent: Claude
 change: Kcal: ☆ Save on a meal (whole meal or one item) → Save food sheet with Per 100 g (shows ml for drinks) or Per serving (xx g); values converted from the AI's amounts. My foods list + search (also searches the default library) in Log meal → amount in grams/ml or servings with quick chips → Add. AI items now carry a numeric amount and unit (prompt kcal-3.1).
