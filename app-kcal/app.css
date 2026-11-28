@@ -76,7 +76,7 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .mac .v small { font-weight: 500; opacity: .7; font-size: .72rem; }
 .mac .track { display: block; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .2); overflow: hidden; }
 .mac .fill { display: block; height: 100%; border-radius: 3px; background: #fff; transition: width .3s; }
-.mac.over .v { color: #ffc9ca; } .mac.over .fill { background: #ff8a8d; }
+.mac .v .x { font-weight: 700; } .mac.over .v .x { background: #e5484d; color: #fff; border-radius: 6px; padding: 0 4px; margin-left: -4px; }
 .mac.met .fill { background: #8ff0c0; }
 
 .guide { font-size: .92rem; }
