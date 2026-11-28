@@ -17,7 +17,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f1f8f7">
 <meta name="color-scheme" content="light only">
-<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.13">
+<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.14">
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -128,6 +128,11 @@
       <div class="eyebrow">Recent</div>
       <div class="again" id="again"></div>
     </div>
+    <div id="foodsWrap" hidden>
+      <div class="eyebrow">My foods</div>
+      <input class="search" id="foodSearch" type="search" placeholder="Search">
+      <div class="card flist" id="foodList"></div>
+    </div>
     <button class="textbtn small" type="button" id="manualBtn">Enter manually</button>
   </div>
 </div>
@@ -207,9 +212,42 @@
   </div>
 </div>
 
+<!-- Save food sheet -->
+<div class="sheet-bg" id="foodSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Save food">
+    <div class="sheet-top"><button class="xbtn" type="button" data-close aria-label="Close">✕</button><h2>Save food</h2><span class="sp"></span></div>
+    <div class="again" id="sfPick"></div>
+    <label class="field">Name<input id="sfName" type="text"></label>
+    <div class="seg" id="sfBasis"><button type="button" data-b="100" id="sf100">Per 100 g</button><button type="button" data-b="serving">Per serving</button></div>
+    <label class="field" id="sfSizeRow">1 serving =<span class="inunit"><input id="sfSize" type="number" inputmode="decimal"><span id="sfSizeUnit">g</span></span></label>
+    <div class="vals" id="sfVals"></div>
+    <p class="muted small center" id="sfEq"></p>
+    <button class="btn primary big" type="button" id="sfSave">Save</button>
+  </div>
+</div>
+
+<!-- Amount sheet: log a saved food -->
+<div class="sheet-bg" id="amtSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Add food">
+    <div class="sheet-top"><button class="xbtn" type="button" data-close aria-label="Close">✕</button><h2 id="amtName">Food</h2><span class="sp"></span></div>
+    <div class="seg" id="amtMode"><button type="button" data-m="w" id="amtW">Grams</button><button type="button" data-m="s">Servings</button></div>
+    <div class="card amt">
+      <div class="stepper">
+        <button type="button" class="step" data-a="-1" aria-label="Less">−</button>
+        <label class="bignum"><input id="amtVal" type="number" inputmode="decimal"><span id="amtUnit">g</span></label>
+        <button type="button" class="step" data-a="1" aria-label="More">+</button>
+      </div>
+      <div class="qs" id="amtQuick"></div>
+      <div class="amtout" id="amtOut"></div>
+    </div>
+    <button class="btn primary big" type="button" id="amtAdd">Add</button>
+    <button class="textbtn danger small" type="button" id="amtDel">Remove from My foods</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
-<script src="/lib/generated_libraries.js?v=2.5.13"></script>
-<script src="/app-kcal/gemini-prompt.js?v=2.5.13"></script>
-<script src="/app-kcal/app.js?v=2.5.13"></script>
+<script src="/lib/generated_libraries.js?v=2.5.14"></script>
+<script src="/app-kcal/gemini-prompt.js?v=2.5.14"></script>
+<script src="/app-kcal/app.js?v=2.5.14"></script>
 </body>
 </html>

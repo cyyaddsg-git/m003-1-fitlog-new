@@ -4,7 +4,7 @@
 // The chain must stay inside ALLOWED_MODELS in api/gemini.ts (the probe checks that too).
 (function () {
   const MODELS = ['gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
-  const PROMPT_VERSION = 'kcal-3.0';
+  const PROMPT_VERSION = 'kcal-3.1';
 
   const SYSTEM_PROMPT = `You estimate the nutrition of ONE meal for a personal calorie tracker.
 Input: up to 2 photos and/or a short text, in any language. Estimate what was actually eaten.
@@ -12,6 +12,7 @@ Input: up to 2 photos and/or a short text, in any language. Estimate what was ac
 Output JSON only, in the given schema:
 - "name": short English name for the whole meal (e.g. "Chicken rice + iced tea").
 - "items": one row per distinct food or drink. "item" is an English label that MUST include the estimated amount in g or ml (e.g. "steamed rice 200g"). Packaged items show count and weight: "Heineken (1 can, 320ml)".
+- "amount" + "unit": the same estimated amount as a number, in g for food or ml for drinks ("Heineken (1 can, 320ml)" → 320, "ml").
 - kcal is an integer; p, f, c, su, fb are grams with 1 decimal. c = total carbohydrate (sugar and fibre included).
 - Do NOT add a total row; the app sums the items.
 - "confidence": "high" (label read, library match, or clear weights), "medium", or "low" (portion or dish unclear).
@@ -38,9 +39,10 @@ Self-check before answering: for each item, kcal should be close to 4*p + 4*c + 
     properties: {
       name: { type: 'string' },
       items: { type: 'array', items: { type: 'object', properties: {
-        item: { type: 'string' }, kcal: { type: 'number' }, p: { type: 'number' }, f: { type: 'number' },
+        item: { type: 'string' }, amount: { type: 'number' }, unit: { type: 'string', enum: ['g', 'ml'] },
+        kcal: { type: 'number' }, p: { type: 'number' }, f: { type: 'number' },
         c: { type: 'number' }, su: { type: 'number' }, fb: { type: 'number' } },
-        required: ['item', 'kcal', 'p', 'f', 'c', 'su', 'fb'] } },
+        required: ['item', 'amount', 'unit', 'kcal', 'p', 'f', 'c', 'su', 'fb'] } },
       confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
       notes: { type: 'array', items: { type: 'string' } },
     },

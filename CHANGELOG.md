@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.14
+agent: Claude
+change: Kcal: ☆ Save on a meal (whole meal or one item) → Save food sheet with Per 100 g (shows ml for drinks) or Per serving (xx g); values converted from the AI's amounts. My foods list + search (also searches the default library) in Log meal → amount in grams/ml or servings with quick chips → Add. AI items now carry a numeric amount and unit (prompt kcal-3.1).
+
 version: v2.5.13
 agent: Claude
 change: Kcal dashboard: right side now reads Goal / Eaten / Burned (burned = today's exercise) instead of "x eaten of y kcal"; goal tag shows the plan name only.
