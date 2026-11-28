@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.22
+agent: Claude
+change: Default food library: every food now has a natural logging portion (new Portion column: 1 slice (30 g), 1 glass (250 ml), 1 tbsp (16 g), 1 can (320 ml), 1 scoop, 1 sachet, 1 biscuit…) — 95 of 103 foods; 8 stay in grams where a portion weight would be a guess. Nutrition values unchanged. Kcal's amount picker logs in that unit first (Slices / Glasses / Scoops…) with grams/ml as the alternative; the AI also sees the usual portion.
+
 version: v2.5.21
 agent: Claude
 change: Kcal: tap the plan tag (e.g. "Fat loss ▾") on the dashboard to switch mode. Modes are per day — changed on today it applies from today on; on a past day, that day only — and each day's target uses the weight logged up to that day, so past days no longer shift. Week preview, calendar and trends judge each day against its own goal.
