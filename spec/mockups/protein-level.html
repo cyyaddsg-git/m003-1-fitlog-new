@@ -19,6 +19,20 @@
 .seg div b{display:block;font-size:17px;color:var(--ink)}
 .seg div.on{background:var(--acs);color:var(--ac);box-shadow:inset 0 0 0 2px var(--ac)}.seg div.on b{color:var(--ac)}
 .split{display:flex;justify-content:space-between;margin-top:10px;font-size:13px;color:var(--mut)}.split b{color:var(--ink)}
+.sw{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.sw .t{font-weight:650}.sw .t small{display:block;color:var(--mut);font-weight:500;font-size:12.5px;margin:0}
+.tog{width:51px;height:31px;border-radius:99px;background:#d9e4e3;position:relative}.tog::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+.tog.on{background:var(--ac)}.tog.on::after{left:22px}
+.lb2{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:12px 0 6px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.days span{text-align:center;padding:7px 0;border-radius:10px;background:var(--bg);font-weight:650;font-size:13px;color:var(--mut)}.days span.on{background:var(--ac);color:#fff}
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px}
+.d{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mut);padding:4px 0;border-radius:10px}.d.today{background:var(--acs)}
+.d .wd{font-weight:700;color:var(--ink)}.d .bar{width:18px;height:54px;border-radius:6px;background:var(--bg);display:flex;align-items:flex-end;overflow:hidden;margin:3px 0}.d .bar i{display:block;width:100%;border-radius:6px}
+.d b{font-size:11.5px;color:var(--ink)}.d small{font-size:10.5px;line-height:1.2}
+.avg{text-align:center;color:var(--mut);font-size:12.5px;margin-top:8px}.avg b{color:var(--ink)}
+.hero{position:absolute;left:16px;right:16px;top:70px;border-radius:22px;padding:16px;color:#fff;background:linear-gradient(135deg,#08857f,#2fc4bc)}
+.tag{display:inline-block;background:rgba(255,255,255,.18);border-radius:99px;padding:3px 10px;font-size:13px;font-weight:650}
+.hr{display:flex;justify-content:space-between;margin-top:8px;font-size:14px}.hr b{font-size:17px}
 .cap{font:600 13px system-ui;text-align:center;margin-top:10px}
 </style></head><body>
 <div><div class="ph" id="a"><div class="sh">
@@ -43,4 +57,36 @@
     </div></div>
   <div class="g"><div class="top"><span>Fat loss</span><b>1,310 kcal</b></div><small>P 105 g · F 36 g · C 142 g</small></div>
 </div></div><div class="cap">2 · Each goal has its own 3 levels</div></div>
+
+<div><div class="ph" id="c"><div class="sh">
+  <div class="hdl"></div><div class="st"><span class="x">✕</span><h2>Mode</h2><span></span></div>
+  <div class="ey">From today</div>
+  <div class="g"><div class="top"><span>Muscle build</span><b>1,800 kcal</b></div><small>P 105 g · F 50 g · C 232 g</small></div>
+  <div class="g"><div class="top"><span>Maintain</span><b>1,640 kcal</b></div><small>P 84 g · F 55 g · C 203 g</small></div>
+  <div class="g on"><div class="top"><span>Fat loss</span><b>1,310 kcal</b></div>
+    <div class="pl"><div class="lb">Protein</div>
+      <div class="seg"><div><b>84 g</b>Easier</div><div class="on"><b>105 g</b>Balanced</div><div><b>115 g</b>High</div></div>
+      <div class="split"><span>Fat <b>36 g</b></span><span>Carbs <b>142 g</b></span><span>Sugar ≤ <b>40 g</b></span></div>
+    </div>
+    <div class="sw"><span class="t">Carb cycling<small>Off · same carbs every day</small></span><span class="tog"></span></div></div>
+</div></div><div class="cap">3 · Carb cycling switch (off by default)</div></div>
+<div><div class="ph" id="d"><div class="sh" style="top:96px">
+  <div class="hdl"></div><div class="st"><span class="x">✕</span><h2>Mode</h2><span></span></div>
+  <div class="g"><div class="top"><span>Muscle build</span><b>1,800 kcal</b></div></div>
+  <div class="g"><div class="top"><span>Maintain</span><b>1,640 kcal</b></div></div>
+  <div class="g on"><div class="top"><span>Fat loss</span><b>1,310 kcal</b></div>
+    <div class="pl"><div class="lb">Protein</div>
+      <div class="seg"><div><b>84 g</b>Easier</div><div class="on"><b>105 g</b>Balanced</div><div><b>115 g</b>High</div></div>
+    </div>
+    <div class="sw"><span class="t">Carb cycling<small>Protein & fat stay the same</small></span><span class="tog on"></span></div>
+    <div class="lb2">Day 1 starts on</div>
+    <div class="days"><span class="on">M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+    <div class="lb2">Your week</div>
+    <div class="strip"><div class="d"><span class="wd">M</span><span class="bar"><i style="height:100%;background:#0a9c97"></i></span><b>High</b><small>178 g</small><small>1,456</small></div><div class="d"><span class="wd">T</span><span class="bar"><i style="height:80%;background:#7fd1cc"></i></span><b>Med</b><small>142 g</small><small>1,312</small></div><div class="d"><span class="wd">W</span><span class="bar"><i style="height:60%;background:#cdeeea"></i></span><b>Low</b><small>106 g</small><small>1,168</small></div><div class="d"><span class="wd">T</span><span class="bar"><i style="height:100%;background:#0a9c97"></i></span><b>High</b><small>178 g</small><small>1,456</small></div><div class="d"><span class="wd">F</span><span class="bar"><i style="height:80%;background:#7fd1cc"></i></span><b>Med</b><small>142 g</small><small>1,312</small></div><div class="d today"><span class="wd">S</span><span class="bar"><i style="height:60%;background:#cdeeea"></i></span><b>Low</b><small>106 g</small><small>1,168</small></div><div class="d"><span class="wd">S</span><span class="bar"><i style="height:80%;background:#7fd1cc"></i></span><b>Med</b><small>142 g</small><small>1,312</small></div></div>
+    <div class="avg">Weekly average <b>1,312 kcal</b> = your goal</div></div>
+</div></div><div class="cap">4 · On: pick Day 1, see the week</div></div>
+<div><div class="ph" id="e" style="background:var(--bg)">
+  <div class="hero"><span class="tag">Fat loss · Low carb day ▾</span>
+    <div class="hr"><span>Goal</span><b>1,168</b></div><div class="hr"><span>Carbs</span><b>106 g</b></div><div class="hr"><span>Protein</span><b>105 g</b></div></div>
+</div><div class="cap">5 · Dashboard on a cycling day (Sat = Low)</div></div>
 </body></html>
