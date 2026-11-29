@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.26
+agent: Claude
+change: Kcal carb cycling: one row of weekday columns (Mon–Sun) — tap a day's letter to make it Day 1 and the High/Med/Low bars rotate to match; separate Day 1 picker row removed.
+
 version: v2.5.25
 agent: Claude
 change: Kcal plan = goal × protein level × carb cycling (spec/kcal-plan-rules.md). Mode sheet: the chosen goal opens Protein (Easier / Balanced / High, shown in grams; default Balanced) and a Carb cycling switch (needs Balanced or High protein and activity not Sedentary; High +15% / Low −15% carbs, H M L H M L M from a chosen Day 1, starting on the next Day 1, week total = goal, never below resting burn or 100 g carbs). Each goal remembers its own level and cycling; plans stay per day. Dashboard tag shows the carb day. New "How it works" info card (from Mode i and Profile i): how your goal is made, your choices, safety. Profile shows one plan row that opens Mode.

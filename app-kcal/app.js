@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.25';
+  const VERSION = '2.5.26';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1141,21 +1141,15 @@
         const allowed = cycAllowed(plan.prot); const on = plan.cyc && allowed;
         cyc = `<div class="cycrow${allowed ? '' : ' off'}"><span>Carb cycling</span><button type="button" class="tog${on ? ' on' : ''}" id="cycTog" role="switch" aria-checked="${on}"${allowed ? '' : ' disabled'}></button></div>`;
         if (on) {
-          const dow = new Date(plan.day1 + 'T12:00:00').getDay();
-          const order = [1, 2, 3, 4, 5, 6, 0];
-          const days = order.map((d) => `<button type="button" class="dw${d === dow ? ' on' : ''}" data-dow="${d}">${'SMTWTFS'[d]}</button>`).join('');
-          const cols = []; let sum = 0;
-          for (let i = 0; i < 7; i++) {
-            const d = new Date(plan.day1 + 'T12:00:00'); d.setDate(d.getDate() + i); const k = keyOf(d);
-            const t = applyCycle(g, CYCLE[i]); sum += t.kcal;
-            cols.push({ k, d, t, type: CYCLE[i] });
-          }
+          // One row: fixed weekday columns (Mon…Sun). Tap a day's letter to make it Day 1; the pattern turns with it.
+          const dow1 = new Date(plan.day1 + 'T12:00:00').getDay(); const todayDow = new Date().getDay();
+          const cols = [1, 2, 3, 4, 5, 6, 0].map((d) => { const type = CYCLE[(d - dow1 + 7) % 7]; return { d, type, t: applyCycle(g, type) }; });
+          const sum = cols.reduce((x, c) => x + c.t.kcal, 0);
           const mx = Math.max(...cols.map((x) => x.t.c));
-          const wkToday = cols.findIndex((x) => x.d.getDay() === new Date().getDay());
-          cyc += `<div class="lb2">Day 1<span>Starts ${fmtDay(plan.day1, { weekday: 'short', day: 'numeric', month: 'short' })}</span></div>
-            <div class="dws">${days}</div>
-            <div class="strip">${cols.map((x, i) => `<div class="cd2${i === wkToday ? ' today' : ''}"><span class="w2">${'SMTWTFS'[x.d.getDay()]}</span>
-              <span class="bar"><i class="t${x.type}" style="height:${(x.t.c / mx) * 100}%"></i></span><b>${DAYTYPE[x.type].replace('Medium', 'Med')}</b><small>${x.t.c} g</small><small>${x.t.kcal.toLocaleString()}</small></div>`).join('')}</div>
+          cyc += `<div class="lb2">Tap a day to make it Day 1<span>Starts ${fmtDay(plan.day1, { weekday: 'short', day: 'numeric', month: 'short' })}</span></div>
+            <div class="strip">${cols.map((x) => `<button type="button" class="cd2${x.d === todayDow ? ' today' : ''}" data-dow="${x.d}" aria-pressed="${x.d === dow1}">
+              <span class="w2">${'SMTWTFS'[x.d]}</span>
+              <span class="bar"><i class="t${x.type}" style="height:${(x.t.c / mx) * 100}%"></i></span><b>${DAYTYPE[x.type].replace('Medium', 'Med')}</b><small>${x.t.c} g</small><small>${x.t.kcal.toLocaleString()}</small></button>`).join('')}</div>
             <div class="avg">Week average <b>${Math.round(sum / 7).toLocaleString()} kcal</b></div>`;
         }
       }
