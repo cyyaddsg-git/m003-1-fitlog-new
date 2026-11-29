@@ -3,7 +3,7 @@
   "short_name": "Kcal",
   "start_url": "/app-kcal/",
   "scope": "/app-kcal/",
-  "display": "standalone",
+  "display": "browser",
   "background_color": "#f1f8f7",
   "theme_color": "#f1f8f7",
   "icons": [
