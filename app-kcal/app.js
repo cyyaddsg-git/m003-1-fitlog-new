@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.24';
+  const VERSION = '2.5.25';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -167,53 +167,92 @@
   $('#accBtn').addEventListener('click', () => { if (user) { auth.signOut(); closeSheets(); } else signIn(); });
 
   // ---------- targets (spec/kcal-tracker.md) ----------
+  // Plan = goal × protein level (× carb cycling). Rules: spec/kcal-plan-rules.md.
   const GOALS = [
-    { id: 'build', name: 'Muscle build', kcal: (t) => t * 1.10, pPerKg: 2.0, fatPct: 0.25 },
-    { id: 'maintain', name: 'Maintain', kcal: (t) => t, pPerKg: 1.6, fatPct: 0.30 },
-    { id: 'cut', name: 'Fat loss', kcal: (t, bmr) => Math.max(bmr, t * 0.80), pPerKg: 2.2, fatPct: 0.25 },
+    { id: 'build', name: 'Muscle build', short: 'Build', kcal: (t) => t * 1.10, fatPct: 0.25, pct: '+10%' },
+    { id: 'maintain', name: 'Maintain', short: 'Maintain', kcal: (t) => t, fatPct: 0.30, pct: '±0' },
+    { id: 'cut', name: 'Fat loss', short: 'Fat loss', kcal: (t, bmr) => Math.max(bmr, t * 0.80), fatPct: 0.25, pct: '−20%' },
   ];
-  function targetsFor(p) {
+  const PROT = { cut: { E: 1.6, B: 2.0, H: 2.2 }, maintain: { E: 1.2, B: 1.6, H: 2.0 }, build: { E: 1.6, B: 2.0, H: 2.2 } };
+  const PROT_NAME = { E: 'Easier', B: 'Balanced', H: 'High' };
+  // targetsFor(profile, { goalId: level }) → the 3 goals for that body, each at its protein level (default Balanced).
+  function targetsFor(p, lv = {}) {
     const w = +p.weight, h = +p.height, a = +p.age;
     if (!w || !h || !a) return null;
     const bmr = 10 * w + 6.25 * h - 5 * a + (p.sex === 'male' ? 5 : -161); // Mifflin–St Jeor
     const tdee = bmr * (+p.act || 1.2);
-    return GOALS.map((g) => ({ ...g, bmr: Math.round(bmr), tdee: Math.round(tdee) })).map((g) => {
+    return GOALS.map((g) => {
+      const prot = lv[g.id] || 'B';
       const kcal = Math.round(g.kcal(tdee, bmr) / 10) * 10;
-      const pG = Math.round(g.pPerKg * w);
+      const pG = Math.round(PROT[g.id][prot] * w);
       const fG = Math.round(kcal * g.fatPct / 9);
       const cG = Math.max(0, Math.round((kcal - pG * 4 - fG * 9) / 4));
-      return { ...g, kcal, p: pG, f: fG, c: cG, su: Math.min(50, Math.round(tdee * 0.10 / 4 / 5) * 5), fb: p.sex === 'male' ? 38 : 25 };
+      return { ...g, prot, pPerKg: PROT[g.id][prot], bmr: Math.round(bmr), tdee: Math.round(tdee), kcal, p: pG, f: fG, c: cG,
+        su: Math.min(50, Math.round(tdee * 0.10 / 4 / 5) * 5), fb: p.sex === 'male' ? 38 : 25 };
     });
   }
-  // Each day keeps its own mode: profile.goalLog = { 'YYYY-MM-DD': goalId } means "from this day on".
+  // Each day keeps its own plan. profile.planLog = { 'YYYY-MM-DD': { goal, prot, cyc, day1 } } means
+  // "from this day on". Older data (profile.goalLog, goal only) still reads, as Balanced, no cycling.
   // A day's target also uses the weight logged up to that day, so past days don't shift later.
   const nextKey = (key) => { const d = new Date(key + 'T12:00:00'); d.setDate(d.getDate() + 1); return keyOf(d); };
-  function goalOn(key) {
-    const gl = profile.goalLog || {};
-    const ks = Object.keys(gl).filter((k) => k <= key).sort();
-    return ks.length ? gl[ks[ks.length - 1]] : profile.goal;
+  const latestOn = (log, key) => { const ks = Object.keys(log || {}).filter((k) => k <= key).sort(); return ks.length ? ks[ks.length - 1] : null; };
+  function planOn(key) {
+    const kp = latestOn(profile.planLog, key); const kg = latestOn(profile.goalLog, key);
+    if (kp && (!kg || kp >= kg)) return { prot: 'B', cyc: false, day1: null, ...profile.planLog[kp] };
+    const goal = kg ? profile.goalLog[kg] : profile.goal;
+    return goal ? { goal, prot: 'B', cyc: false, day1: null } : null;
   }
+  const goalOn = (key) => planOn(key)?.goal || null;
   function weightOn(key) {
     const ks = Object.keys(weights).filter((k) => k <= key && num(weights[k]) > 0).sort();
     return ks.length ? num(weights[ks[ks.length - 1]]) : num(profile.weight);
   }
+  // Carb cycling: needs protein Balanced or High and activity not Sedentary.
+  const CYCLE = ['H', 'M', 'L', 'H', 'M', 'L', 'M'];
+  const DAYTYPE = { H: 'High', M: 'Medium', L: 'Low' };
+  const cycAllowed = (prot) => (prot === 'B' || prot === 'H') && String(profile.act || '1.2') !== '1.2';
+  const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+  function cycleDay(plan, key) {
+    if (!plan || !plan.cyc || !plan.day1 || !cycAllowed(plan.prot) || key < plan.day1) return null;
+    return CYCLE[((daysBetween(plan.day1, key) % 7) + 7) % 7];
+  }
+  function applyCycle(t, type) {
+    if (!type || type === 'M') return { ...t, dayType: type || null };
+    let c = Math.round(t.c * (type === 'H' ? 1.15 : 0.85));
+    if (type === 'L') c = Math.max(c, 100, t.c - Math.floor((t.kcal - t.bmr) / 4)); // never below resting burn / 100 g
+    return { ...t, c, kcal: t.kcal + 4 * (c - t.c), dayType: type };
+  }
+  function planTargets(plan, key) {
+    return targetsFor({ ...profile, weight: weightOn(key) || profile.weight }, { [plan.goal]: plan.prot, ...prefsLevels() });
+  }
+  const prefsLevels = () => Object.fromEntries(Object.entries(profile.prefs || {}).map(([g, v]) => [g, v.prot || 'B']));
   function targetOn(key) {
-    const g = goalOn(key); if (!g) return null;
-    return (targetsFor({ ...profile, weight: weightOn(key) || profile.weight }) || []).find((x) => x.id === g) || null;
+    const plan = planOn(key); if (!plan) return null;
+    const lv = { ...prefsLevels(), [plan.goal]: plan.prot };
+    const t = (targetsFor({ ...profile, weight: weightOn(key) || profile.weight }, lv) || []).find((x) => x.id === plan.goal);
+    return t ? applyCycle(t, cycleDay(plan, key)) : null;
   }
   const currentTarget = () => targetOn(dayKey());
-  // Today (or later) → from that day on. A past day → that day only.
-  function setGoal(g, key) {
-    const gl = { ...(profile.goalLog || {}) };
-    // First change ever: pin the old mode for all earlier days, so they don't follow the new one.
-    if (!Object.keys(gl).length && profile.goal) gl['0000-01-01'] = profile.goal;
-    if (key < keyOf(new Date())) {
+  // Today (or later) → from that day on. A past day → that day only. Each goal remembers its level/cycling.
+  function setPlan(plan, key) {
+    const pl = { ...(profile.planLog || {}) };
+    if (!Object.keys(pl).length) { const old = planOn('0000-01-01') || (profile.goal ? { goal: profile.goal, prot: 'B', cyc: false, day1: null } : null); if (old) pl['0000-01-01'] = old; }
+    const today = keyOf(new Date());
+    if (key < today) {
       const nk = nextKey(key);
-      if (!(nk in gl)) { const prev = goalOn(nk); if (prev) gl[nk] = prev; }
-    } else profile.goal = g;
-    gl[key] = g; profile.goalLog = gl;
+      if (!(nk in pl)) { const prev = planOn(nk); if (prev) pl[nk] = prev; }
+      plan = { ...plan, cyc: false, day1: null };
+    } else {
+      profile.goal = plan.goal;
+      profile.prefs = { ...(profile.prefs || {}), [plan.goal]: { prot: plan.prot, cyc: plan.cyc, dow: plan.dow ?? (profile.prefs?.[plan.goal]?.dow ?? 1) } };
+    }
+    pl[key] = { goal: plan.goal, prot: plan.prot, cyc: !!plan.cyc, day1: plan.cyc ? plan.day1 : null };
+    profile.planLog = pl;
     save('profile'); renderAll();
   }
+  const setGoal = (g, key) => { const pr = profile.prefs?.[g] || {}; setPlan({ goal: g, prot: pr.prot || 'B', cyc: false, day1: null }, key); };
+  // First date on/after `from` that falls on weekday `dow` (0 = Sun … 6 = Sat).
+  function nextDow(from, dow) { const d = new Date(from + 'T12:00:00'); while (d.getDay() !== dow) d.setDate(d.getDate() + 1); return keyOf(d); }
 
   // ---------- day (local calendar date, not UTC) ----------
   let dayOffset = 0;
@@ -244,7 +283,7 @@
   function renderTarget() {
     const eaten = dayTotals(); const t = currentTarget();
     const kcal = Math.round(eaten.kcal);
-    $('#goalLine').textContent = t ? t.name : 'No target yet';
+    $('#goalLine').textContent = t ? t.name + (t.dayType ? ` · ${DAYTYPE[t.dayType]} carb day` : '') : 'No target yet';
     $('#goalNum').textContent = t ? t.kcal.toLocaleString() : '—';
     $('#burned').textContent = Math.round((moves[dayKey()] || []).reduce((s, m) => s + num(m.kcal), 0)).toLocaleString();
     $('#eaten').textContent = kcal.toLocaleString();
@@ -1078,36 +1117,107 @@
     catch (e) { toast('Could not remove (' + (e.code || e.message) + ')'); }
   });
 
-  // ---------- mode picker (tap the plan tag on the dashboard) ----------
-  function openMode() {
-    const ts = targetsFor({ ...profile, weight: weightOn(dayKey()) || profile.weight });
-    if (!ts) { openProfile(); return; }
-    const key = dayKey(); const today = keyOf(new Date()); const cur = goalOn(key);
-    $('#modeFor').textContent = key === today ? 'From today' : fmtDay(key, { weekday: 'long', day: 'numeric', month: 'short' }) + ' only';
-    $('#modeOpts').innerHTML = ts.map((g) => `<button class="gopt" type="button" role="radio" data-g="${g.id}" aria-checked="${g.id === cur}">
-      <span>${g.name}</span><b>${g.kcal.toLocaleString()} kcal</b><small>P ${g.p} g · F ${g.f} g · C ${g.c} g</small></button>`).join('');
-    closeSheets(); $('#modeSheet').hidden = false;
+  // ---------- mode sheet: goal → protein level → carb cycling ----------
+  let modeKey = null;
+  function openMode(key = dayKey()) {
+    if (!targetsFor(profile)) { openProfile(); return; }
+    modeKey = key; renderMode(); closeSheets(); $('#modeSheet').hidden = false;
   }
-  $('#goalLine').addEventListener('click', openMode);
-  $('#modeOpts').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b) return; setGoal(b.dataset.g, dayKey()); closeSheets(); toast(b.querySelector('span').textContent); });
+  function renderMode() {
+    const key = modeKey; const today = keyOf(new Date()); const past = key < today;
+    const plan = planOn(key) || { goal: 'cut', prot: 'B', cyc: false };
+    const lv = { ...prefsLevels(), [plan.goal]: plan.prot };
+    const ts = targetsFor({ ...profile, weight: weightOn(key) || profile.weight }, lv);
+    $('#modeFor').textContent = past ? fmtDay(key, { weekday: 'long', day: 'numeric', month: 'short' }) + ' only' : 'From today';
+    $('#modeOpts').innerHTML = ts.map((g) => {
+      if (g.id !== plan.goal) return `<button class="gcard" type="button" data-g="${g.id}"><span>${g.name}</span><b>${g.kcal.toLocaleString()} kcal</b></button>`;
+      const levels = ['E', 'B', 'H'].map((L) => {
+        const tg = targetsFor({ ...profile, weight: weightOn(key) || profile.weight }, { [g.id]: L }).find((x) => x.id === g.id);
+        const dis = plan.cyc && cycAllowed(plan.prot) && !past && L === 'E';
+        return `<button type="button" class="pl${L === plan.prot ? ' on' : ''}" data-p="${L}"${dis ? ' disabled' : ''}><b>${tg.p} g</b>${PROT_NAME[L]}</button>`;
+      }).join('');
+      let cyc = '';
+      if (!past) {
+        const allowed = cycAllowed(plan.prot); const on = plan.cyc && allowed;
+        cyc = `<div class="cycrow${allowed ? '' : ' off'}"><span>Carb cycling</span><button type="button" class="tog${on ? ' on' : ''}" id="cycTog" role="switch" aria-checked="${on}"${allowed ? '' : ' disabled'}></button></div>`;
+        if (on) {
+          const dow = new Date(plan.day1 + 'T12:00:00').getDay();
+          const order = [1, 2, 3, 4, 5, 6, 0];
+          const days = order.map((d) => `<button type="button" class="dw${d === dow ? ' on' : ''}" data-dow="${d}">${'SMTWTFS'[d]}</button>`).join('');
+          const cols = []; let sum = 0;
+          for (let i = 0; i < 7; i++) {
+            const d = new Date(plan.day1 + 'T12:00:00'); d.setDate(d.getDate() + i); const k = keyOf(d);
+            const t = applyCycle(g, CYCLE[i]); sum += t.kcal;
+            cols.push({ k, d, t, type: CYCLE[i] });
+          }
+          const mx = Math.max(...cols.map((x) => x.t.c));
+          const wkToday = cols.findIndex((x) => x.d.getDay() === new Date().getDay());
+          cyc += `<div class="lb2">Day 1<span>Starts ${fmtDay(plan.day1, { weekday: 'short', day: 'numeric', month: 'short' })}</span></div>
+            <div class="dws">${days}</div>
+            <div class="strip">${cols.map((x, i) => `<div class="cd2${i === wkToday ? ' today' : ''}"><span class="w2">${'SMTWTFS'[x.d.getDay()]}</span>
+              <span class="bar"><i class="t${x.type}" style="height:${(x.t.c / mx) * 100}%"></i></span><b>${DAYTYPE[x.type].replace('Medium', 'Med')}</b><small>${x.t.c} g</small><small>${x.t.kcal.toLocaleString()}</small></div>`).join('')}</div>
+            <div class="avg">Week average <b>${Math.round(sum / 7).toLocaleString()} kcal</b></div>`;
+        }
+      }
+      return `<div class="gcard on"><div class="gtop"><span>${g.name}</span><b>${g.kcal.toLocaleString()} kcal</b></div>
+        <div class="plab">Protein</div><div class="pls">${levels}</div>${cyc}</div>`;
+    }).join('');
+  }
+  $('#goalLine').addEventListener('click', () => openMode());
+  $('#modeOpts').addEventListener('click', (e) => {
+    const key = modeKey; const plan = planOn(key) || { goal: 'cut', prot: 'B', cyc: false };
+    const gb = e.target.closest('[data-g]');
+    if (gb) { const pr = profile.prefs?.[gb.dataset.g] || {}; const g = gb.dataset.g;
+      const prot = pr.prot || 'B'; const cyc = !!pr.cyc && cycAllowed(prot) && key >= keyOf(new Date());
+      setPlan({ goal: g, prot, cyc, day1: cyc ? nextDow(keyOf(new Date()), pr.dow ?? 1) : null, dow: pr.dow }, key); renderMode(); return; }
+    const pb = e.target.closest('[data-p]');
+    if (pb && !pb.disabled) { const prot = pb.dataset.p; setPlan({ ...plan, prot, cyc: plan.cyc && cycAllowed(prot) }, key); renderMode(); return; }
+    if (e.target.closest('#cycTog') && !e.target.closest('#cycTog').disabled) {
+      const dow = profile.prefs?.[plan.goal]?.dow ?? 1;
+      setPlan(plan.cyc ? { ...plan, cyc: false, day1: null } : { ...plan, cyc: true, dow, day1: nextDow(keyOf(new Date()), dow) }, key); renderMode(); return;
+    }
+    const db = e.target.closest('[data-dow]');
+    if (db) { const dow = +db.dataset.dow; setPlan({ ...plan, cyc: true, dow, day1: nextDow(keyOf(new Date()), dow) }, key); renderMode(); }
+  });
 
-  // ---------- plan details (Profile → i) ----------
-  function renderInfo() {
-    const ts = targetsFor(profile); if (!ts) return;
-    const t = ts.find((g) => g.id === goalOn(keyOf(new Date()))) || ts.find((g) => g.id === 'maintain');
-    const w = num(profile.weight);
-    $('#infoTitle').textContent = t.name;
-    $('#infoBurn').innerHTML = `<div class="tr"><span>Resting burn (BMR)</span><b>${t.bmr.toLocaleString()} kcal</b></div>
-      <div class="tr"><span>Daily burn (× activity)</span><b>${t.tdee.toLocaleString()} kcal</b></div>
-      <div class="tr strong"><span>Daily goal</span><b>${t.kcal.toLocaleString()} kcal</b></div>`;
-    const rows = [['Protein', t.p, 4, w ? `${r1(t.p / w)} g/kg` : ''], ['Fat', t.f, 9, ''], ['Carbs', t.c, 4, '']];
-    const total = rows.reduce((s, r) => s + r[1] * r[2], 0);
-    $('#infoMacros').innerHTML = `<div class="tr th"><span></span><span>g</span><span>kcal</span><span>%</span></div>`
-      + rows.map(([n, g, k, x]) => `<div class="tr"><span>${n}${x ? `<small>${x}</small>` : ''}</span><b>${g}</b><b>${g * k}</b><b>${Math.round(g * k / total * 100)}</b></div>`).join('')
-      + `<div class="tr strong"><span>Total</span><b></b><b>${total.toLocaleString()}</b><b>100</b></div>`
-      + `<div class="tr sub"><span>Sugar (in carbs)</span><b>≤ ${t.su}</b><b></b><b></b></div><div class="tr sub"><span>Fibre (in carbs)</span><b>≥ ${t.fb}</b><b></b><b></b></div>`;
+  // ---------- info card: how your goal is made → your choices → safety ----------
+  function openInfo(key = modeKey || keyOf(new Date())) {
+    const plan = planOn(key); const t = targetOn(key);
+    if (!plan || !t) return;
+    const act = $('#pAct').querySelector(`option[value="${profile.act}"]`)?.textContent.split(' —')[0] || 'Activity';
+    const pk = t.p * 4, fk = t.f * 9, ck = t.c * 4;
+    const base = targetsFor({ ...profile, weight: weightOn(key) || profile.weight }, { [plan.goal]: plan.prot }).find((x) => x.id === plan.goal);
+    const levels = ['E', 'B', 'H'].map((L) => { const g = targetsFor({ ...profile, weight: weightOn(key) || profile.weight }, { [plan.goal]: L }).find((x) => x.id === plan.goal);
+      return `<span class="${L === plan.prot ? 'on' : ''}"><b>${g.p} g</b>${PROT_NAME[L]}</span>`; }).join('');
+    const goals = GOALS.slice().reverse().map((g) => `<span class="${g.id === plan.goal ? 'on' : ''}"><b>${g.pct}</b>${g.short}</span>`).join('');
+    const wk = CYCLE.map((c) => applyCycle(base, c)); const mx = Math.max(...wk.map((x) => x.c));
+    $('#infoBody').innerHTML = `
+      <div class="card"><h3>Your daily goal</h3>
+        <div class="flow">
+          <div class="fstep"><span class="dot">1</span><span>Body at rest<small>sex, age, height, weight</small></span><b>${t.bmr.toLocaleString()}</b></div>
+          <div class="arrow"><span>× ${esc(act)} activity</span></div>
+          <div class="fstep"><span class="dot">2</span><span>You burn per day</span><b>${t.tdee.toLocaleString()}</b></div>
+          <div class="arrow"><span>${t.name} ${t.pct}</span></div>
+          ${t.dayType && t.dayType !== 'M' ? `<div class="fstep"><span class="dot">3</span><span>Week goal</span><b>${base.kcal.toLocaleString()}</b></div>
+          <div class="arrow"><span>${DAYTYPE[t.dayType]} carb day ${t.kcal > base.kcal ? '+' : '−'}${Math.abs(t.kcal - base.kcal)}</span></div>` : ''}
+          <div class="fstep goal"><span class="dot">✓</span><span><b>${t.dayType && t.dayType !== 'M' ? 'Today' : 'Your goal'}</b></span><b class="big">${t.kcal.toLocaleString()} kcal</b></div>
+        </div>
+        <div class="split"><i style="flex:${pk};background:#0a9c97"></i><i style="flex:${fk};background:#d08700"></i><i style="flex:${ck};background:#7a5af0"></i></div>
+        <div class="lbls" style="grid-template-columns:${pk}fr ${fk}fr ${ck}fr"><div><b>${t.p} g</b><span>Protein</span></div><div><b>${t.f} g</b><span>Fat</span></div><div><b>${t.c} g</b><span>Carbs · the rest</span></div></div>
+      </div>
+      <div class="card"><h3>Your choices</h3>
+        <div class="choice"><div class="ch"><b>Goal</b><span>changes calories</span></div><div class="ipills">${goals}</div></div>
+        <div class="choice"><div class="ch"><b>Protein</b><span>carbs fill the rest</span></div><div class="ipills">${levels}</div></div>
+        <div class="choice"><div class="ch"><b>Carb cycling</b><span>same week total</span></div>
+          <div class="wk">${wk.map((x, i) => `<i class="t${CYCLE[i]}" style="height:${(x.c / mx) * 100}%"></i>`).join('')}</div>
+          <div class="wl">${CYCLE.map((c) => `<span>${c}</span>`).join('')}</div>
+          <div class="need">High +15% · Low −15% carbs · needs <b>Balanced or High</b> protein and not Sedentary</div></div>
+      </div>
+      <div class="card safe"><span class="ic">✓</span><span>Never below <b>${t.bmr.toLocaleString()} kcal</b> or <b>100 g</b> carbs<small>on any day, in any mode</small></span></div>`;
+    $('#infoSheet').hidden = false;
   }
-  $('#infoBtn').addEventListener('click', () => { renderInfo(); $('#infoSheet').hidden = false; });
+  $('#modeInfo').addEventListener('click', () => openInfo(modeKey));
+  $('#infoBtn').addEventListener('click', () => openInfo(keyOf(new Date())));
 
   // ---------- profile sheet ----------
   const PF = { sex: '#pSex', age: '#pAge', height: '#pHeight', weight: '#pWeight', act: '#pAct' };
@@ -1119,12 +1229,9 @@
     const acc = $('#accAvatar');
     acc.style.backgroundImage = user && user.photoURL ? `url("${user.photoURL}")` : '';
     acc.classList.toggle('img', !!(user && user.photoURL));
-    const ts = targetsFor(profile);
-    $('#goalOpts').innerHTML = ts ? ts.map((g) => `
-      <button class="gopt" type="button" role="radio" data-g="${g.id}" aria-checked="${g.id === goalOn(keyOf(new Date()))}">
-        <span>${g.name}</span><b>${g.kcal.toLocaleString()} kcal</b>
-        <small>P ${g.p} g · F ${g.f} g · C ${g.c} g · Su ≤ ${g.su} g · Fb ≥ ${g.fb} g</small>
-      </button>`).join('') : '<p class="muted">Fill in age, height and weight to see 3 suggested targets.</p>';
+    const tk = keyOf(new Date()); const pl = planOn(tk); const tt = targetOn(tk);
+    $('#goalOpts').innerHTML = !targetsFor(profile) ? '<p class="muted">Fill in age, height and weight.</p>'
+      : `<button class="gopt planrow" type="button" id="planRow"><span>${tt ? tt.name : 'Choose a goal'}${pl ? ` · ${PROT_NAME[pl.prot]}${pl.cyc && cycAllowed(pl.prot) ? ' · Carb cycling' : ''}` : ''}</span><b>${tt ? tt.kcal.toLocaleString() + ' kcal' : ''} ›</b></button>`;
     $('#verLine').textContent = `Kcal v${VERSION} · ${PROMPT_VERSION}`;
   }
   function openProfile() {
@@ -1136,10 +1243,7 @@
   Object.entries(PF).forEach(([k, s]) => $(s).addEventListener('input', () => {
     profile[k] = $(s).value; save('profile'); renderProfile(); renderTarget(); renderWater(); renderWeight();
   }));
-  $('#goalOpts').addEventListener('click', (e) => {
-    const b = e.target.closest('.gopt'); if (!b) return;
-    setGoal(b.dataset.g, keyOf(new Date())); renderProfile();
-  });
+  $('#goalOpts').addEventListener('click', (e) => { if (e.target.closest('#planRow')) openMode(keyOf(new Date())); });
   function closeSheets() { document.querySelectorAll('.sheet-bg').forEach((x) => { x.hidden = true; }); editing = null; creating = false; }
   // Called when a sheet the full list opened is dismissed: go back to the list.
   function maybeBackToHist() { if (!backToHist) return; backToHist = false; renderHist(); $('#histSheet').hidden = false; }
