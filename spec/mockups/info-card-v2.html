@@ -1,0 +1,56 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+:root{--bg:#f1f8f7;--card:#fff;--ink:#0f2524;--mut:#5f7574;--line:#dcebe9;--ac:#0a9c97;--acs:#dcf4f2;--sh:0 1px 2px rgba(15,37,36,.05),0 4px 14px rgba(15,37,36,.06)}
+*{box-sizing:border-box}body{margin:0;background:#cfdcdb;font:15px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink);padding:28px}
+.ph{width:393px;border-radius:48px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 10px #0f2524;padding:56px 16px 40px;display:flex;flex-direction:column;gap:12px}
+.st{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}.st h2{margin:0;text-align:center;font-size:19px}
+.x{width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center}
+.card{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:16px}
+h3{margin:0 0 12px;font-size:16px}
+.flow{display:flex;flex-direction:column;gap:0}
+.step{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center}
+.dot{width:28px;height:28px;border-radius:50%;background:var(--acs);color:var(--ac);display:grid;place-items:center;font-weight:800;font-size:13px}
+.step b{font-variant-numeric:tabular-nums}.step small{display:block;color:var(--mut);font-size:12.5px}
+.arrow{margin:4px 0 4px 13px;border-left:2px dashed var(--line);height:16px;position:relative}
+.arrow span{position:absolute;left:22px;top:-1px;font-size:12px;font-weight:700;color:var(--ac);background:#fff}
+.step.goal .dot{background:var(--ac);color:#fff}.step.goal b{font-size:22px}
+.split{display:flex;height:14px;border-radius:7px;overflow:hidden;gap:2px;margin:14px 0 8px}
+.lbls{display:grid;grid-template-columns:420fr 324fr 544fr;gap:2px;font-size:12px}.lbls b{display:block;font-size:14px}.lbls span{color:var(--mut)}
+.choice{display:grid;grid-template-columns:1fr;gap:4px;padding:12px 0;border-bottom:1px solid var(--line)}.choice:last-child{border:0;padding-bottom:0}.choice:first-of-type{padding-top:0}
+.ch{display:flex;justify-content:space-between;align-items:baseline}.ch b{font-size:15px}.ch span{font-size:12.5px;color:var(--mut)}
+.pills{display:flex;gap:6px;margin-top:4px}.pills span{flex:1;text-align:center;border-radius:10px;background:var(--bg);padding:6px 2px;font-size:12px;color:var(--mut);font-weight:600}
+.pills span b{display:block;font-size:14px;color:var(--ink)}.pills span.on{background:var(--acs);color:var(--ac);box-shadow:inset 0 0 0 2px var(--ac)}.pills span.on b{color:var(--ac)}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px;align-items:end;height:48px}
+.wk i{display:block;border-radius:5px 5px 2px 2px}
+.wl{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:11px;color:var(--mut);text-align:center;font-weight:600}
+.need{background:var(--acs);border-radius:10px;padding:8px 10px;font-size:12.5px;margin-top:8px}
+.safe{display:flex;gap:10px;align-items:center;font-size:13.5px}.safe .ic{width:32px;height:32px;border-radius:10px;background:#e8f6ee;color:#12a366;display:grid;place-items:center;font-weight:800;flex:none}
+.safe small{display:block;color:var(--mut)}
+</style></head><body><div class="ph" id="ic">
+ <div class="st"><span class="x">✕</span><h2>How it works</h2><span></span></div>
+
+ <div class="card"><h3>Your daily goal</h3>
+  <div class="flow">
+   <div class="step"><span class="dot">1</span><span>Body at rest<small>sex, age, height, weight</small></span><b>1,171</b></div>
+   <div class="arrow"><span>× Light activity</span></div>
+   <div class="step"><span class="dot">2</span><span>You burn per day</span><b>1,610</b></div>
+   <div class="arrow"><span>Fat loss −20%</span></div>
+   <div class="step goal"><span class="dot">✓</span><span><b style="font-size:15px">Your goal</b></span><b>1,290 kcal</b></div>
+  </div>
+  <div class="split"><i style="flex:420;background:#0a9c97"></i><i style="flex:324;background:#d08700"></i><i style="flex:544;background:#7a5af0"></i></div>
+  <div class="lbls"><div><b>105 g</b><span>Protein</span></div><div><b>36 g</b><span>Fat</span></div><div><b>136 g</b><span>Carbs · the rest</span></div></div>
+ </div>
+
+ <div class="card"><h3>Your choices</h3>
+  <div class="choice"><div class="ch"><b>Goal</b><span>changes calories</span></div>
+   <div class="pills"><span class="on"><b>−20%</b>Fat loss</span><span><b>±0</b>Maintain</span><span><b>+10%</b>Build</span></div>
+   </div>
+  <div class="choice"><div class="ch"><b>Protein</b><span>carbs fill the rest</span></div>
+   <div class="pills"><span class=""><b>84 g</b>Easier</span><span class="on"><b>105 g</b>Balanced</span><span class=""><b>115 g</b>High</span></div></div>
+  <div class="choice"><div class="ch"><b>Carb cycling</b><span>same week total</span></div>
+   <div class="wk"><i style="height:100%;background:#0a9c97"></i><i style="height:87%;background:#7fd1cc"></i><i style="height:74%;background:#cdeeea"></i><i style="height:100%;background:#0a9c97"></i><i style="height:87%;background:#7fd1cc"></i><i style="height:74%;background:#cdeeea"></i><i style="height:87%;background:#7fd1cc"></i></div>
+   <div class="wl"><span>H</span><span>M</span><span>L</span><span>H</span><span>M</span><span>L</span><span>M</span></div>
+   <div class="need">High +15% · Low −15% carbs · needs <b>Balanced or High</b> protein and not Sedentary</div></div>
+ </div>
+
+ <div class="card safe"><span class="ic">✓</span><span>Never below <b>1,171 kcal</b> or <b>100 g</b> carbs<small>on any day, in any mode</small></span></div>
+</div></body></html>
