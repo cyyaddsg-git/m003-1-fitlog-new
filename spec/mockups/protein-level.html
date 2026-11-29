@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+:root{--bg:#f1f8f7;--card:#fff;--ink:#0f2524;--mut:#5f7574;--line:#dcebe9;--ac:#0a9c97;--acs:#dcf4f2;--sh:0 1px 2px rgba(15,37,36,.05),0 4px 14px rgba(15,37,36,.06)}
+*{box-sizing:border-box}body{margin:0;background:#cfdcdb;font:15px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink);display:flex;gap:28px;padding:28px}
+.ph{width:393px;height:852px;border-radius:48px;overflow:hidden;position:relative;background:#7d8e8d;box-shadow:0 0 0 10px #0f2524}
+.sh{position:absolute;left:0;right:0;bottom:0;top:150px;background:var(--bg);border-radius:24px 24px 0 0;padding:8px 16px 30px;display:flex;flex-direction:column;gap:12px}
+.hdl{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center}
+.st{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}.st h2{margin:0;text-align:center;font-size:19px}
+.x{width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center}
+.ey{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);text-align:center}
+.g{background:#fff;border-radius:16px;box-shadow:var(--sh);padding:13px 15px;border:2px solid transparent}
+.g.on{border-color:var(--ac)}
+.top{display:flex;justify-content:space-between;align-items:baseline}.top span{font-size:17px}.top b{font-size:17px}
+.on .top span::before{content:"✓ ";color:var(--ac);font-weight:700}
+.g small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.pl{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.pl .lb{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:8px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg div{border-radius:12px;background:var(--bg);padding:8px 4px;text-align:center;font-size:12px;color:var(--mut);font-weight:600;line-height:1.25}
+.seg div b{display:block;font-size:17px;color:var(--ink)}
+.seg div.on{background:var(--acs);color:var(--ac);box-shadow:inset 0 0 0 2px var(--ac)}.seg div.on b{color:var(--ac)}
+.split{display:flex;justify-content:space-between;margin-top:10px;font-size:13px;color:var(--mut)}.split b{color:var(--ink)}
+.cap{font:600 13px system-ui;text-align:center;margin-top:10px}
+</style></head><body>
+<div><div class="ph" id="a"><div class="sh">
+  <div class="hdl"></div><div class="st"><span class="x">✕</span><h2>Mode</h2><span></span></div>
+  <div class="ey">From today</div>
+  <div class="g"><div class="top"><span>Muscle build</span><b>1,800 kcal</b></div><small>P 105 g · F 50 g · C 232 g</small></div>
+  <div class="g"><div class="top"><span>Maintain</span><b>1,640 kcal</b></div><small>P 84 g · F 55 g · C 203 g</small></div>
+  <div class="g on"><div class="top"><span>Fat loss</span><b>1,310 kcal</b></div>
+    <div class="pl"><div class="lb">Protein</div>
+      <div class="seg"><div><b>84 g</b>Easier</div><div class="on"><b>105 g</b>Balanced</div><div><b>115 g</b>High</div></div>
+      <div class="split"><span>Fat <b>36 g</b></span><span>Carbs <b>142 g</b></span><span>Sugar ≤ <b>40 g</b></span></div>
+    </div></div>
+</div></div><div class="cap">1 · Fat loss selected → its protein levels</div></div>
+<div><div class="ph" id="b"><div class="sh">
+  <div class="hdl"></div><div class="st"><span class="x">✕</span><h2>Mode</h2><span></span></div>
+  <div class="ey">From today</div>
+  <div class="g"><div class="top"><span>Muscle build</span><b>1,800 kcal</b></div><small>P 105 g · F 50 g · C 232 g</small></div>
+  <div class="g on"><div class="top"><span>Maintain</span><b>1,640 kcal</b></div>
+    <div class="pl"><div class="lb">Protein</div>
+      <div class="seg"><div><b>63 g</b>Easier</div><div class="on"><b>84 g</b>Balanced</div><div><b>105 g</b>High</div></div>
+      <div class="split"><span>Fat <b>55 g</b></span><span>Carbs <b>203 g</b></span><span>Sugar ≤ <b>40 g</b></span></div>
+    </div></div>
+  <div class="g"><div class="top"><span>Fat loss</span><b>1,310 kcal</b></div><small>P 105 g · F 36 g · C 142 g</small></div>
+</div></div><div class="cap">2 · Each goal has its own 3 levels</div></div>
+</body></html>
