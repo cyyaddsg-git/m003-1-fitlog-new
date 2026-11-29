@@ -1,0 +1,81 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+:root{--bg:#f1f8f7;--card:#fff;--ink:#0f2524;--mut:#5f7574;--line:#dcebe9;--ac:#0a9c97;--acs:#dcf4f2;--sh:0 1px 2px rgba(15,37,36,.05),0 4px 14px rgba(15,37,36,.06)}
+*{box-sizing:border-box}body{margin:0;background:#cfdcdb;font:15px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink);display:flex;gap:28px;padding:28px}
+.ph{width:393px;height:852px;border-radius:48px;overflow:hidden;position:relative;background:#7d8e8d;box-shadow:0 0 0 10px #0f2524}
+.sh{position:absolute;left:0;right:0;bottom:0;top:150px;background:var(--bg);border-radius:24px 24px 0 0;padding:8px 16px 30px;display:flex;flex-direction:column;gap:12px}
+.hdl{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center}
+.st{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}.st h2{margin:0;text-align:center;font-size:19px}
+.x{width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center}
+.ey{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);text-align:center}
+.g{background:#fff;border-radius:16px;box-shadow:var(--sh);padding:13px 15px;border:2px solid transparent}
+.g.on{border-color:var(--ac)}
+.top{display:flex;justify-content:space-between;align-items:baseline}.top span{font-size:17px}.top b{font-size:17px}
+.on .top span::before{content:"✓ ";color:var(--ac);font-weight:700}
+.g small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.pl{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.pl .lb{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:8px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg div{border-radius:12px;background:var(--bg);padding:8px 4px;text-align:center;font-size:12px;color:var(--mut);font-weight:600;line-height:1.25}
+.seg div b{display:block;font-size:17px;color:var(--ink)}
+.seg div.on{background:var(--acs);color:var(--ac);box-shadow:inset 0 0 0 2px var(--ac)}.seg div.on b{color:var(--ac)}
+.split{display:flex;justify-content:space-between;margin-top:10px;font-size:13px;color:var(--mut)}.split b{color:var(--ink)}
+.sw{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.sw .t{font-weight:650}.sw .t small{display:block;color:var(--mut);font-weight:500;font-size:12.5px;margin:0}
+.tog{width:51px;height:31px;border-radius:99px;background:#d9e4e3;position:relative}.tog::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+.tog.on{background:var(--ac)}.tog.on::after{left:22px}
+.lb2{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:12px 0 6px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.days span{text-align:center;padding:7px 0;border-radius:10px;background:var(--bg);font-weight:650;font-size:13px;color:var(--mut)}.days span.on{background:var(--ac);color:#fff}
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px}
+.d{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mut);padding:4px 0;border-radius:10px}.d.today{background:var(--acs)}
+.d .wd{font-weight:700;color:var(--ink)}.d .bar{width:18px;height:54px;border-radius:6px;background:var(--bg);display:flex;align-items:flex-end;overflow:hidden;margin:3px 0}.d .bar i{display:block;width:100%;border-radius:6px}
+.d b{font-size:11.5px;color:var(--ink)}.d small{font-size:10.5px;line-height:1.2}
+.avg{text-align:center;color:var(--mut);font-size:12.5px;margin-top:8px}.avg b{color:var(--ink)}
+.hero{position:absolute;left:16px;right:16px;top:70px;border-radius:22px;padding:16px;color:#fff;background:linear-gradient(135deg,#08857f,#2fc4bc)}
+.tag{display:inline-block;background:rgba(255,255,255,.18);border-radius:99px;padding:3px 10px;font-size:13px;font-weight:650}
+.hr{display:flex;justify-content:space-between;margin-top:8px;font-size:14px}.hr b{font-size:17px}
+.cap{font:600 13px system-ui;text-align:center;margin-top:10px}
+
+.ib{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--ac);color:var(--ac);display:grid;place-items:center;font:italic 700 14px Georgia,serif;justify-self:end}
+.sw.off .t{color:#a9b9b8}.tog.dis{background:#e7eeed}.tog.dis::after{box-shadow:none;background:#f6f9f9}
+.lb2 span{float:right;text-transform:none;letter-spacing:0;font-weight:600;color:var(--ac)}
+.info .card{background:#fff;border-radius:16px;box-shadow:var(--sh);padding:12px 14px}
+.info h3{margin:6px 4px 6px;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
+.tb{display:grid;font-size:13px}.tb div{padding:7px 0;border-bottom:1px solid var(--line);display:grid;gap:6px}.tb div:last-child{border:0}
+.t3 div{grid-template-columns:1.3fr 1fr 1fr 1fr;text-align:right}.t3 div>*:first-child{text-align:left;font-weight:600}
+.t2 div{grid-template-columns:1fr 1.4fr}.t2 div>*:first-child{font-weight:600}
+.th{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.formula{background:var(--acs);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--ink);margin-bottom:8px}.formula b{color:var(--ac)}
+.sh.scroll{overflow:hidden}
+</style></head><body><div><div class="ph" id="m1"><div class="sh"><div class="hdl"></div><div class="st"><span class="x">✕</span><h2>Mode</h2><span class=ib>i</span></div><div class="ey">From today</div>
+ <div class="g"><div class="top"><span>Muscle build</span><b>1,770 kcal</b></div></div>
+ <div class="g on"><div class="top"><span>Maintain</span><b>1,610 kcal</b></div>
+   <div class="pl"><div class="lb">Protein</div><div class="seg"><div class=""><b>63 g</b>Easier</div><div class="on"><b>84 g</b>Balanced</div><div class=""><b>105 g</b>High</div></div></div>
+   <div class="sw off"><span class="t">Carb cycling</span><span class="tog dis"></span></div></div>
+ <div class="g"><div class="top"><span>Fat loss</span><b>1,290 kcal</b></div></div></div></div><div class="cap">1 · Maintain: carb cycling greyed (not available)</div></div><div><div class="ph" id="m2"><div class="sh"><div class="hdl"></div><div class="st"><span class="x">✕</span><h2>Mode</h2><span class=ib>i</span></div><div class="ey">From today</div>
+ <div class="g"><div class="top"><span>Muscle build</span><b>1,770 kcal</b></div></div>
+ <div class="g"><div class="top"><span>Maintain</span><b>1,610 kcal</b></div></div>
+ <div class="g on"><div class="top"><span>Fat loss</span><b>1,290 kcal</b></div>
+   <div class="pl"><div class="lb">Protein</div><div class="seg"><div class=""><b>84 g</b>Easier</div><div class="on"><b>105 g</b>Balanced</div><div class=""><b>115 g</b>High</div></div></div>
+   <div class="sw"><span class="t">Carb cycling</span><span class="tog"></span></div></div></div></div><div class="cap">2 · Fat loss: carb cycling available, off</div></div><div><div class="ph" id="m3"><div class="sh" style="top:70px"><div class="hdl"></div><div class="st"><span class="x">✕</span><h2>Mode</h2><span class=ib>i</span></div>
+ <div class="g"><div class="top"><span>Muscle build</span><b>1,770 kcal</b></div></div>
+ <div class="g"><div class="top"><span>Maintain</span><b>1,610 kcal</b></div></div>
+ <div class="g on"><div class="top"><span>Fat loss</span><b>1,290 kcal</b></div>
+   <div class="pl"><div class="lb">Protein</div><div class="seg"><div class=""><b>84 g</b>Easier</div><div class="on"><b>105 g</b>Balanced</div><div class=""><b>115 g</b>High</div></div></div>
+   <div class="sw"><span class="t">Carb cycling</span><span class="tog on"></span></div>
+   <div class="lb2">Day 1<span>Starts Mon 30 Nov</span></div>
+   <div class="days"><span class="on">M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+   <div class="strip" style="margin-top:12px"><div class="d"><span class="wd">M</span><span class="bar"><i style="height:100%;background:#0a9c97"></i></span><b>High</b><small>156 g</small><small>1,370</small></div><div class="d"><span class="wd">T</span><span class="bar"><i style="height:87%;background:#7fd1cc"></i></span><b>Med</b><small>136 g</small><small>1,290</small></div><div class="d"><span class="wd">W</span><span class="bar"><i style="height:74%;background:#cdeeea"></i></span><b>Low</b><small>116 g</small><small>1,210</small></div><div class="d"><span class="wd">T</span><span class="bar"><i style="height:100%;background:#0a9c97"></i></span><b>High</b><small>156 g</small><small>1,370</small></div><div class="d"><span class="wd">F</span><span class="bar"><i style="height:87%;background:#7fd1cc"></i></span><b>Med</b><small>136 g</small><small>1,290</small></div><div class="d today"><span class="wd">S</span><span class="bar"><i style="height:74%;background:#cdeeea"></i></span><b>Low</b><small>116 g</small><small>1,210</small></div><div class="d"><span class="wd">S</span><span class="bar"><i style="height:87%;background:#7fd1cc"></i></span><b>Med</b><small>136 g</small><small>1,290</small></div></div>
+   <div class="avg">Week average <b>1,290 kcal</b></div></div></div></div><div class="cap">3 · On: pick Day 1, see the week</div></div><div><div class="ph" id="m4"><div class="sh info" style="top:40px"><div class="hdl"></div><div class="st"><span class="x">✕</span><h2>How it works</h2><span></span></div>
+ <h3>Goal</h3><div class="card tb t3"><div class="th"><span></span><span>kcal</span><span>Fat</span><span>Carbs</span></div>
+   <div><span>Fat loss</span><span>−20%</span><span>25%</span><span>rest</span></div>
+   <div><span>Maintain</span><span>= burn</span><span>30%</span><span>rest</span></div>
+   <div><span>Muscle build</span><span>+10%</span><span>25%</span><span>rest</span></div></div>
+ <h3>Protein (g per kg)</h3><div class="card tb t3"><div class="th"><span></span><span>Easier</span><span>Balanced</span><span>High</span></div>
+   <div><span>Fat loss</span><span>1.6</span><span>2.0</span><span>2.2</span></div>
+   <div><span>Maintain</span><span>1.2</span><span>1.6</span><span>2.0</span></div>
+   <div><span>Muscle build</span><span>1.6</span><span>2.0</span><span>2.2</span></div></div>
+ <h3>Carb cycling</h3><div class="card">
+   <div class="formula"><b>On only if</b> Fat loss or Muscle build <b>and</b> activity is not Sedentary</div>
+   <div class="tb t2"><div><span>High day</span><span>carbs +15%</span></div><div><span>Medium day</span><span>normal</span></div><div><span>Low day</span><span>carbs −15%</span></div>
+   <div><span>Week</span><span>H M L H M L M · total = goal</span></div><div><span>Protein, fat</span><span>same every day</span></div><div><span>Starts</span><span>next Day 1</span></div></div></div>
+ <h3>Never below</h3><div class="card tb t2"><div><span>Calories</span><span>resting burn (1,171)</span></div><div><span>Carbs</span><span>100 g</span></div></div></div></div><div class="cap">4 · Info card (the i in the header)</div></div></body></html>
