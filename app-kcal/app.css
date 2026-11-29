@@ -458,3 +458,10 @@ button.tag::after { content: " ▾"; opacity: .8; }
 .safe { display: flex; gap: 10px; align-items: center; font-size: .86rem; }
 .safe .ic { width: 32px; height: 32px; border-radius: 10px; background: #e8f6ee; color: #12a366; display: grid; place-items: center; font-weight: 800; flex: none; }
 .safe small { display: block; color: var(--muted); }
+
+/* 2.5.26: weekday columns are the Day 1 picker */
+button.cd2 { border: 0; background: none; font: inherit; color: var(--muted); }
+button.cd2.today { background: var(--accent-soft); }
+.cd2 .w2 { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; }
+.cd2[aria-pressed="true"] .w2 { background: var(--accent); color: #fff; }
+.lb2 { text-transform: none; letter-spacing: 0; font-size: .78rem; }
