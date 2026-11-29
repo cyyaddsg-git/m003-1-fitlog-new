@@ -17,7 +17,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f1f8f7">
 <meta name="color-scheme" content="light only">
-<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.26">
+<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.27">
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -300,9 +300,18 @@
   </div>
 </div>
 
+<!-- Meal sheet (tap a meal) -->
+<div class="sheet-bg" id="mealSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Meal">
+    <div class="sheet-top"><button class="xbtn" type="button" id="mealClose" aria-label="Close">✕</button><h2></h2><span class="sp"></span></div>
+    <div id="mealBody" class="mbody"></div>
+    <div class="macts"><button type="button" id="mealSave" class="s">☆ Save</button><button type="button" id="mealEdit" class="e">Edit</button><button type="button" id="mealDel" class="d">Delete</button></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
-<script src="/lib/generated_libraries.js?v=2.5.26"></script>
-<script src="/app-kcal/gemini-prompt.js?v=2.5.26"></script>
-<script src="/app-kcal/app.js?v=2.5.26"></script>
+<script src="/lib/generated_libraries.js?v=2.5.27"></script>
+<script src="/app-kcal/gemini-prompt.js?v=2.5.27"></script>
+<script src="/app-kcal/app.js?v=2.5.27"></script>
 </body>
 </html>

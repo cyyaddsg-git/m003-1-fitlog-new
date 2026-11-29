@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.27
+agent: Claude
+change: Kcal meals: Home shows the latest 3 and All meals shows every day, both as simple rows (time · name · kcal ›). Tapping a meal opens a Meal sheet: total kcal, 5 macro chips, each item with its amount, kcal and macros, the AI note and what you wrote, then ☆ Save / Edit / Delete (Edit and Save return to the meal). Rows no longer expand.
+
 version: v2.5.26
 agent: Claude
 change: Kcal carb cycling: one row of weekday columns (Mon–Sun) — tap a day's letter to make it Day 1 and the High/Med/Low bars rotate to match; separate Day 1 picker row removed.
