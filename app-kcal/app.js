@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.27';
+  const VERSION = '2.5.28';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -46,15 +46,11 @@
   }
 
   // ---------- Firebase (same project as v2.5.2) ----------
-  // Home-screen app (standalone): pop-ups do not work, and a redirect through firebaseapp.com loses
-  // its result to Safari's storage partitioning. So there, sign-in goes by redirect through this
-  // site's own /__/auth (vercel.json proxies it to firebaseapp.com). Needs
-  // https://fitlog-koala.vercel.app/__/auth/handler in the Google OAuth client's redirect URIs.
-  const STANDALONE = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
-  const OWN_AUTH = STANDALONE && location.hostname === 'fitlog-koala.vercel.app';
+  // Sign-in works like the original FitLog: Google pop-up via firebaseapp.com. The home-screen icon opens
+  // in Safari (no standalone manifest), where the pop-up works — no extra Google OAuth settings needed.
   firebase.initializeApp({
     apiKey: 'AIzaSyAkZEa4mnvTl2tW1__2JBLaEcWgQxD9qfU',
-    authDomain: OWN_AUTH ? location.hostname : 'fitlog-koala.firebaseapp.com',
+    authDomain: 'fitlog-koala.firebaseapp.com',
     projectId: 'fitlog-koala',
     storageBucket: 'fitlog-koala.firebasestorage.app',
     messagingSenderId: '245806267209',
@@ -154,7 +150,6 @@
     const provider = new firebase.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     try {
-      if (STANDALONE) { await auth.signInWithRedirect(provider); return; }
       await auth.signInWithPopup(provider);
     } catch (e) {
       // Same fallback as Thai-Koala: no pop-ups allowed → go by redirect.

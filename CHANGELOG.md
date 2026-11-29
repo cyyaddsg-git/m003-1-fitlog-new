@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.28
+agent: Claude
+change: Kcal sign-in back to how the original FitLog worked: Google pop-up via firebaseapp.com everywhere; the home-screen icon now opens in Safari (no standalone mode), so no extra Google OAuth redirect settings are needed. Re-add the home-screen icon once.
+
 version: v2.5.27
 agent: Claude
 change: Kcal meals: Home shows the latest 3 and All meals shows every day, both as simple rows (time · name · kcal ›). Tapping a meal opens a Meal sheet: total kcal, 5 macro chips, each item with its amount, kcal and macros, the AI note and what you wrote, then ☆ Save / Edit / Delete (Edit and Save return to the meal). Rows no longer expand.
