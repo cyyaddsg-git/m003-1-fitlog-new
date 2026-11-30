@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.33';
+  const VERSION = '2.5.34';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -322,20 +322,22 @@
     const e = fm.e; const t = e.total || {};
     mealOpen = { id, hist: !!fromHist };
     const day = fm.k === keyOf(new Date()) ? 'Today' : offsetOf(fm.k) === -1 ? 'Yesterday' : fmtDay(fm.k, { weekday: 'short', day: 'numeric', month: 'short' });
-    const na = new Set(e.na || []); const v = (o, k) => na.has(k) ? '–' : r1(o[k]);
+    const na = new Set(e.na || []); const est = new Set(e.est || []);
+    const v = (o, k) => na.has(k) ? '–' : r1(o[k]) + (est.has(k) ? '<sup>*</sup>' : '');
     const chips = [['p', 'Protein'], ['f', 'Fat'], ['c', 'Carbs'], ['su', 'Sugar'], ['fb', 'Fibre']].map(([k, l]) => `<div><b>${v(t, k)}</b>${l}</div>`).join('');
     const items = (e.items || []).map((it) => {
       const amt = it.amount ? `${r1(it.amount)} ${it.unit || 'g'}` : '';
       const nm = esc(String(it.item || '').replace(/^\[lib\]\s*/i, ''));
       return `<div class="mit"><span class="n">${nm}${amt && !nm.includes(String(r1(it.amount))) ? ` <span class="a">${amt}</span>` : ''}</span><b>${Math.round(num(it.kcal))}</b>
-        <span class="m">P ${r1(it.p)} · F ${r1(it.f)} · C ${r1(it.c)}${na.size ? '' : ` · Su ${r1(it.su)} · Fb ${r1(it.fb)}`}</span></div>`;
+        <span class="m">P ${r1(it.p)} · F ${r1(it.f)} · C ${r1(it.c)}${na.size ? '' : ` · Su ${v(it, 'su')} · Fb ${v(it, 'fb')}`}</span></div>`;
     }).join('');
     const notes = [...(e.notes || []), ...(e.input ? [`You wrote: “${e.input}”`] : [])];
     $('#mealBody').innerHTML = `<div class="mh"><h3>${esc(e.name)}</h3><div class="sub">${day} · ${timeOf(e)}</div>
         <div class="kc">${Math.round(num(t.kcal)).toLocaleString()} <small>kcal</small></div></div>
       <div class="chips">${chips}</div>
       ${items ? `<div class="eyebrow">Items</div><div class="card mits">${items}</div>` : ''}
-      ${notes.map((n, i) => `<div class="anote">${i < (e.notes || []).length ? '<i>AI</i>' : '<i>✎</i>'}<span>${esc(n)}</span></div>`).join('')}`;
+      ${e.model === 'restaurant' ? `<div class="anote"><i>*</i><span>Sugar and fibre are Koala estimates; the rest is Grains &amp; Co published data.</span></div>`
+        : notes.map((n, i) => `<div class="anote">${i < (e.notes || []).length ? '<i>AI</i>' : '<i>✎</i>'}<span>${esc(n)}</span></div>`).join('')}`;
     document.querySelectorAll('.sheet-bg').forEach((x) => { x.hidden = true; });
     $('#mealSheet').hidden = false;
   }
@@ -409,13 +411,13 @@
   function parseHostCsv() {
     const csv = window.FITLOG_HOST_FOOD_LIBRARY_CSV || '';
     return csv.trim().split(/\r?\n/).slice(1).map((line) => {
-      const [cat, item, size, kcal, p, f, c, su, fb, portion] = line.split(',');
+      const [cat, item, size, kcal, p, f, c, su, fb, portion, estd] = line.split(',');
       return { cat, item: (item || '').replace(/\u00a0/g, ' '), serving: size, portion: portion || '', kcal: num(kcal), p: num(p), f: num(f), c: num(c), su: num(su), fb: num(fb),
-        suNA: su === '', fbNA: fb === '' };
+        suNA: su === '', fbNA: fb === '', est: (estd || '').split('|').filter(Boolean).map((x) => ({ Sugar: 'su', Fiber: 'fb' }[x])).filter(Boolean) };
     }).filter((e) => e.item);
   }
   const HOST_FOODS = parseHostCsv();
-  const fmtFood = (e) => `${e.brand ? e.brand + ' ' : ''}${e.item} | ${e.serving || [e.qty, e.unit].filter(Boolean).join(' ') || '1 serving'}${e.portion ? ` (usual portion: ${e.portion})` : ''} | ${Math.round(num(e.kcal))} kcal, P ${r1(e.p)}, F ${r1(e.f)}, C ${r1(e.c)}, Su ${e.suNA ? '?' : r1(e.su)}, Fb ${e.fbNA ? '?' : r1(e.fb)}`;
+  const fmtFood = (e) => `${e.brand ? e.brand + ' ' : ''}${e.item} | ${e.serving || [e.qty, e.unit].filter(Boolean).join(' ') || '1 serving'}${e.portion ? ` (usual portion: ${e.portion})` : ''} | ${Math.round(num(e.kcal))} kcal, P ${r1(e.p)}, F ${r1(e.f)}, C ${r1(e.c)}, Su ${e.suNA ? '?' : r1(e.su) + ((e.est || []).includes('su') ? ' (est)' : '')}, Fb ${e.fbNA ? '?' : r1(e.fb) + ((e.est || []).includes('fb') ? ' (est)' : '')}`;
   function foodMemory(text) {
     const words = String(text || '').toLowerCase().split(/[^a-z0-9฀-๿一-鿿]+/).filter((w) => w.length > 2);
     let mine = myFoods;
@@ -1246,7 +1248,7 @@
     if (!items.length) return;
     KEYS.forEach((k) => { total[k] = k === 'kcal' ? Math.round(total[k]) : r1(total[k]); });
     const entry = { id: newId(), at: new Date().toISOString(), name: 'Grains & Co bowl', input: '', items, total,
-      notes: ['Grains & Co published values. Sugar and fibre are not published.'], confidence: 'high', model: 'restaurant', na: ['su', 'fb'] };
+      notes: ['Grains & Co published values; sugar and fibre are Koala estimates.'], confidence: 'high', model: 'restaurant', est: ['su', 'fb'] };
     closeSheets(); addEntry(entry, dayKey(), `Grains & Co bowl · ${total.kcal} kcal`);
   });
   $('#gcBack').addEventListener('click', () => { $('#gcSheet').hidden = true; $(gcFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false; });
