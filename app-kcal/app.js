@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.32';
+  const VERSION = '2.5.33';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -322,12 +322,13 @@
     const e = fm.e; const t = e.total || {};
     mealOpen = { id, hist: !!fromHist };
     const day = fm.k === keyOf(new Date()) ? 'Today' : offsetOf(fm.k) === -1 ? 'Yesterday' : fmtDay(fm.k, { weekday: 'short', day: 'numeric', month: 'short' });
-    const chips = [['p', 'Protein'], ['f', 'Fat'], ['c', 'Carbs'], ['su', 'Sugar'], ['fb', 'Fibre']].map(([k, l]) => `<div><b>${r1(t[k])}</b>${l}</div>`).join('');
+    const na = new Set(e.na || []); const v = (o, k) => na.has(k) ? '–' : r1(o[k]);
+    const chips = [['p', 'Protein'], ['f', 'Fat'], ['c', 'Carbs'], ['su', 'Sugar'], ['fb', 'Fibre']].map(([k, l]) => `<div><b>${v(t, k)}</b>${l}</div>`).join('');
     const items = (e.items || []).map((it) => {
       const amt = it.amount ? `${r1(it.amount)} ${it.unit || 'g'}` : '';
       const nm = esc(String(it.item || '').replace(/^\[lib\]\s*/i, ''));
       return `<div class="mit"><span class="n">${nm}${amt && !nm.includes(String(r1(it.amount))) ? ` <span class="a">${amt}</span>` : ''}</span><b>${Math.round(num(it.kcal))}</b>
-        <span class="m">P ${r1(it.p)} · F ${r1(it.f)} · C ${r1(it.c)} · Su ${r1(it.su)} · Fb ${r1(it.fb)}</span></div>`;
+        <span class="m">P ${r1(it.p)} · F ${r1(it.f)} · C ${r1(it.c)}${na.size ? '' : ` · Su ${r1(it.su)} · Fb ${r1(it.fb)}`}</span></div>`;
     }).join('');
     const notes = [...(e.notes || []), ...(e.input ? [`You wrote: “${e.input}”`] : [])];
     $('#mealBody').innerHTML = `<div class="mh"><h3>${esc(e.name)}</h3><div class="sub">${day} · ${timeOf(e)}</div>
@@ -1234,12 +1235,19 @@
   $('#restList').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b) RESTAURANTS.find((r) => r.id === b.dataset.r)?.open(); });
   $('#restBack').addEventListener('click', () => { $('#restSheet').hidden = true; $('#logSheet').hidden = false; });
   $('#gcBody').addEventListener('click', (e) => { const b = e.target.closest('[data-gc]'); if (!b) return; const k = b.dataset.gc; gcPick[k] = ((gcPick[k] || 0) + 1) % 3; renderGC(); });
+  // Add bowl: published numbers, added up here — logged straight away, no AI call.
   $('#gcUse').addEventListener('click', () => {
-    const parts = GC_SECTIONS.flatMap((sec) => GC.filter((e) => e.cat === 'Grains & Co - ' + sec && gcPick[e.item]).map((e) => gcName(e) + (gcPick[e.item] > 1 ? ' ×' + gcPick[e.item] : '')));
-    const line = `Grains & Co custom bowl: ${parts.join(', ')}`;
-    const cur = $('#mealText').value.trim();
-    $('#mealText').value = cur ? cur + '\n' + line : line;
-    $('#gcSheet').hidden = true; $('#logSheet').hidden = false;
+    const items = []; const total = { kcal: 0, p: 0, f: 0, c: 0, su: 0, fb: 0 };
+    GC_SECTIONS.forEach((sec) => GC.filter((e) => e.cat === 'Grains & Co - ' + sec && gcPick[e.item]).forEach((e) => {
+      const n = gcPick[e.item]; const it = { item: gcName(e) + (n > 1 ? ` ×${n}` : '') };
+      KEYS.forEach((k) => { it[k] = k === 'kcal' ? Math.round(e[k] * n) : r1(e[k] * n); total[k] += e[k] * n; });
+      items.push(it);
+    }));
+    if (!items.length) return;
+    KEYS.forEach((k) => { total[k] = k === 'kcal' ? Math.round(total[k]) : r1(total[k]); });
+    const entry = { id: newId(), at: new Date().toISOString(), name: 'Grains & Co bowl', input: '', items, total,
+      notes: ['Grains & Co published values. Sugar and fibre are not published.'], confidence: 'high', model: 'restaurant', na: ['su', 'fb'] };
+    closeSheets(); addEntry(entry, dayKey(), `Grains & Co bowl · ${total.kcal} kcal`);
   });
   $('#gcBack').addEventListener('click', () => { $('#gcSheet').hidden = true; $(gcFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false; });
 
