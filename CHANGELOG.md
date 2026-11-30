@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.31
+agent: Claude
+change: Kcal Log meal: "🍽 Restaurants" button under the photo buttons opens a restaurant list; Grains & Co opens its bowl builder (more restaurants can be added later). Typing "grains" still opens it too.
+
 version: v2.5.30
 agent: Claude
 change: Kcal: type "grains" (or "grains and co", "g&c") in Log meal to get one "Grains & Co bowl" row that opens the tick-what's-in-your-bowl form; the separate button is gone.
