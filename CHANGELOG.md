@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.30
+agent: Claude
+change: Kcal: type "grains" (or "grains and co", "g&c") in Log meal to get one "Grains & Co bowl" row that opens the tick-what's-in-your-bowl form; the separate button is gone.
+
 version: v2.5.29
 agent: Claude
 change: Default library: 41 Grains & Co custom-bowl items (7 bases, 9 proteins, 17 supplements, 8 dressings) from grainsandco.sg/nutritional-information, per portion (kcal, protein, fat, carbs; sugar/fibre not published, so the AI estimates them). Log meal → "Grains & Co bowl": tap items (tap again ×2) with a live total, "Use this bowl" writes the list into the meal text for Analyse. Published library numbers are no longer "corrected" to the macros.

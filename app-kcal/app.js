@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.29';
+  const VERSION = '2.5.30';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1032,9 +1032,15 @@
       const hit = (name) => words.every((w) => name.toLowerCase().includes(w));
       const meals = recentMeals(40).filter((m) => hit(m.name)).slice(0, 3).map((m) => ({ kind: 'meal', m }));
       const foods = [...mine, ...host].filter((f) => hit(f.name)).slice(0, 8 - meals.length).map((f) => ({ kind: 'food', f }));
-      sugView = [...meals, ...foods];
+      // "grains" / "grains and co" / "g&c" → one row that opens the bowl form (not 41 single items)
+      const gcOnly = /^(g\s*&\s*c|gnc|grains?( (&|and|n) ?(co)?)?)\.?$/.test(q); // clearly Grains & Co → just the form
+      const gcAlso = !gcOnly && q.length >= 3 && 'grains & co'.startsWith(q);   // "gra" → form first, other foods below
+      sugView = gcOnly ? [{ kind: 'gc' }, ...meals.filter((m) => /grains/i.test(m.m.name))]
+        : [...(gcAlso ? [{ kind: 'gc' }] : []), ...meals, ...foods.filter((f) => !(gcAlso && /^Grains & Co /.test(f.f.name)))];
     }
-    $('#suggest').innerHTML = (q ? '' : '<div class="sghead">My foods</div>') + sugView.map((x, i) => x.kind === 'meal'
+    $('#suggest').innerHTML = (q ? '' : '<div class="sghead">My foods</div>') + sugView.map((x, i) => x.kind === 'gc'
+      ? `<button class="frow" type="button" data-s="${i}"><span><b>🥗 Grains &amp; Co bowl</b><small>Tick what's in your bowl</small></span><span class="plus1">›</span></button>`
+      : x.kind === 'meal'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.m.name)}</b><small>Logged before · ${Math.round(num(x.m.total.kcal))} kcal</small></span><span class="plus1">+</span></button>`
       : `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.f.name)}</b><small>${x.f.label} · ${x.f.labelKcal} kcal</small></span><span class="plus1">›</span></button>`).join('');
     $('#suggest').hidden = !sugView.length || document.activeElement !== $('#mealText');
@@ -1046,6 +1052,7 @@
   $('#suggest').addEventListener('click', (e) => {
     const b = e.target.closest('[data-s]'); if (!b) return; const x = sugView[+b.dataset.s];
     $('#suggest').hidden = true; $('#mealText').blur();
+    if (x.kind === 'gc') { $('#mealText').value = ''; openGC(); return; }
     if (x.kind === 'food') { $('#mealText').value = ''; openAmount(x.f); return; }
     const copy = JSON.parse(JSON.stringify(x.m));
     Object.assign(copy, { id: newId(), at: new Date().toISOString(), again: x.m.id, notes: [] }); delete copy.edited;
@@ -1216,7 +1223,7 @@
     $('#gcTotal').innerHTML = count ? `<b>${Math.round(t.kcal)}</b> kcal · P ${r1(t.p)} · F ${r1(t.f)} · C ${r1(t.c)}` : 'Tap to add · tap again for ×2';
     $('#gcUse').disabled = !count;
   }
-  $('#gcBtn').addEventListener('click', () => { gcPick = {}; renderGC(); $('#logSheet').hidden = true; $('#gcSheet').hidden = false; });
+  function openGC() { gcPick = {}; renderGC(); $('#logSheet').hidden = true; $('#gcSheet').hidden = false; }
   $('#gcBody').addEventListener('click', (e) => { const b = e.target.closest('[data-gc]'); if (!b) return; const k = b.dataset.gc; gcPick[k] = ((gcPick[k] || 0) + 1) % 3; renderGC(); });
   $('#gcUse').addEventListener('click', () => {
     const parts = GC_SECTIONS.flatMap((sec) => GC.filter((e) => e.cat === 'Grains & Co - ' + sec && gcPick[e.item]).map((e) => gcName(e) + (gcPick[e.item] > 1 ? ' ×' + gcPick[e.item] : '')));
