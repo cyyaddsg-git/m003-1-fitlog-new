@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.28';
+  const VERSION = '2.5.29';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -408,12 +408,13 @@
   function parseHostCsv() {
     const csv = window.FITLOG_HOST_FOOD_LIBRARY_CSV || '';
     return csv.trim().split(/\r?\n/).slice(1).map((line) => {
-      const [, item, size, kcal, p, f, c, su, fb, portion] = line.split(',');
-      return { item: (item || '').replace(/\u00a0/g, ' '), serving: size, portion: portion || '', kcal: num(kcal), p: num(p), f: num(f), c: num(c), su: num(su), fb: num(fb) };
+      const [cat, item, size, kcal, p, f, c, su, fb, portion] = line.split(',');
+      return { cat, item: (item || '').replace(/\u00a0/g, ' '), serving: size, portion: portion || '', kcal: num(kcal), p: num(p), f: num(f), c: num(c), su: num(su), fb: num(fb),
+        suNA: su === '', fbNA: fb === '' };
     }).filter((e) => e.item);
   }
   const HOST_FOODS = parseHostCsv();
-  const fmtFood = (e) => `${e.brand ? e.brand + ' ' : ''}${e.item} | ${e.serving || [e.qty, e.unit].filter(Boolean).join(' ') || '1 serving'}${e.portion ? ` (usual portion: ${e.portion})` : ''} | ${Math.round(num(e.kcal))} kcal, P ${r1(e.p)}, F ${r1(e.f)}, C ${r1(e.c)}, Su ${r1(e.su)}, Fb ${r1(e.fb)}`;
+  const fmtFood = (e) => `${e.brand ? e.brand + ' ' : ''}${e.item} | ${e.serving || [e.qty, e.unit].filter(Boolean).join(' ') || '1 serving'}${e.portion ? ` (usual portion: ${e.portion})` : ''} | ${Math.round(num(e.kcal))} kcal, P ${r1(e.p)}, F ${r1(e.f)}, C ${r1(e.c)}, Su ${e.suNA ? '?' : r1(e.su)}, Fb ${e.fbNA ? '?' : r1(e.fb)}`;
   function foodMemory(text) {
     const words = String(text || '').toLowerCase().split(/[^a-z0-9฀-๿一-鿿]+/).filter((w) => w.length > 2);
     let mine = myFoods;
@@ -429,7 +430,7 @@
     // the numbers they saw or corrected — no separate "save food" step.
     const meals = recentMeals(40).map((e) => ({ item: e.name, serving: '1 serving as logged', ...e.total }));
     const lines = [...meals.map(fmtFood), ...mine.map(fmtFood), ...HOST_FOODS.map(fmtFood)];
-    return lines.length ? '\n\nLIBRARY_CONTEXT (item | serving | values per that serving):\n' + lines.join('\n') : '';
+    return lines.length ? '\n\nLIBRARY_CONTEXT (item | serving | values per that serving; ? = not published, estimate it):\n' + lines.join('\n') : '';
   }
 
   // ---------- Gemini ----------
@@ -478,7 +479,7 @@
       // More than 15% apart → the macros win; a read nutrition label is always within that.
       const alc = Math.max(0, num(it.alc)); if (alc) o.alc = r1(alc);
       const mk = macroKcal(o) + 7 * alc;
-      if (mk > 20 && Math.abs(o.kcal - mk) / Math.max(o.kcal, mk) > 0.15) { o.kcalAI = o.kcal; o.kcal = Math.round(mk); }
+      if (!/^\[lib\]/i.test(o.item) && mk > 20 && Math.abs(o.kcal - mk) / Math.max(o.kcal, mk) > 0.15) { o.kcalAI = o.kcal; o.kcal = Math.round(mk); }
       return o;
     });
     const total = {};
@@ -1200,6 +1201,31 @@
   }
   $('#modeInfo').addEventListener('click', () => openInfo(modeKey));
   $('#infoBtn').addEventListener('click', () => openInfo(keyOf(new Date())));
+
+  // ---------- Grains & Co custom bowl builder → fills the meal text ----------
+  const GC_SECTIONS = ['Base', 'Protein', 'Supplement', 'Dressing'];
+  const GC = HOST_FOODS.filter((e) => /^Grains & Co - /.test(e.cat || ''));
+  const gcName = (e) => e.item.replace(/^Grains & Co\s+/, '');
+  let gcPick = {}; // item → count (0, 1, 2)
+  function renderGC() {
+    $('#gcBody').innerHTML = GC_SECTIONS.map((sec) => `<div class="eyebrow">${sec === 'Supplement' ? 'Supplements' : sec + 's'}</div>
+      <div class="gcchips">${GC.filter((e) => e.cat === 'Grains & Co - ' + sec).map((e) => { const n = gcPick[e.item] || 0;
+        return `<button type="button" class="gcc${n ? ' on' : ''}" data-gc="${esc(e.item)}">${esc(gcName(e))}<small>${Math.round(e.kcal)}</small>${n > 1 ? `<i>×${n}</i>` : ''}</button>`; }).join('')}</div>`).join('');
+    const t = { kcal: 0, p: 0, f: 0, c: 0 }; let count = 0;
+    GC.forEach((e) => { const n = gcPick[e.item] || 0; count += n; ['kcal', 'p', 'f', 'c'].forEach((k) => { t[k] += n * e[k]; }); });
+    $('#gcTotal').innerHTML = count ? `<b>${Math.round(t.kcal)}</b> kcal · P ${r1(t.p)} · F ${r1(t.f)} · C ${r1(t.c)}` : 'Tap to add · tap again for ×2';
+    $('#gcUse').disabled = !count;
+  }
+  $('#gcBtn').addEventListener('click', () => { gcPick = {}; renderGC(); $('#logSheet').hidden = true; $('#gcSheet').hidden = false; });
+  $('#gcBody').addEventListener('click', (e) => { const b = e.target.closest('[data-gc]'); if (!b) return; const k = b.dataset.gc; gcPick[k] = ((gcPick[k] || 0) + 1) % 3; renderGC(); });
+  $('#gcUse').addEventListener('click', () => {
+    const parts = GC_SECTIONS.flatMap((sec) => GC.filter((e) => e.cat === 'Grains & Co - ' + sec && gcPick[e.item]).map((e) => gcName(e) + (gcPick[e.item] > 1 ? ' ×' + gcPick[e.item] : '')));
+    const line = `Grains & Co custom bowl: ${parts.join(', ')}`;
+    const cur = $('#mealText').value.trim();
+    $('#mealText').value = cur ? cur + '\n' + line : line;
+    $('#gcSheet').hidden = true; $('#logSheet').hidden = false;
+  });
+  $('#gcBack').addEventListener('click', () => { $('#gcSheet').hidden = true; $('#logSheet').hidden = false; });
 
   // ---------- profile sheet ----------
   const PF = { sex: '#pSex', age: '#pAge', height: '#pHeight', weight: '#pWeight', act: '#pAct' };

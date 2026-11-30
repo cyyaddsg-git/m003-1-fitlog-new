@@ -15,7 +15,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f1f8f7">
 <meta name="color-scheme" content="light only">
-<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.28">
+<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.29">
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -122,6 +122,7 @@
       <label class="pickbtn"><input type="file" accept="image/*" id="libInput" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 2.5-2.5L20 19"/></svg>Choose photo</label>
     </div>
+    <button class="gcbtn" type="button" id="gcBtn"><span>🥗</span> Grains &amp; Co bowl<b>›</b></button>
     <div class="thumbs" id="thumbs"></div>
     <button class="btn primary big" type="button" id="addBtn">Analyse</button>
     <div id="againWrap" hidden>
@@ -307,9 +308,18 @@
   </div>
 </div>
 
+<!-- Grains & Co custom bowl builder -->
+<div class="sheet-bg" id="gcSheet" hidden>
+  <div class="sheet tall" role="dialog" aria-label="Grains & Co bowl">
+    <div class="sheet-top"><button class="xbtn" type="button" id="gcBack" aria-label="Back">‹</button><h2>Grains &amp; Co</h2><span class="sp"></span></div>
+    <div id="gcBody"></div>
+    <div class="gcfoot"><div class="gctot" id="gcTotal"></div><button class="btn primary big" type="button" id="gcUse">Use this bowl</button></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
-<script src="/lib/generated_libraries.js?v=2.5.28"></script>
-<script src="/app-kcal/gemini-prompt.js?v=2.5.28"></script>
-<script src="/app-kcal/app.js?v=2.5.28"></script>
+<script src="/lib/generated_libraries.js?v=2.5.29"></script>
+<script src="/app-kcal/gemini-prompt.js?v=2.5.29"></script>
+<script src="/app-kcal/app.js?v=2.5.29"></script>
 </body>
 </html>
