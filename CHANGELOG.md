@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.33
+agent: Claude
+change: Kcal Grains & Co builder: "Add bowl" logs the bowl straight away from the published numbers (each item listed, ×2 counted), no AI call. Sugar and fibre show "–" (not published).
+
 version: v2.5.32
 agent: Claude
 change: Kcal: Log meal, Restaurants and the Grains & Co builder open at the same full height, so moving between them no longer jumps.
