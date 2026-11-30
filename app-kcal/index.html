@@ -15,7 +15,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f1f8f7">
 <meta name="color-scheme" content="light only">
-<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.31">
+<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.32">
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -110,7 +110,7 @@
 
 <!-- Log meal sheet -->
 <div class="sheet-bg" id="logSheet" hidden>
-  <div class="sheet" role="dialog" aria-label="Log a meal">
+  <div class="sheet full" role="dialog" aria-label="Log a meal">
     <div class="sheet-top"><button class="xbtn" type="button" data-close aria-label="Close">✕</button><h2>Log a meal</h2><span class="sp"></span></div>
     <div class="qwrap">
       <textarea id="mealText" rows="2" placeholder="What did you eat?" autocomplete="off"></textarea>
@@ -310,7 +310,7 @@
 
 <!-- Grains & Co custom bowl builder -->
 <div class="sheet-bg" id="gcSheet" hidden>
-  <div class="sheet tall" role="dialog" aria-label="Grains & Co bowl">
+  <div class="sheet full" role="dialog" aria-label="Grains & Co bowl">
     <div class="sheet-top"><button class="xbtn" type="button" id="gcBack" aria-label="Back">‹</button><h2>Grains &amp; Co</h2><span class="sp"></span></div>
     <div id="gcBody"></div>
     <div class="gcfoot"><div class="gctot" id="gcTotal"></div><button class="btn primary big" type="button" id="gcUse">Use this bowl</button></div>
@@ -319,15 +319,15 @@
 
 <!-- Restaurants -->
 <div class="sheet-bg" id="restSheet" hidden>
-  <div class="sheet" role="dialog" aria-label="Restaurants">
+  <div class="sheet full" role="dialog" aria-label="Restaurants">
     <div class="sheet-top"><button class="xbtn" type="button" id="restBack" aria-label="Back">‹</button><h2>Restaurants</h2><span class="sp"></span></div>
     <div class="card flist" id="restList"></div>
   </div>
 </div>
 
 <div class="toast" id="toast" hidden></div>
-<script src="/lib/generated_libraries.js?v=2.5.31"></script>
-<script src="/app-kcal/gemini-prompt.js?v=2.5.31"></script>
-<script src="/app-kcal/app.js?v=2.5.31"></script>
+<script src="/lib/generated_libraries.js?v=2.5.32"></script>
+<script src="/app-kcal/gemini-prompt.js?v=2.5.32"></script>
+<script src="/app-kcal/app.js?v=2.5.32"></script>
 </body>
 </html>

@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.32
+agent: Claude
+change: Kcal: Log meal, Restaurants and the Grains & Co builder open at the same full height, so moving between them no longer jumps.
+
 version: v2.5.31
 agent: Claude
 change: Kcal Log meal: "🍽 Restaurants" button under the photo buttons opens a restaurant list; Grains & Co opens its bowl builder (more restaurants can be added later). Typing "grains" still opens it too.
