@@ -505,3 +505,6 @@ button.cd2.today { background: var(--accent-soft); }
 .gcfoot { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0 calc(env(safe-area-inset-bottom, 0px) + 14px); margin-top: 6px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 -8px 12px -8px rgba(15, 37, 36, .08); }
 .gctot { text-align: center; color: var(--muted); font-weight: 600; font-size: .9rem; } .gctot b { color: var(--ink); font-size: 1.25rem; }
 .btn:disabled { opacity: .45; }
+
+/* 2.5.32: Log meal → Restaurants → bowl builder share one full height, so switching doesn't jump */
+.sheet.full { height: 92vh; height: 92dvh; max-height: none; }
