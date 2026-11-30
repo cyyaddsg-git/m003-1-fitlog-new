@@ -508,3 +508,6 @@ button.cd2.today { background: var(--accent-soft); }
 
 /* 2.5.32: Log meal → Restaurants → bowl builder share one full height, so switching doesn't jump */
 .sheet.full { height: 92vh; height: 92dvh; max-height: none; }
+
+/* 2.5.34: estimated values */
+.chips sup, .mit sup { color: var(--accent); font-weight: 700; font-size: .7em; margin-left: 1px; }

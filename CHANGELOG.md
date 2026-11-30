@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.34
+agent: Claude
+change: Grains & Co library items now carry sugar and fibre as Koala estimates (typical food-table share of each item's published carbs; new Estimated column). Bowls count them on the dashboard; the Meal sheet marks them with * and a note "Sugar and fibre are Koala estimates".
+
 version: v2.5.33
 agent: Claude
 change: Kcal Grains & Co builder: "Add bowl" logs the bowl straight away from the published numbers (each item listed, ×2 counted), no AI call. Sugar and fibre show "–" (not published).
