@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.30';
+  const VERSION = '2.5.31';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1223,7 +1223,16 @@
     $('#gcTotal').innerHTML = count ? `<b>${Math.round(t.kcal)}</b> kcal · P ${r1(t.p)} · F ${r1(t.f)} · C ${r1(t.c)}` : 'Tap to add · tap again for ×2';
     $('#gcUse').disabled = !count;
   }
-  function openGC() { gcPick = {}; renderGC(); $('#logSheet').hidden = true; $('#gcSheet').hidden = false; }
+  let gcFrom = 'log'; // where ‹ in the bowl form goes back to
+  function openGC(from = 'log') { gcFrom = from; gcPick = {}; renderGC(); $('#logSheet').hidden = true; $('#restSheet').hidden = true; $('#gcSheet').hidden = false; }
+  // Restaurants: each one opens its own menu builder. Add more here (e.g. KFC) as their menus are built.
+  const RESTAURANTS = [{ id: 'gc', name: 'Grains & Co', sub: 'Custom bowl', emoji: '🥗', open: () => openGC('rest') }];
+  $('#restBtn').addEventListener('click', () => {
+    $('#restList').innerHTML = RESTAURANTS.map((r) => `<button class="frow" type="button" data-r="${r.id}"><span><b>${r.emoji} ${esc(r.name)}</b><small>${esc(r.sub)}</small></span><span class="plus1">›</span></button>`).join('');
+    $('#logSheet').hidden = true; $('#restSheet').hidden = false;
+  });
+  $('#restList').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b) RESTAURANTS.find((r) => r.id === b.dataset.r)?.open(); });
+  $('#restBack').addEventListener('click', () => { $('#restSheet').hidden = true; $('#logSheet').hidden = false; });
   $('#gcBody').addEventListener('click', (e) => { const b = e.target.closest('[data-gc]'); if (!b) return; const k = b.dataset.gc; gcPick[k] = ((gcPick[k] || 0) + 1) % 3; renderGC(); });
   $('#gcUse').addEventListener('click', () => {
     const parts = GC_SECTIONS.flatMap((sec) => GC.filter((e) => e.cat === 'Grains & Co - ' + sec && gcPick[e.item]).map((e) => gcName(e) + (gcPick[e.item] > 1 ? ' ×' + gcPick[e.item] : '')));
@@ -1232,7 +1241,7 @@
     $('#mealText').value = cur ? cur + '\n' + line : line;
     $('#gcSheet').hidden = true; $('#logSheet').hidden = false;
   });
-  $('#gcBack').addEventListener('click', () => { $('#gcSheet').hidden = true; $('#logSheet').hidden = false; });
+  $('#gcBack').addEventListener('click', () => { $('#gcSheet').hidden = true; $(gcFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false; });
 
   // ---------- profile sheet ----------
   const PF = { sex: '#pSex', age: '#pAge', height: '#pHeight', weight: '#pWeight', act: '#pAct' };
