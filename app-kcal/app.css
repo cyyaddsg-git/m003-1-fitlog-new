@@ -491,3 +491,17 @@ button.cd2.today { background: var(--accent-soft); }
 .macts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
 .macts button { border: 0; border-radius: 14px; padding: 12px; font-weight: 650; background: var(--card); box-shadow: var(--shadow); min-height: 46px; }
 .macts .s { color: #b07a00; } .macts .e { color: var(--accent); } .macts .d { color: var(--bad); }
+
+/* ---------- 2.5.29: Grains & Co bowl builder ---------- */
+.gcbtn { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: var(--card); box-shadow: var(--shadow); border-radius: 14px; padding: 12px 14px; font-weight: 650; text-align: left; }
+.gcbtn span { font-size: 1.2rem; } .gcbtn b { margin-left: auto; color: var(--muted); font-weight: 500; }
+#gcSheet .sheet { padding-bottom: 0; }
+.gcchips { display: flex; flex-wrap: wrap; gap: 7px; }
+.gcc { position: relative; border: 1.5px solid var(--line); background: var(--card); border-radius: 99px; padding: 7px 12px; font-size: .86rem; font-weight: 600; color: var(--ink); }
+.gcc small { color: var(--muted); font-weight: 500; margin-left: 5px; font-variant-numeric: tabular-nums; }
+.gcc.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.gcc.on small { color: var(--accent); }
+.gcc i { position: absolute; top: -7px; right: -6px; font-style: normal; background: var(--accent); color: #fff; border-radius: 99px; font-size: .68rem; font-weight: 800; padding: 1px 6px; }
+.gcfoot { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0 calc(env(safe-area-inset-bottom, 0px) + 14px); margin-top: 6px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 -8px 12px -8px rgba(15, 37, 36, .08); }
+.gctot { text-align: center; color: var(--muted); font-weight: 600; font-size: .9rem; } .gctot b { color: var(--ink); font-size: 1.25rem; }
+.btn:disabled { opacity: .45; }

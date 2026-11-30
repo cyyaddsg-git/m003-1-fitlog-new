@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.29
+agent: Claude
+change: Default library: 41 Grains & Co custom-bowl items (7 bases, 9 proteins, 17 supplements, 8 dressings) from grainsandco.sg/nutritional-information, per portion (kcal, protein, fat, carbs; sugar/fibre not published, so the AI estimates them). Log meal → "Grains & Co bowl": tap items (tap again ×2) with a live total, "Use this bowl" writes the list into the meal text for Analyse. Published library numbers are no longer "corrected" to the macros.
+
 version: v2.5.28
 agent: Claude
 change: Kcal sign-in back to how the original FitLog worked: Google pop-up via firebaseapp.com everywhere; the home-screen icon now opens in Safari (no standalone mode), so no extra Google OAuth redirect settings are needed. Re-add the home-screen icon once.
