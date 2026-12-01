@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.35';
+  const VERSION = '2.5.36';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -317,19 +317,24 @@
   // ---------- meal sheet: read the meal (items with macros, AI note) → ☆ Save / Edit / Delete ----------
   let backTo = null; // { meal: id, hist: bool } — where Edit / Save return to
   let mealOpen = null; // { id, hist }
+  let mealItem = -1;   // item whose amount stepper is open in the Meal sheet
   function openMeal(id, fromHist) {
     const fm = findMeal(id); if (!fm) return;
     const e = fm.e; const t = e.total || {};
+    if (!mealOpen || mealOpen.id !== id) mealItem = -1; // tapping an item opens its amount stepper
     mealOpen = { id, hist: !!fromHist };
     const day = fm.k === keyOf(new Date()) ? 'Today' : offsetOf(fm.k) === -1 ? 'Yesterday' : fmtDay(fm.k, { weekday: 'short', day: 'numeric', month: 'short' });
     const na = new Set(e.na || []); const est = new Set(e.est || []);
     const v = (o, k) => na.has(k) ? '–' : r1(o[k]) + (est.has(k) ? '<sup>*</sup>' : '');
     const chips = [['p', 'Protein'], ['f', 'Fat'], ['c', 'Carbs'], ['su', 'Sugar'], ['fb', 'Fibre']].map(([k, l]) => `<div><b>${v(t, k)}</b>${l}</div>`).join('');
-    const items = (e.items || []).map((it) => {
+    const items = (e.items || []).map((it, i) => {
       const amt = it.amount ? `${r1(it.amount)} ${it.unit || 'g'}` : '';
       const nm = esc(String(it.item || '').replace(/^\[lib\]\s*/i, ''));
-      return `<div class="mit"><span class="n">${nm}${amt && !nm.includes(String(r1(it.amount))) ? ` <span class="a">${amt}</span>` : ''}</span><b>${Math.round(num(it.kcal))}</b>
-        <span class="m">P ${r1(it.p)} · F ${r1(it.f)} · C ${r1(it.c)}${na.size ? '' : ` · Su ${v(it, 'su')} · Fb ${v(it, 'fb')}`}</span></div>`;
+      const ed = i === mealItem ? `<div class="mamt"><button type="button" data-step="-1" aria-label="Less">−</button>
+          <label><input type="number" inputmode="decimal" id="mitAmt" value="${it.amount ? r1(it.amount) : r1(num(it.qty) || 1)}"><span>${it.amount ? (it.unit || 'g') : '×'}</span></label>
+          <button type="button" data-step="1" aria-label="More">+</button></div>` : '';
+      return `<div class="mit${i === mealItem ? ' on' : ''}" data-mit="${i}"><span class="n">${nm}${amt && !nm.includes(String(r1(it.amount))) ? ` <span class="a">${amt}</span>` : ''}</span><b>${Math.round(num(it.kcal))}</b>
+        <span class="m">P ${r1(it.p)} · F ${r1(it.f)} · C ${r1(it.c)}${na.size ? '' : ` · Su ${v(it, 'su')} · Fb ${v(it, 'fb')}`}</span>${ed}</div>`;
     }).join('');
     const notes = [...(e.notes || []), ...(e.input ? [`You wrote: “${e.input}”`] : [])];
     $('#mealBody').innerHTML = `<div class="mh"><h3>${esc(e.name)}</h3><div class="sub">${day} · ${timeOf(e)}</div>
@@ -341,6 +346,37 @@
     document.querySelectorAll('.sheet-bg').forEach((x) => { x.hidden = true; });
     $('#mealSheet').hidden = false;
   }
+  // Change one item's amount: the item and the meal total scale with it (no AI). Saves itself.
+  function setItemAmount(fm, i, to) {
+    const e = fm.e; const it = e.items[i]; if (!it) return;
+    const from = it.amount ? num(it.amount) : (num(it.qty) || 1); to = Math.max(0, r1(to));
+    if (!from || to === from || (!it.amount && !to)) return;
+    const f = to / from; const was = {}; KEYS.forEach((k) => { was[k] = num(it[k]); });
+    KEYS.forEach((k) => { it[k] = k === 'kcal' ? Math.round(was[k] * f) : r1(was[k] * f); });
+    if (it.alc) it.alc = r1(it.alc * f); if (it.kcalAI) it.kcalAI = Math.round(it.kcalAI * f);
+    if (it.amount) {
+      const u = it.unit || 'g';
+      it.item = String(it.item).replace(new RegExp(`(^|[^\\d.])${String(r1(from)).replace('.', '\\.')}\\s*${u}\\b`, 'i'), `$1${r1(to)}${u}`);
+      it.amount = to;
+    } else it.qty = to;
+    e.total = e.total || {};
+    KEYS.forEach((k) => { const v = num(e.total[k]) + num(it[k]) - was[k]; e.total[k] = k === 'kcal' ? Math.max(0, Math.round(v)) : Math.max(0, r1(v)); });
+    e.edited = true; save('log'); renderAll(); openMeal(mealOpen.id, mealOpen.hist);
+  }
+  $('#mealBody').addEventListener('click', (ev) => {
+    const fm = findMeal(mealOpen?.id); if (!fm) return;
+    const st = ev.target.closest('[data-step]');
+    if (st) { const i = mealItem; const it = fm.e.items[i]; const cur = it.amount ? num(it.amount) : (num(it.qty) || 1);
+      const step = it.amount ? (cur > 200 ? 25 : 10) : 0.5; const to = Math.round((cur + step * +st.dataset.step) / step) * step;
+      if (to > 0) setItemAmount(fm, i, to); return; }
+    if (ev.target.closest('.mamt')) return;
+    const row = ev.target.closest('[data-mit]'); if (!row) return;
+    mealItem = +row.dataset.mit === mealItem ? -1 : +row.dataset.mit; openMeal(mealOpen.id, mealOpen.hist);
+  });
+  $('#mealBody').addEventListener('change', (ev) => {
+    if (ev.target.id !== 'mitAmt') return; const fm = findMeal(mealOpen?.id); if (!fm) return;
+    const v = num(ev.target.value); if (v > 0) setItemAmount(fm, mealItem, v); else openMeal(mealOpen.id, mealOpen.hist);
+  });
   function closeMeal() { const m = mealOpen; mealOpen = null; closeSheets(); if (m && m.hist) { renderHist(); $('#histSheet').hidden = false; } }
   $('#mealClose').addEventListener('click', closeMeal);
   $('#mealSheet').addEventListener('click', (e) => { if (e.target.id === 'mealSheet') closeMeal(); });
