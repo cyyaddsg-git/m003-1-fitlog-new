@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.38
+agent: Claude
+change: Meal sheet item editor redesigned — no tinted block or big round buttons; one line under the item with a compact − amount + stepper and Remove on the right.
+
 version: v2.5.37
 agent: Claude
 change: Meal sheet — Remove under an item's amount stepper takes that item out of the meal (total drops; Undo puts it back). Hidden when the meal has one item (use Delete).
