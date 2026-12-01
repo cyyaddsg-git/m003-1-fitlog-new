@@ -1,0 +1,99 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+:root{--bg:#f1f8f7;--card:#fff;--ink:#0f2524;--mut:#5f7574;--line:#dcebe9;--ac:#0a9c97;--acs:#dcf4f2;--bad:#e5484d;--seg:#e3eae9;--sh:0 1px 2px rgba(15,37,36,.05),0 4px 14px rgba(15,37,36,.06)}
+*{box-sizing:border-box}body{margin:0;background:#cfdcdb;font:15px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink);display:flex;gap:28px;padding:28px;flex-wrap:wrap;width:900px}
+.ph{width:393px;height:852px;border-radius:48px;overflow:hidden;position:relative;background:#7d8e8d;box-shadow:0 0 0 10px #0f2524}
+.sh{position:absolute;left:0;right:0;bottom:0;top:58px;background:var(--bg);border-radius:24px 24px 0 0;padding:8px 16px 30px;display:flex;flex-direction:column;gap:12px}
+.hdl{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center}
+.x{width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center}
+.card{background:#fff;border-radius:16px;box-shadow:var(--sh);padding:2px 14px}
+.mh{padding:0 4px}.mh h3{margin:0;font-size:21px;line-height:1.2}.mh .sub{color:var(--mut);font-size:13px;margin-top:3px}
+.mh input{font:700 21px system-ui;border:0;border-bottom:2px solid var(--ac);background:none;width:100%;padding:0 0 2px;color:var(--ink)}
+.kc{font-size:40px;font-weight:750;line-height:1;margin-top:10px}.kc small{font-size:16px;color:var(--mut);font-weight:600}
+.chips{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.chips div{background:#fff;border-radius:12px;box-shadow:var(--sh);padding:7px 4px;text-align:center;font-size:11px;color:var(--mut);font-weight:600}.chips b{display:block;font-size:15px;color:var(--ink)}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:2px 4px -4px}
+.it{display:grid;grid-template-columns:1fr auto;gap:1px 10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.it .n{font-weight:600}.it .a{color:var(--mut);font-weight:500;font-size:13px;margin-left:4px}.it b{text-align:right;font-variant-numeric:tabular-nums}
+.it .m{grid-column:1/-1;color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+.it.new .n::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ac);margin-left:7px;vertical-align:middle}
+.ed{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;margin-top:9px}
+.stp{display:flex;align-items:center;background:var(--seg);border-radius:11px;padding:2px}.stp span{width:38px;text-align:center;font-size:19px;font-weight:600}
+.stp label{background:#fff;border-radius:9px;padding:5px 10px;font-weight:700;font-variant-numeric:tabular-nums}.stp label small{color:var(--mut);font-weight:600;margin-left:3px}
+.rm{color:var(--bad);font-weight:600;font-size:14px}
+.add{display:flex;align-items:center;gap:8px;padding:12px 0;color:var(--ac);font-weight:650}
+.addf{display:flex;gap:8px;align-items:center;padding:10px 0}
+.addf .in{flex:1;background:var(--bg);border-radius:11px;padding:9px 11px;font-size:14px}
+.addf .cam{width:38px;height:38px;border-radius:11px;background:var(--bg);display:grid;place-items:center}
+.addf .go{background:var(--ac);color:#fff;border-radius:11px;padding:9px 13px;font-weight:700;font-size:14px}
+.tot{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 0 0;grid-column:1/-1}
+.tot label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mut);font-weight:600}
+.tot span{background:var(--bg);border-radius:10px;padding:8px;font-size:15px;font-weight:700;color:var(--ink);text-align:center}
+.note{display:flex;gap:8px;font-size:12.5px;color:var(--mut);padding:0 4px}.note i{font-style:normal;flex:none;width:18px;height:18px;border-radius:50%;background:var(--acs);color:var(--ac);display:grid;place-items:center;font-size:10px;font-weight:800}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}.acts span{text-align:center;border-radius:14px;padding:13px;font-weight:650;background:#fff;box-shadow:var(--sh)}
+.acts .s{color:#b07a00}.acts .d{color:var(--bad)}
+.toast{position:absolute;left:16px;right:16px;bottom:96px;background:#10201f;color:#fff;border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;font-size:14px}.toast b{color:#7fe0da}
+.cap{font:600 13px system-ui;text-align:center;margin-top:10px;width:393px}
+</style></head><body>
+
+<div><div class="ph" id="a"><div class="sh">
+ <div class="hdl"></div><span class="x">✕</span>
+ <div class="mh"><h3>Burrata, pizza + quarter chicken</h3><div class="sub">Today · 2:10 PM</div>
+  <div class="kc">1,270 <small>kcal</small></div></div>
+ <div class="chips"><div><b>84</b>Protein</div><div><b>71</b>Fat</div><div><b>72</b>Carbs</div><div><b>7</b>Sugar</div><div><b>3</b>Fibre</div></div>
+ <div class="lbl">Items</div>
+ <div class="card">
+  <div class="it"><span class="n">Burrata<span class="a">125 g</span></span><b>330</b><span class="m">P 20 · F 27 · C 2 · Su 1 · Fb 0</span></div>
+  <div class="it"><span class="n">Margherita pizza<span class="a">220 g</span></span><b>550</b><span class="m">P 22 · F 20 · C 70 · Su 6 · Fb 3</span></div>
+  <div class="it"><span class="n">Roast quarter chicken<span class="a">180 g</span></span><b>390</b><span class="m">P 42 · F 24 · C 0 · Su 0 · Fb 0</span></div>
+  <div class="add">＋ Add item</div>
+ </div>
+ <div class="note"><i>AI</i><span>Pizza assumed 2 slices of a 30 cm margherita.</span></div>
+ <div class="acts"><span class="s">☆ Save</span><span class="d">Delete</span></div>
+</div></div><div class="cap">1 · Meal: tap the name or time to change it · tap an item to fix it</div></div>
+
+<div><div class="ph" id="b"><div class="sh">
+ <div class="hdl"></div><span class="x">✕</span>
+ <div class="mh"><h3>Burrata, pizza + quarter chicken</h3><div class="sub">Today · 2:10 PM</div>
+  <div class="kc">880 <small>kcal</small></div></div>
+ <div class="chips"><div><b>42</b>Protein</div><div><b>47</b>Fat</div><div><b>72</b>Carbs</div><div><b>7</b>Sugar</div><div><b>3</b>Fibre</div></div>
+ <div class="lbl">Items</div>
+ <div class="card">
+  <div class="it"><span class="n">Burrata<span class="a">125 g</span></span><b>330</b><span class="m">P 20 · F 27 · C 2 · Su 1 · Fb 0</span></div>
+  <div class="it"><span class="n">Margherita pizza<span class="a">220 g</span></span><b>550</b><span class="m">P 22 · F 20 · C 70 · Su 6 · Fb 3</span>
+   <div class="ed"><div class="stp"><span>−</span><label>220<small>g</small></label><span>+</span></div><span class="rm">Remove</span></div></div>
+  <div class="addf"><span class="in">chicken leg, no skin</span><span class="cam">📷</span><span class="go">Add</span></div>
+ </div>
+ <div class="acts"><span class="s">☆ Save</span><span class="d">Delete</span></div>
+ <div class="toast"><span>Removed roast quarter chicken</span><b>Undo</b></div>
+</div></div><div class="cap">2 · Fix: item → − amount + · Remove. ＋ Add item → type or photo, AI adds just that item</div></div>
+
+<div><div class="ph" id="c"><div class="sh">
+ <div class="hdl"></div><span class="x">✕</span>
+ <div class="mh"><h3>Burrata, pizza + quarter chicken</h3><div class="sub">Today · 2:10 PM</div>
+  <div class="kc">1,090 <small>kcal</small></div></div>
+ <div class="chips"><div><b>73</b>Protein</div><div><b>56</b>Fat</div><div><b>72</b>Carbs</div><div><b>7</b>Sugar</div><div><b>3</b>Fibre</div></div>
+ <div class="lbl">Items</div>
+ <div class="card">
+  <div class="it"><span class="n">Burrata<span class="a">125 g</span></span><b>330</b><span class="m">P 20 · F 27 · C 2 · Su 1 · Fb 0</span></div>
+  <div class="it"><span class="n">Margherita pizza<span class="a">220 g</span></span><b>550</b><span class="m">P 22 · F 20 · C 70 · Su 6 · Fb 3</span></div>
+  <div class="it new"><span class="n">Chicken leg, skinless<span class="a">110 g</span></span><b>210</b><span class="m">P 31 · F 9 · C 0 · Su 0 · Fb 0</span></div>
+  <div class="add">＋ Add item</div>
+ </div>
+ <div class="note"><i>AI</i><span>Chicken leg meat without skin, bone not counted.</span></div>
+ <div class="acts"><span class="s">☆ Save</span><span class="d">Delete</span></div>
+</div></div><div class="cap">3 · Done: new item joins the same meal, totals update</div></div>
+
+<div><div class="ph" id="d"><div class="sh">
+ <div class="hdl"></div><span class="x">✕</span>
+ <div class="mh"><h3>Protein bar</h3><div class="sub">Today · 4:30 PM</div>
+  <div class="kc">210 <small>kcal</small></div></div>
+ <div class="chips"><div><b>20</b>Protein</div><div><b>7</b>Fat</div><div><b>22</b>Carbs</div><div><b>3</b>Sugar</div><div><b>8</b>Fibre</div></div>
+ <div class="lbl">Items</div>
+ <div class="card">
+  <div class="it"><span class="n">Protein bar<span class="a">1 serving</span></span><b>210</b><span class="m">P 20 · F 7 · C 22 · Su 3 · Fb 8</span>
+   <div class="tot"><label>kcal<span>210</span></label><label>Protein<span>20</span></label><label>Fat<span>7</span></label><label>Carbs<span>22</span></label></div>
+   <div class="ed"><div class="stp"><span>−</span><label>1<small>×</small></label><span>+</span></div><span class="rm"></span></div></div>
+  <div class="add">＋ Add item</div>
+ </div>
+ <div class="acts"><span class="s">☆ Save</span><span class="d">Delete</span></div>
+</div></div><div class="cap">4 · Typed-in meal = one item; its numbers are editable right there</div></div>
+</body></html>
