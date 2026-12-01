@@ -519,12 +519,13 @@ button.cd2.today { background: var(--accent-soft); }
 .eyebrow.swamt { display: flex; justify-content: space-between; align-items: baseline; }
 .eyebrow.swamt span { text-transform: none; letter-spacing: 0; color: var(--accent); font-weight: 600; font-size: .8rem; }
 
-/* v2.5.36 Meal sheet: tap an item → change its amount */
+/* v2.5.38 Meal sheet: tap an item → compact amount stepper + Remove on one line */
 .mit { cursor: pointer; }
-.mit.on { background: var(--accent-soft); margin: 0 -14px; padding: 11px 14px; border-radius: 12px; }
-.mamt { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; }
-.mamt button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--card); box-shadow: var(--shadow); font-size: 1.4rem; font-weight: 700; color: var(--accent); }
-.mamt label { display: flex; align-items: baseline; gap: 4px; background: var(--card); border-radius: 12px; padding: 6px 12px; box-shadow: var(--shadow); }
-.mamt input { width: 72px; border: 0; background: none; font-size: 1.3rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); padding: 0; }
-.mamt input:focus { outline: none; } .mamt span { color: var(--muted); font-weight: 600; }
-.mrm { grid-column: 1 / -1; justify-self: center; margin-top: 6px; border: 0; background: none; color: var(--bad); font-weight: 650; font-size: .9rem; padding: 6px 14px; }
+.mamt { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+.stp { display: flex; align-items: center; background: #e3eae9; border-radius: 11px; padding: 2px; }
+.stp button { width: 38px; height: 34px; border: 0; background: none; font-size: 1.2rem; font-weight: 600; color: var(--ink); border-radius: 9px; }
+.stp button:active { background: var(--card); }
+.stp label { display: flex; align-items: baseline; gap: 3px; background: var(--card); border-radius: 9px; padding: 6px 10px; }
+.stp input { width: 46px; border: 0; background: none; font-size: 1rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); padding: 0; }
+.stp input:focus { outline: none; } .stp span { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.mrm { border: 0; background: none; color: var(--bad); font-weight: 600; font-size: .9rem; padding: 8px 2px 8px 12px; }

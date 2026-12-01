@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.37';
+  const VERSION = '2.5.38';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -330,9 +330,9 @@
     const items = (e.items || []).map((it, i) => {
       const amt = it.amount ? `${r1(it.amount)} ${it.unit || 'g'}` : '';
       const nm = esc(String(it.item || '').replace(/^\[lib\]\s*/i, ''));
-      const ed = i === mealItem ? `<div class="mamt"><button type="button" data-step="-1" aria-label="Less">−</button>
+      const ed = i === mealItem ? `<div class="mamt"><div class="stp"><button type="button" data-step="-1" aria-label="Less">−</button>
           <label><input type="number" inputmode="decimal" id="mitAmt" value="${it.amount ? r1(it.amount) : r1(num(it.qty) || 1)}"><span>${it.amount ? (it.unit || 'g') : '×'}</span></label>
-          <button type="button" data-step="1" aria-label="More">+</button></div>${e.items.length > 1 ? '<button type="button" class="mrm" data-rmit>Remove</button>' : ''}` : '';
+          <button type="button" data-step="1" aria-label="More">+</button></div>${e.items.length > 1 ? '<button type="button" class="mrm" data-rmit>Remove</button>' : ''}</div>` : '';
       return `<div class="mit${i === mealItem ? ' on' : ''}" data-mit="${i}"><span class="n">${nm}${amt && !nm.includes(String(r1(it.amount))) ? ` <span class="a">${amt}</span>` : ''}</span><b>${Math.round(num(it.kcal))}</b>
         <span class="m">P ${r1(it.p)} · F ${r1(it.f)} · C ${r1(it.c)}${na.size ? '' : ` · Su ${v(it, 'su')} · Fb ${v(it, 'fb')}`}</span>${ed}</div>`;
     }).join('');
