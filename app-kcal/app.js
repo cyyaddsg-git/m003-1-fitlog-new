@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.34';
+  const VERSION = '2.5.35';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -336,7 +336,7 @@
         <div class="kc">${Math.round(num(t.kcal)).toLocaleString()} <small>kcal</small></div></div>
       <div class="chips">${chips}</div>
       ${items ? `<div class="eyebrow">Items</div><div class="card mits">${items}</div>` : ''}
-      ${e.model === 'restaurant' ? `<div class="anote"><i>*</i><span>Sugar and fibre are Koala estimates; the rest is Grains &amp; Co published data.</span></div>`
+      ${e.model === 'restaurant' ? (e.notes || []).map((n) => `<div class="anote"><i>${(e.est || []).length ? '*' : '✓'}</i><span>${esc(n)}</span></div>`).join('')
         : notes.map((n, i) => `<div class="anote">${i < (e.notes || []).length ? '<i>AI</i>' : '<i>✎</i>'}<span>${esc(n)}</span></div>`).join('')}`;
     document.querySelectorAll('.sheet-bg').forEach((x) => { x.hidden = true; });
     $('#mealSheet').hidden = false;
@@ -1035,14 +1035,18 @@
       const hit = (name) => words.every((w) => name.toLowerCase().includes(w));
       const meals = recentMeals(40).filter((m) => hit(m.name)).slice(0, 3).map((m) => ({ kind: 'meal', m }));
       const foods = [...mine, ...host].filter((f) => hit(f.name)).slice(0, 8 - meals.length).map((f) => ({ kind: 'food', f }));
-      // "grains" / "grains and co" / "g&c" → one row that opens the bowl form (not 41 single items)
-      const gcOnly = /^(g\s*&\s*c|gnc|grains?( (&|and|n) ?(co)?)?)\.?$/.test(q); // clearly Grains & Co → just the form
-      const gcAlso = !gcOnly && q.length >= 3 && 'grains & co'.startsWith(q);   // "gra" → form first, other foods below
-      sugView = gcOnly ? [{ kind: 'gc' }, ...meals.filter((m) => /grains/i.test(m.m.name))]
-        : [...(gcAlso ? [{ kind: 'gc' }] : []), ...meals, ...foods.filter((f) => !(gcAlso && /^Grains & Co /.test(f.f.name)))];
+      // "grains" / "g&c" → the bowl form; "subway" → the sub builder (not their single components)
+      const RX = [{ kind: 'gc', only: /^(g\s*&\s*c|gnc|grains?( (&|and|n) ?(co)?)?)\.?$/, word: 'grains & co', pre: /^Grains & Co /, rx: /grains/i },
+        { kind: 'sw', only: /^subway$/, word: 'subway', pre: /^Subway /, rx: /subway/i }];
+      const only = RX.find((r) => r.only.test(q));
+      const also = only ? [] : RX.filter((r) => q.length >= 3 && r.word.startsWith(q));
+      sugView = only ? [{ kind: only.kind }, ...meals.filter((m) => only.rx.test(m.m.name))]
+        : [...also.map((r) => ({ kind: r.kind })), ...meals, ...foods.filter((f) => !also.some((r) => r.pre.test(f.f.name)))];
     }
     $('#suggest').innerHTML = (q ? '' : '<div class="sghead">My foods</div>') + sugView.map((x, i) => x.kind === 'gc'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🥗 Grains &amp; Co bowl</b><small>Tick what's in your bowl</small></span><span class="plus1">›</span></button>`
+      : x.kind === 'sw'
+      ? `<button class="frow" type="button" data-s="${i}"><span><b>🥖 Subway</b><small>Build your sub</small></span><span class="plus1">›</span></button>`
       : x.kind === 'meal'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.m.name)}</b><small>Logged before · ${Math.round(num(x.m.total.kcal))} kcal</small></span><span class="plus1">+</span></button>`
       : `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.f.name)}</b><small>${x.f.label} · ${x.f.labelKcal} kcal</small></span><span class="plus1">›</span></button>`).join('');
@@ -1056,6 +1060,7 @@
     const b = e.target.closest('[data-s]'); if (!b) return; const x = sugView[+b.dataset.s];
     $('#suggest').hidden = true; $('#mealText').blur();
     if (x.kind === 'gc') { $('#mealText').value = ''; openGC(); return; }
+    if (x.kind === 'sw') { $('#mealText').value = ''; openSW(); return; }
     if (x.kind === 'food') { $('#mealText').value = ''; openAmount(x.f); return; }
     const copy = JSON.parse(JSON.stringify(x.m));
     Object.assign(copy, { id: newId(), at: new Date().toISOString(), again: x.m.id, notes: [] }); delete copy.edited;
@@ -1229,7 +1234,8 @@
   let gcFrom = 'log'; // where ‹ in the bowl form goes back to
   function openGC(from = 'log') { gcFrom = from; gcPick = {}; renderGC(); $('#logSheet').hidden = true; $('#restSheet').hidden = true; $('#gcSheet').hidden = false; }
   // Restaurants: each one opens its own menu builder. Add more here (e.g. KFC) as their menus are built.
-  const RESTAURANTS = [{ id: 'gc', name: 'Grains & Co', sub: 'Custom bowl', emoji: '🥗', open: () => openGC('rest') }];
+  const RESTAURANTS = [{ id: 'gc', name: 'Grains & Co', sub: 'Custom bowl', emoji: '🥗', open: () => openGC('rest') },
+    { id: 'sw', name: 'Subway', sub: 'Subs, wraps · breakfast', emoji: '🥖', open: () => openSW('rest') }];
   $('#restBtn').addEventListener('click', () => {
     $('#restList').innerHTML = RESTAURANTS.map((r) => `<button class="frow" type="button" data-r="${r.id}"><span><b>${r.emoji} ${esc(r.name)}</b><small>${esc(r.sub)}</small></span><span class="plus1">›</span></button>`).join('');
     $('#logSheet').hidden = true; $('#restSheet').hidden = false;
@@ -1252,6 +1258,106 @@
     closeSheets(); addEntry(entry, dayKey(), `Grains & Co bowl · ${total.kcal} kcal`);
   });
   $('#gcBack').addEventListener('click', () => { $('#gcSheet').hidden = true; $(gcFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false; });
+
+  // ---------- Subway builder (Subway Singapore published values) → logged straight away ----------
+  // Components live in lib/food_library.csv ("Subway - …"); a sub = bread + filling + cheese + sauces + veggies.
+  // Footlong = everything ×2 (Subway's own rule). Sauce "Little" = half of each chosen sauce.
+  const SW = {}; HOST_FOODS.filter((e) => /^Subway - /.test(e.cat || '')).forEach((e) => { SW[e.item.replace(/^Subway /, '')] = e; });
+  const swList = (cat) => HOST_FOODS.filter((e) => e.cat === 'Subway - ' + cat).map((e) => e.item.replace(/^Subway /, ''));
+  const STD = ['Lettuce', 'Tomato', 'Cucumber', 'Onion', 'Green Pepper'];
+  const sub = (n, fill, sa = [], o = {}) => ({ n, fill, sa, ch: o.ch === undefined ? 'Cheese Slice' : o.ch, veg: [...(o.vb || STD), ...(o.veg || [])], br: o.br || 'Wheat Bread' });
+  const SW_SUBS = {
+    bf: [sub('Loaded Breakfast', { 'Rotisserie-Style Chicken': 1, 'Egg Omelette Patty': 1 }, [], { vb: ['Lettuce', 'Tomato'], veg: ['Mushroom'] }),
+      sub('Chicken Avo', { 'Roasted Chicken Breast Patty': 1 }, [], { vb: ['Lettuce', 'Tomato'], veg: ['Avocado'] }),
+      sub('Omelette & Cheese', { 'Egg Omelette Patty': 1 }, [], { vb: ['Lettuce', 'Tomato'] }),
+      sub('Chicken Ham & Cheese', { 'Chicken Ham': 1 }, [], { vb: ['Lettuce', 'Tomato'] }),
+      sub('Mushroom & Omelette', { 'Egg Omelette Patty': 1 }, [], { vb: ['Lettuce', 'Tomato'], veg: ['Mushroom'] })],
+    day: [sub('Beef Brisket', { 'Beef Brisket': 1 }, ['Chipotle Southwest']),
+      sub('Cheesy Chicken BLT', { 'Chicken Bacon': 2, 'Cheese Slice': 1 }),
+      sub('Chicken Bacon Ranch', { 'Roasted Chicken Breast Patty': 1, 'Chicken Bacon': 1 }, ['Ranch'], { veg: ['Pickle'] }),
+      sub('Chicken Chorizo', { 'Chicken Chorizo': 1 }, ['Chipotle Southwest']),
+      sub('Chicken Delite', { 'Chicken Strips': 1 }, ['Chipotle Southwest']),
+      sub('Chicken Ham', { 'Chicken Ham': 1 }, ['Honey Mustard']),
+      sub('Chicken Teriyaki', { 'Chicken Teriyaki': 1 }, [], { br: 'Honey Oat Bread' }),
+      sub('Cold Cut Trio', { 'Cold Cut Trio Meats': 1 }, ['Mayonnaise']),
+      sub('Egg Mayo', { 'Egg Mayo': 1 }),
+      sub('Falafel', { Falafel: 1 }, ['Ranch'], { ch: '' }),
+      sub('Fiery Rotisserie-Style Chicken', { 'Fiery Rotisserie-Style Chicken': 1 }, ['Spicy Mayo', 'Chipotle Southwest'], { veg: ['Corn', 'Jalapeno'] }),
+      sub('Italian B.M.T.', { 'Italian B.M.T. Meats': 1 }, ['Chipotle Southwest']),
+      sub('Mushroom Delite', {}, ['Caesar Dressing'], { ch: '', veg: ['Mushroom'] }),
+      sub('Roasted Chicken Breast', { 'Roasted Chicken Breast Patty': 1 }),
+      sub('Roasted Chicken Thigh', { 'Roasted Chicken Thigh': 1 }, ['Ranch']),
+      sub('Rotisserie-Style Chicken', { 'Rotisserie-Style Chicken': 1 }, ['Chipotle Southwest'], { ch: 'Mozzarella', veg: ['Pickle'], br: 'Parmesan Oregano Bread' }),
+      sub('Spicy Beef Taco', { 'Spicy Beef Taco': 1 }),
+      sub('Subway Melt', { 'Melt Meats': 1 }, ['Yellow Mustard']),
+      sub('Tuna Mayo', { 'Tuna Mayo': 1 }),
+      sub('Veggie Delite', {}, ['Sweet Onion'], { ch: '', veg: ['Mixed Greens', 'Corn', 'Olive', 'Jalapeno', 'Pickle'] })],
+  };
+  const SIZES = [['6', '6-inch'], ['12', 'Footlong'], ['wrap', 'Wrap']];
+  let sw = {}; let swFrom = 'log';
+  // One build → item rows ({item, amount, unit, kcal…}) + total. b: { mode, sub, size, bread, cheese, sauces:Set, little, veg:Set }
+  function swRows(b) {
+    const s = SW_SUBS[b.mode].find((x) => x.n === b.sub); if (!s) return null;
+    const m = b.size === '12' ? 2 : 1; const rows = [];
+    const add = (label, name, n) => { const e = SW[name]; if (!e || !n) return; const r = { item: label, n, e }; rows.push(r); };
+    add(b.size === 'wrap' ? 'Wheat Wrap' : `${b.bread} (${b.size === '12' ? 'footlong' : '6-inch'})`, b.size === 'wrap' ? 'Wheat Wrap' : b.bread, m);
+    Object.entries(s.fill).forEach(([k, n]) => add(k + (n * m > 1 ? ` ×${n * m}` : ''), k, n * m));
+    if (b.cheese) add(b.cheese + (m > 1 ? ' ×2' : ''), b.cheese, m);
+    swList('Sauce').filter((k) => b.sauces.has(k)).forEach((k) => add(k + (b.little ? ' (little)' : ''), k, m * (b.little ? 0.5 : 1)));
+    const out = rows.map(({ item, n, e }) => { const it = { item, amount: r1((parseSize(e.serving).w || 0) * n), unit: 'g' };
+      KEYS.forEach((k) => { it[k] = e[k] * n; }); return it; });
+    const vs = swList('Veggie').filter((k) => b.veg.has(k));
+    if (vs.length) { const it = { item: 'Veggies: ' + vs.join(', ').toLowerCase(), amount: 0, unit: 'g' }; KEYS.forEach((k) => { it[k] = 0; });
+      vs.forEach((k) => { const e = SW[k]; it.amount += (parseSize(e.serving).w || 0) * m; KEYS.forEach((x) => { it[x] += e[x] * m; }); });
+      it.amount = r1(it.amount); out.push(it); }
+    const total = {}; KEYS.forEach((k) => { total[k] = out.reduce((a, it) => a + it[k], 0); });
+    out.forEach((it) => KEYS.forEach((k) => { it[k] = k === 'kcal' ? Math.round(it[k]) : r1(it[k]); }));
+    KEYS.forEach((k) => { total[k] = k === 'kcal' ? Math.round(total[k]) : r1(total[k]); });
+    return { items: out, total, s };
+  }
+  const swDefault = (s) => ({ cheese: s.ch, sauces: new Set(s.sa), veg: new Set(s.veg), bread: s.br });
+  function renderSW() {
+    const b = sw; const m = b.size === '12' ? 2 : 1; const amt = m * (b.little ? 0.5 : 1);
+    const chip = (attr, v, on, label, kc) => `<button type="button" class="gcc${on ? ' on' : ''}" ${attr}="${esc(v)}">${esc(label)}${kc === '' ? '' : `<small>${Math.round(kc)}</small>`}</button>`;
+    const seg = (attr, opts, cur, cls = '') => `<div class="seg ${cls}">${opts.map(([v, l, dis]) => `<button type="button" ${attr}="${v}" aria-pressed="${v === cur}"${dis ? ' disabled' : ''}>${l}</button>`).join('')}</div>`;
+    const subs = SW_SUBS[b.mode].map((s) => { const r = swRows({ ...b, sub: s.n, ...swDefault(s), little: false, bread: b.size === 'wrap' ? '' : s.br });
+      return chip('data-sws', s.n, b.sub === s.n, s.n, r.total.kcal); }).join('');
+    $('#swBody').innerHTML = seg('data-swm', [['bf', 'Breakfast'], ['day', 'All day']], b.mode)
+      + `<div class="eyebrow">Sub</div><div class="gcchips">${subs}</div>`
+      + `<div class="eyebrow">Size</div>` + seg('data-swz', SIZES.map(([v, l]) => [v, l, b.mode === 'bf' && v !== 'wrap']), b.size, 'three')
+      + (b.size === 'wrap' ? '' : `<div class="eyebrow">Bread</div><div class="gcchips">${swList('Bread').filter((k) => k !== 'Wheat Wrap').map((k) => chip('data-swb', k, b.bread === k, k.replace(/ Bread$/, ''), SW[k].kcal * m)).join('')}</div>`)
+      + `<div class="eyebrow">Cheese</div><div class="gcchips">${chip('data-swc', '', !b.cheese, 'None', '')}${swList('Cheese').map((k) => chip('data-swc', k, b.cheese === k, k, SW[k].kcal * m)).join('')}</div>`
+      + `<div class="eyebrow">Sauces</div><div class="gcchips">${swList('Sauce').map((k) => chip('data-swa', k, b.sauces.has(k), k, SW[k].kcal * amt)).join('')}</div>`
+      + `<div class="eyebrow swamt">Sauce amount<span>applies to all sauces</span></div>` + seg('data-swl', [['1', 'Little (½)'], ['0', 'Normal']], b.little ? '1' : '0')
+      + `<div class="eyebrow">Veggies</div><div class="gcchips">${swList('Veggie').map((k) => chip('data-swv', k, b.veg.has(k), k, SW[k].kcal * m)).join('')}</div>`;
+    const r = swRows(b);
+    $('#swTotal').innerHTML = r ? `<b>${r.total.kcal}</b> kcal · P ${r.total.p} · F ${r.total.f} · C ${r.total.c}` : 'Pick a sub';
+    $('#swUse').disabled = !r;
+  }
+  function swMode(mode) { sw = { mode, sub: null, size: mode === 'bf' ? 'wrap' : '6', bread: 'Wheat Bread', cheese: 'Cheese Slice', sauces: new Set(), little: false, veg: new Set(mode === 'bf' ? ['Lettuce', 'Tomato'] : STD) }; }
+  function openSW(from = 'log') { swFrom = from; swMode(new Date().getHours() < 11 ? 'bf' : 'day'); renderSW();
+    $('#logSheet').hidden = true; $('#restSheet').hidden = true; $('#swSheet').hidden = false; $('#swSheet .sheet').scrollTop = 0; }
+  $('#swBody').addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t || t.disabled) return; const d = t.dataset;
+    if (d.swm) { if (d.swm !== sw.mode) swMode(d.swm); }
+    else if (d.sws) { const s = SW_SUBS[sw.mode].find((x) => x.n === d.sws); sw.sub = s.n; Object.assign(sw, swDefault(s)); }
+    else if (d.swz) { sw.size = d.swz; const s = SW_SUBS[sw.mode].find((x) => x.n === sw.sub); if (sw.size !== 'wrap' && !SW[sw.bread]) sw.bread = s ? s.br : 'Wheat Bread'; }
+    else if (d.swb) sw.bread = d.swb;
+    else if (d.swc !== undefined) sw.cheese = d.swc;
+    else if (d.swa) { sw.sauces.has(d.swa) ? sw.sauces.delete(d.swa) : sw.sauces.add(d.swa); }
+    else if (d.swl) sw.little = d.swl === '1';
+    else if (d.swv) { sw.veg.has(d.swv) ? sw.veg.delete(d.swv) : sw.veg.add(d.swv); }
+    else return;
+    renderSW();
+  });
+  $('#swUse').addEventListener('click', () => {
+    const r = swRows(sw); if (!r) return;
+    const name = `Subway ${sw.sub} (${SIZES.find((z) => z[0] === sw.size)[1]})`;
+    const entry = { id: newId(), at: new Date().toISOString(), name, input: '', items: r.items, total: r.total,
+      notes: ['Subway Singapore published values.'], confidence: 'high', model: 'restaurant', est: [] };
+    closeSheets(); addEntry(entry, dayKey(), `${name} · ${r.total.kcal} kcal`);
+  });
+  $('#swBack').addEventListener('click', () => { $('#swSheet').hidden = true; $(swFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false; });
 
   // ---------- profile sheet ----------
   const PF = { sex: '#pSex', age: '#pAge', height: '#pHeight', weight: '#pWeight', act: '#pAct' };

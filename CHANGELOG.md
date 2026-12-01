@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.35
+agent: Claude
+change: Restaurants → Subway (Singapore). One-screen builder: Breakfast / All day, sub, size (6-inch / Footlong / Wrap; breakfast is wrap only), bread, cheese, any sauces with one Little (½) / Normal amount, veggies; logged straight away with no AI. Numbers are Subway Singapore's published component values (Aug 2026 guide, Jul 2026 breakfast guide), footlong = ×2. Two guide values printed in kJ (egg omelette patty, yellow mustard) are converted to kcal. Typing "subway" in Log offers the builder.
+
 version: v2.5.34
 agent: Claude
 change: Grains & Co library items now carry sugar and fibre as Koala estimates (typical food-table share of each item's published carbs; new Estimated column). Bowls count them on the dashboard; the Meal sheet marks them with * and a note "Sugar and fibre are Koala estimates".

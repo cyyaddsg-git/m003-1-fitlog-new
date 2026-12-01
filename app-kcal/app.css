@@ -511,3 +511,10 @@ button.cd2.today { background: var(--accent-soft); }
 
 /* 2.5.34: estimated values */
 .chips sup, .mit sup { color: var(--accent); font-weight: 700; font-size: .7em; margin-left: 1px; }
+
+/* v2.5.35 Subway builder */
+#swSheet .sheet { padding-bottom: 0; }
+.swbody { display: flex; flex-direction: column; gap: 8px; }
+.swbody .seg button:disabled { opacity: .35; }
+.eyebrow.swamt { display: flex; justify-content: space-between; align-items: baseline; }
+.eyebrow.swamt span { text-transform: none; letter-spacing: 0; color: var(--accent); font-weight: 600; font-size: .8rem; }
