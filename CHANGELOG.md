@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.39
+agent: Claude
+change: Meal rows (Home and All meals) swipe left to show icon actions: star (save to My foods), pencil (edit), bin (delete, with Undo). Tapping a meal opens a details-only page (items, AI note, what you wrote). Edit form keeps just name and numbers. Removed the per-item amount stepper / Remove and the Meal page's button bar.
+
 version: v2.5.38
 agent: Claude
 change: Meal sheet item editor redesigned — no tinted block or big round buttons; one line under the item with a compact − amount + stepper and Remove on the right.

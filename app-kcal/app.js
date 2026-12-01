@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.38';
+  const VERSION = '2.5.39';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -301,8 +301,52 @@
   let pending = null; // { key, label } while Gemini works
   const findMeal = (id) => { for (const k of Object.keys(log)) { const e = (log[k] || []).find((x) => x.id === id); if (e) return { k, e }; } return null; };
   const timeOf = (e) => e.at ? new Date(e.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-  // One meal row, the same on Home and in All meals: time · name · kcal ›. Tap → Meal sheet.
-  const mealRow = (e) => `<button class="mrow" type="button" data-meal="${esc(e.id)}"><span class="t">${timeOf(e)}</span><span class="n">${esc(e.name)}</span><b>${Math.round(num(e.total?.kcal))} <small>kcal</small></b><span class="c">›</span></button>`;
+  // One meal row, the same on Home and in All meals: time · name · kcal ›. Tap → Meal page.
+  // Swipe left → ☆ save · ✎ edit · 🗑 delete (icons only).
+  const IC = {
+    save: '<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8-4.3-4.1 5.9-.9z"/></svg>',
+    edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+    del: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg>' };
+  const mealRow = (e) => `<div class="swr" data-meal="${esc(e.id)}"><div class="swa">${['save', 'edit', 'del'].map((a) => `<button type="button" class="${a}" data-act="${a}" aria-label="${{ save: 'Save', edit: 'Edit', del: 'Delete' }[a]}">${IC[a]}</button>`).join('')}</div>
+    <button class="mrow" type="button"><span class="t">${timeOf(e)}</span><span class="n">${esc(e.name)}</span><b>${Math.round(num(e.total?.kcal))} <small>kcal</small></b><span class="c">›</span></button></div>`;
+  const SW_W = 168; let swOpen = null; let lastDrag = 0;
+  function swClose() { if (!swOpen) return; swOpen.classList.remove('open'); swOpen.querySelector('.mrow').style.transform = ''; swOpen = null; }
+  // A tap outside an open row only closes it (a tap on another meal row doesn't also open that meal).
+  document.addEventListener('pointerdown', (e) => { if (swOpen && !swOpen.contains(e.target)) { swClose(); lastDrag = Date.now(); } }, true);
+  function bindMealList(list, hist) {
+    let st = null;
+    list.addEventListener('pointerdown', (e) => { const r = e.target.closest('.swr'); if (!r || e.target.closest('.swa')) return;
+      st = { r, row: r.querySelector('.mrow'), x: e.clientX, y: e.clientY, base: r.classList.contains('open') ? -SW_W : 0, dx: 0, drag: false, dead: false }; });
+    list.addEventListener('pointermove', (e) => {
+      if (!st || st.dead) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
+      if (!st.drag) {
+        if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) { st.dead = true; return; }
+        if (Math.abs(dx) < 8) return;
+        st.drag = true; if (swOpen && swOpen !== st.r) swClose(); st.row.style.transition = 'none';
+      }
+      st.dx = dx; st.row.style.transform = `translateX(${Math.min(0, Math.max(-SW_W - 24, st.base + dx))}px)`;
+    });
+    const end = () => { if (!st) return; const s = st; st = null; if (!s.drag) return;
+      lastDrag = Date.now(); s.row.style.transition = ''; const open = s.base + s.dx < -SW_W / 2;
+      s.row.style.transform = open ? `translateX(-${SW_W}px)` : ''; s.r.classList.toggle('open', open); swOpen = open ? s.r : null; };
+    list.addEventListener('pointerup', end); list.addEventListener('pointercancel', end);
+    list.addEventListener('click', (e) => {
+      const r = e.target.closest('.swr'); if (!r) return;
+      const act = e.target.closest('[data-act]');
+      if (!act && Date.now() - lastDrag < 350) return; // the click that ends a drag
+      if (act) { swClose(); mealAction(act.dataset.act, r.dataset.meal, hist); return; }
+      if (swOpen) { swClose(); return; }
+      openMeal(r.dataset.meal, hist);
+    });
+  }
+  function mealAction(act, id, hist) {
+    const fm = findMeal(id); if (!fm) return;
+    if (act === 'save') { backTo = hist ? { hist: true } : null; openSave(fm.e); return; }
+    if (act === 'edit') { backTo = hist ? { hist: true } : null; openEntry(id); return; }
+    const list = log[fm.k]; const i = list.indexOf(fm.e); list.splice(i, 1); save('log'); renderAll(); if (hist) renderHist();
+    toast(`Deleted ${fm.e.name}`, 5000, { label: 'Undo', fn: () => {
+      (log[fm.k] = log[fm.k] || []).splice(i, 0, fm.e); save('log'); renderAll(); if (!$('#histSheet').hidden) renderHist(); } });
+  }
   // Home: latest 3 meals of the day on screen.
   function renderLog() {
     const list = (log[dayKey()] || []).slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
@@ -312,29 +356,24 @@
     $('#logList').innerHTML = pend + (list.length ? list.slice(0, 3).map(mealRow).join('')
       : (pend ? '' : `<p class="muted empty">${user ? 'No meals yet' : ''}</p>`));
   }
-  $('#logList').addEventListener('click', (e) => { const b = e.target.closest('[data-meal]'); if (b) openMeal(b.dataset.meal, false); });
+  bindMealList($('#logList'), false);
 
-  // ---------- meal sheet: read the meal (items with macros, AI note) → ☆ Save / Edit / Delete ----------
+  // ---------- meal page: details only (items with macros, AI note, what you wrote). Actions live on the row (swipe). ----------
   let backTo = null; // { meal: id, hist: bool } — where Edit / Save return to
   let mealOpen = null; // { id, hist }
-  let mealItem = -1;   // item whose amount stepper is open in the Meal sheet
   function openMeal(id, fromHist) {
     const fm = findMeal(id); if (!fm) return;
     const e = fm.e; const t = e.total || {};
-    if (!mealOpen || mealOpen.id !== id) mealItem = -1; // tapping an item opens its amount stepper
     mealOpen = { id, hist: !!fromHist };
     const day = fm.k === keyOf(new Date()) ? 'Today' : offsetOf(fm.k) === -1 ? 'Yesterday' : fmtDay(fm.k, { weekday: 'short', day: 'numeric', month: 'short' });
     const na = new Set(e.na || []); const est = new Set(e.est || []);
     const v = (o, k) => na.has(k) ? '–' : r1(o[k]) + (est.has(k) ? '<sup>*</sup>' : '');
     const chips = [['p', 'Protein'], ['f', 'Fat'], ['c', 'Carbs'], ['su', 'Sugar'], ['fb', 'Fibre']].map(([k, l]) => `<div><b>${v(t, k)}</b>${l}</div>`).join('');
-    const items = (e.items || []).map((it, i) => {
+    const items = (e.items || []).map((it) => {
       const amt = it.amount ? `${r1(it.amount)} ${it.unit || 'g'}` : '';
       const nm = esc(String(it.item || '').replace(/^\[lib\]\s*/i, ''));
-      const ed = i === mealItem ? `<div class="mamt"><div class="stp"><button type="button" data-step="-1" aria-label="Less">−</button>
-          <label><input type="number" inputmode="decimal" id="mitAmt" value="${it.amount ? r1(it.amount) : r1(num(it.qty) || 1)}"><span>${it.amount ? (it.unit || 'g') : '×'}</span></label>
-          <button type="button" data-step="1" aria-label="More">+</button></div>${e.items.length > 1 ? '<button type="button" class="mrm" data-rmit>Remove</button>' : ''}</div>` : '';
-      return `<div class="mit${i === mealItem ? ' on' : ''}" data-mit="${i}"><span class="n">${nm}${amt && !nm.includes(String(r1(it.amount))) ? ` <span class="a">${amt}</span>` : ''}</span><b>${Math.round(num(it.kcal))}</b>
-        <span class="m">P ${r1(it.p)} · F ${r1(it.f)} · C ${r1(it.c)}${na.size ? '' : ` · Su ${v(it, 'su')} · Fb ${v(it, 'fb')}`}</span>${ed}</div>`;
+      return `<div class="mit"><span class="n">${nm}${amt && !nm.includes(String(r1(it.amount))) ? ` <span class="a">${amt}</span>` : ''}</span><b>${Math.round(num(it.kcal))}</b>
+        <span class="m">P ${r1(it.p)} · F ${r1(it.f)} · C ${r1(it.c)}${na.size ? '' : ` · Su ${v(it, 'su')} · Fb ${v(it, 'fb')}`}</span></div>`;
     }).join('');
     const notes = [...(e.notes || []), ...(e.input ? [`You wrote: “${e.input}”`] : [])];
     $('#mealBody').innerHTML = `<div class="mh"><h3>${esc(e.name)}</h3><div class="sub">${day} · ${timeOf(e)}</div>
@@ -346,61 +385,9 @@
     document.querySelectorAll('.sheet-bg').forEach((x) => { x.hidden = true; });
     $('#mealSheet').hidden = false;
   }
-  // Change one item's amount: the item and the meal total scale with it (no AI). Saves itself.
-  function setItemAmount(fm, i, to) {
-    const e = fm.e; const it = e.items[i]; if (!it) return;
-    const from = it.amount ? num(it.amount) : (num(it.qty) || 1); to = Math.max(0, r1(to));
-    if (!from || to === from || (!it.amount && !to)) return;
-    const f = to / from; const was = {}; KEYS.forEach((k) => { was[k] = num(it[k]); });
-    KEYS.forEach((k) => { it[k] = k === 'kcal' ? Math.round(was[k] * f) : r1(was[k] * f); });
-    if (it.alc) it.alc = r1(it.alc * f); if (it.kcalAI) it.kcalAI = Math.round(it.kcalAI * f);
-    if (it.amount) {
-      const u = it.unit || 'g';
-      it.item = String(it.item).replace(new RegExp(`(^|[^\\d.])${String(r1(from)).replace('.', '\\.')}\\s*${u}\\b`, 'i'), `$1${r1(to)}${u}`);
-      it.amount = to;
-    } else it.qty = to;
-    e.total = e.total || {};
-    KEYS.forEach((k) => { const v = num(e.total[k]) + num(it[k]) - was[k]; e.total[k] = k === 'kcal' ? Math.max(0, Math.round(v)) : Math.max(0, r1(v)); });
-    e.edited = true; save('log'); renderAll(); openMeal(mealOpen.id, mealOpen.hist);
-  }
-  // Remove one item: the meal total drops by it. Undo puts it back where it was.
-  function removeItem(fm, i) {
-    const e = fm.e; const it = e.items[i]; if (!it || e.items.length < 2) return;
-    const before = { items: e.items.slice(), total: { ...(e.total || {}) }, edited: e.edited };
-    e.items.splice(i, 1); e.total = e.total || {};
-    KEYS.forEach((k) => { const v = num(e.total[k]) - num(it[k]); e.total[k] = k === 'kcal' ? Math.max(0, Math.round(v)) : Math.max(0, r1(v)); });
-    e.edited = true; mealItem = -1; save('log'); renderAll(); if (mealOpen) openMeal(mealOpen.id, mealOpen.hist);
-    toast(`Removed ${String(it.item).replace(/^\[lib\]\s*/i, '')}`, 5000, { label: 'Undo', fn: () => {
-      Object.assign(e, before); save('log'); renderAll(); if (mealOpen && mealOpen.id === e.id) openMeal(e.id, mealOpen.hist);
-    } });
-  }
-  $('#mealBody').addEventListener('click', (ev) => {
-    const fm = findMeal(mealOpen?.id); if (!fm) return;
-    const st = ev.target.closest('[data-step]');
-    if (st) { const i = mealItem; const it = fm.e.items[i]; const cur = it.amount ? num(it.amount) : (num(it.qty) || 1);
-      const step = it.amount ? (cur > 200 ? 25 : 10) : 0.5; const to = Math.round((cur + step * +st.dataset.step) / step) * step;
-      if (to > 0) setItemAmount(fm, i, to); return; }
-    if (ev.target.closest('[data-rmit]')) { removeItem(fm, mealItem); return; }
-    if (ev.target.closest('.mamt')) return;
-    const row = ev.target.closest('[data-mit]'); if (!row) return;
-    mealItem = +row.dataset.mit === mealItem ? -1 : +row.dataset.mit; openMeal(mealOpen.id, mealOpen.hist);
-  });
-  $('#mealBody').addEventListener('change', (ev) => {
-    if (ev.target.id !== 'mitAmt') return; const fm = findMeal(mealOpen?.id); if (!fm) return;
-    const v = num(ev.target.value); if (v > 0) setItemAmount(fm, mealItem, v); else openMeal(mealOpen.id, mealOpen.hist);
-  });
   function closeMeal() { const m = mealOpen; mealOpen = null; closeSheets(); if (m && m.hist) { renderHist(); $('#histSheet').hidden = false; } }
   $('#mealClose').addEventListener('click', closeMeal);
   $('#mealSheet').addEventListener('click', (e) => { if (e.target.id === 'mealSheet') closeMeal(); });
-  $('#mealSave').addEventListener('click', () => { const fm = findMeal(mealOpen?.id); if (!fm) return; backTo = { ...mealOpen }; mealOpen = null; openSave(fm.e); });
-  $('#mealEdit').addEventListener('click', () => { if (!mealOpen) return; backTo = { ...mealOpen }; const id = mealOpen.id; mealOpen = null; openEntry(id); });
-  $('#mealDel').addEventListener('click', () => {
-    const fm = findMeal(mealOpen?.id); if (!fm || !confirm(`Delete “${fm.e.name}”?`)) return;
-    log[fm.k] = log[fm.k].filter((x) => x !== fm.e); save('log'); renderAll();
-    const hist = mealOpen.hist; mealOpen = null; closeSheets();
-    if (hist) { renderHist(); $('#histSheet').hidden = false; }
-    toast('Deleted');
-  });
   // After Edit / Save: back to the meal (still there) or to the list it came from.
   function maybeBack() {
     if (!backTo) return; const b = backTo; backTo = null;
@@ -627,8 +614,7 @@
     $('#eName').value = name;
     Object.values(EF).forEach((s) => { $(s).value = ''; });
     formBase = null;
-    $('#eItemsHead').hidden = true; $('#eItems').hidden = true;
-    $('#entryAdd').hidden = false; $('#entryDel').hidden = true;
+    $('#entryAdd').hidden = false;
     $('#entryTitle').textContent = 'New meal';
     $('#entrySheet').hidden = false;
     setTimeout(() => (name ? $('#eKcal') : $('#eName')).focus(), 50);
@@ -639,17 +625,11 @@
     document.querySelectorAll('.sheet-bg').forEach((x) => { x.hidden = true; });
     editing = fm.e; editingKey = fm.k;
     creating = false;
-    $('#eItemsHead').hidden = !(editing.items || []).length && !(editing.notes || []).length && !editing.input;
-    $('#eItems').hidden = $('#eItemsHead').hidden;
-    $('#entryAdd').hidden = true; $('#entryDel').hidden = false;
+    $('#entryAdd').hidden = true;
     $('#entryTitle').textContent = 'Meal';
     $('#eName').value = editing.name;
     Object.entries(EF).forEach(([k, s]) => { $(s).value = editing.total?.[k] ?? 0; });
     captureForm();
-    $('#eItems').innerHTML = (editing.items || []).map((it) =>
-      `<div class="it"><span>${esc(it.item)}</span><b>${it.kcal}</b><small>P ${it.p} · F ${it.f} · C ${it.c} · Su ${it.su} · Fb ${it.fb}</small></div>`).join('')
-      + (editing.notes || []).map((n) => `<div class="note">${esc(n)}</div>`).join('')
-      + (editing.input ? `<div class="note">You wrote: “${esc(editing.input)}”</div>` : '');
     $('#entrySheet').hidden = false;
   }
   // Edit sheet keeps kcal and macros in step: change P/F/C/fibre → kcal recalculates (any alcohol
@@ -694,11 +674,6 @@
     const entry = editing; entry.name = f.name || 'Meal'; entry.total = f.total; entry.at = new Date().toISOString();
     if (entry.name === $('#mealText').value.trim()) clearDraft();
     closeSheets(); addEntry(entry, dayKey(), `${entry.name} · ${entry.total.kcal} kcal`);
-  });
-  $('#entryDel').addEventListener('click', () => {
-    if (!editing || !confirm(`Delete “${editing.name}”?`)) return;
-    log[editingKey] = (log[editingKey] || []).filter((x) => x !== editing);
-    save('log'); closeSheets(); renderAll(); maybeBack();
   });
 
   // ---------- last 7 days preview (the whole card opens Trends) ----------
@@ -765,7 +740,7 @@
   function openHist() { histDays = 14; renderHist(); closeSheets(); $('#histSheet').hidden = false; }
   $('#allMeals').addEventListener('click', openHist);
   $('#histMore').addEventListener('click', () => { histDays += 14; renderHist(); });
-  $('#histList').addEventListener('click', (e) => { const b = e.target.closest('[data-meal]'); if (b) openMeal(b.dataset.meal, true); });
+  bindMealList($('#histList'), true);
 
   // ---------- trends: one metric at a time, week / month / year ----------
   const TR = {
