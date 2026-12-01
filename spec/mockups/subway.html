@@ -1,0 +1,53 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+:root{--bg:#f1f8f7;--card:#fff;--ink:#0f2524;--mut:#5f7574;--line:#dcebe9;--ac:#0a9c97;--acs:#dcf4f2;--sh:0 1px 2px rgba(15,37,36,.05),0 4px 14px rgba(15,37,36,.06)}
+*{box-sizing:border-box}body{margin:0;background:#cfdcdb;font:15px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink);display:flex;gap:28px;padding:28px}
+.ph{width:393px;height:852px;border-radius:48px;overflow:hidden;position:relative;background:#7d8e8d;box-shadow:0 0 0 10px #0f2524}
+.sh{position:absolute;left:0;right:0;bottom:0;top:60px;background:var(--bg);border-radius:24px 24px 0 0;padding:8px 16px 0;display:flex;flex-direction:column;gap:10px}
+.hdl{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center}
+.st{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}.st h2{margin:0;text-align:center;font-size:19px}
+.x{width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;font-size:18px}
+.card{background:#fff;border-radius:16px;box-shadow:var(--sh);padding:2px 14px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.row b{display:block}.row small{color:var(--mut);font-size:12.5px}.row .a{width:30px;height:30px;border-radius:50%;background:var(--acs);color:var(--ac);display:grid;place-items:center;font-weight:800}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:#e3eae9;border-radius:13px;padding:3px;gap:3px}.seg span{text-align:center;border-radius:10px;padding:9px 4px;font-weight:650;color:var(--mut);font-size:14px}.seg span.on{background:#fff;color:var(--ink);box-shadow:var(--sh)}
+.seg2{grid-template-columns:repeat(2,1fr)}
+.ey{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:4px 4px -2px;display:flex;justify-content:space-between}.ey span{text-transform:none;letter-spacing:0;color:var(--ac)}
+.sauce{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.sauce:last-child{border:0}
+.sauce .n{font-weight:600}.sauce .n small{display:block;color:var(--mut);font-weight:500;font-size:12px}
+.amt{display:flex;background:var(--bg);border-radius:99px;padding:2px}.amt i{font-style:normal;padding:5px 10px;border-radius:99px;font-size:12.5px;font-weight:650;color:var(--mut)}.amt i.on{background:var(--ac);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:6px 11px;font-size:13px;font-weight:600}.chips span.on{border-color:var(--ac);background:var(--acs);color:var(--ac)}
+.foot{position:absolute;left:0;right:0;bottom:0;background:var(--bg);padding:10px 16px 30px;box-shadow:0 -8px 12px -8px rgba(15,37,36,.1)}
+.tot{text-align:center;color:var(--mut);font-weight:600;font-size:14px;margin-bottom:8px}.tot b{color:var(--ink);font-size:20px}
+.btn{background:var(--ac);color:#fff;border-radius:16px;padding:15px;text-align:center;font-weight:700;font-size:17px}
+.tag{font-size:11px;font-weight:700;color:#b07a00;background:#fff6dc;border-radius:6px;padding:1px 6px;margin-left:6px}
+.cap{font:600 13px system-ui;text-align:center;margin-top:10px}
+</style></head><body>
+<div><div class="ph" id="a"><div class="sh">
+ <div class="hdl"></div><div class="st"><span class="x">‹</span><h2>Subway</h2><span></span></div>
+ <div class="seg seg2"><span class="on">Breakfast</span><span>All day</span></div>
+ <div class="card">
+  <div class="row"><span><b>Loaded Breakfast <span class="tag">NEW</span></b><small>from 410 kcal</small></span><span class="a">›</span></div>
+  <div class="row"><span><b>Chicken Sausage, Egg &amp; Cheese</b><small>from 380 kcal</small></span><span class="a">›</span></div>
+  <div class="row"><span><b>Big Breakfast Chicken</b><small>from 450 kcal</small></span><span class="a">›</span></div>
+  <div class="row"><span><b>Chicken Avocado</b><small>from 390 kcal</small></span><span class="a">›</span></div>
+  <div class="row"><span><b>Egg &amp; Cheese</b><small>from 300 kcal</small></span><span class="a">›</span></div>
+ </div>
+ <div style="text-align:center;color:var(--mut);font-size:12px">sample numbers — real ones come from Subway SG's guide</div>
+</div></div><div class="cap">1 · Restaurants → Subway: pick an item</div></div>
+
+<div><div class="ph" id="b"><div class="sh">
+ <div class="hdl"></div><div class="st"><span class="x">‹</span><h2>Loaded Breakfast</h2><span></span></div>
+ <div class="ey">Size</div>
+ <div class="seg"><span class="on">6-inch</span><span>Footlong</span><span>Wrap</span></div>
+ <div class="ey">Sauce<span>Normal = 1 serve · Little = ½</span></div>
+ <div class="card">
+  <div class="sauce"><span class="n">Chipotle Southwest<small>60 kcal / serve</small></span><span class="amt"><i>Off</i><i>Little</i><i class="on">Normal</i></span></div>
+  <div class="sauce"><span class="n">Honey Mustard<small>30 kcal / serve</small></span><span class="amt"><i class="on">Off</i><i>Little</i><i>Normal</i></span></div>
+  <div class="sauce"><span class="n">Mayonnaise<small>110 kcal / serve</small></span><span class="amt"><i>Off</i><i class="on">Little</i><i>Normal</i></span></div>
+  <div class="sauce"><span class="n">Sweet Onion<small>40 kcal / serve</small></span><span class="amt"><i class="on">Off</i><i>Little</i><i>Normal</i></span></div>
+ </div>
+ <div class="ey">Veggies</div>
+ <div class="chips"><span class="on">Lettuce</span><span class="on">Tomato</span><span>Cucumber</span><span class="on">Onion</span><span>Capsicum</span><span>Olives</span><span>Jalapeño</span><span>Pickles</span></div>
+ <div class="foot"><div class="tot"><b>525</b> kcal · P 26 · F 24 · C 48</div><div class="btn">Add</div></div>
+</div></div><div class="cap">2 · Item: size → sauces (Off / Little / Normal) → veggies → Add</div></div>
+</body></html>
