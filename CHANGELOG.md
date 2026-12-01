@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.36
+agent: Claude
+change: Meal sheet — tap an item to change its amount (− / + or type grams). The item, its label and the meal total scale with it; no AI, saves itself. Items without a weight scale by portions (×0.5 steps).
+
 version: v2.5.35
 agent: Claude
 change: Restaurants → Subway (Singapore). One-screen builder: Breakfast / All day, sub, size (6-inch / Footlong / Wrap; breakfast is wrap only), bread, cheese, any sauces with one Little (½) / Normal amount, veggies; logged straight away with no AI. Numbers are Subway Singapore's published component values (Aug 2026 guide, Jul 2026 breakfast guide), footlong = ×2. Two guide values printed in kJ (egg omelette patty, yellow mustard) are converted to kcal. Typing "subway" in Log offers the builder.
