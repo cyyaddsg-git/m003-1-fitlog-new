@@ -527,3 +527,4 @@ button.cd2.today { background: var(--accent-soft); }
 .mamt label { display: flex; align-items: baseline; gap: 4px; background: var(--card); border-radius: 12px; padding: 6px 12px; box-shadow: var(--shadow); }
 .mamt input { width: 72px; border: 0; background: none; font-size: 1.3rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); padding: 0; }
 .mamt input:focus { outline: none; } .mamt span { color: var(--muted); font-weight: 600; }
+.mrm { grid-column: 1 / -1; justify-self: center; margin-top: 6px; border: 0; background: none; color: var(--bad); font-weight: 650; font-size: .9rem; padding: 6px 14px; }

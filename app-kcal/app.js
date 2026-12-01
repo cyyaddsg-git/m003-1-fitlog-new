@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.36';
+  const VERSION = '2.5.37';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -332,7 +332,7 @@
       const nm = esc(String(it.item || '').replace(/^\[lib\]\s*/i, ''));
       const ed = i === mealItem ? `<div class="mamt"><button type="button" data-step="-1" aria-label="Less">−</button>
           <label><input type="number" inputmode="decimal" id="mitAmt" value="${it.amount ? r1(it.amount) : r1(num(it.qty) || 1)}"><span>${it.amount ? (it.unit || 'g') : '×'}</span></label>
-          <button type="button" data-step="1" aria-label="More">+</button></div>` : '';
+          <button type="button" data-step="1" aria-label="More">+</button></div>${e.items.length > 1 ? '<button type="button" class="mrm" data-rmit>Remove</button>' : ''}` : '';
       return `<div class="mit${i === mealItem ? ' on' : ''}" data-mit="${i}"><span class="n">${nm}${amt && !nm.includes(String(r1(it.amount))) ? ` <span class="a">${amt}</span>` : ''}</span><b>${Math.round(num(it.kcal))}</b>
         <span class="m">P ${r1(it.p)} · F ${r1(it.f)} · C ${r1(it.c)}${na.size ? '' : ` · Su ${v(it, 'su')} · Fb ${v(it, 'fb')}`}</span>${ed}</div>`;
     }).join('');
@@ -363,12 +363,24 @@
     KEYS.forEach((k) => { const v = num(e.total[k]) + num(it[k]) - was[k]; e.total[k] = k === 'kcal' ? Math.max(0, Math.round(v)) : Math.max(0, r1(v)); });
     e.edited = true; save('log'); renderAll(); openMeal(mealOpen.id, mealOpen.hist);
   }
+  // Remove one item: the meal total drops by it. Undo puts it back where it was.
+  function removeItem(fm, i) {
+    const e = fm.e; const it = e.items[i]; if (!it || e.items.length < 2) return;
+    const before = { items: e.items.slice(), total: { ...(e.total || {}) }, edited: e.edited };
+    e.items.splice(i, 1); e.total = e.total || {};
+    KEYS.forEach((k) => { const v = num(e.total[k]) - num(it[k]); e.total[k] = k === 'kcal' ? Math.max(0, Math.round(v)) : Math.max(0, r1(v)); });
+    e.edited = true; mealItem = -1; save('log'); renderAll(); if (mealOpen) openMeal(mealOpen.id, mealOpen.hist);
+    toast(`Removed ${String(it.item).replace(/^\[lib\]\s*/i, '')}`, 5000, { label: 'Undo', fn: () => {
+      Object.assign(e, before); save('log'); renderAll(); if (mealOpen && mealOpen.id === e.id) openMeal(e.id, mealOpen.hist);
+    } });
+  }
   $('#mealBody').addEventListener('click', (ev) => {
     const fm = findMeal(mealOpen?.id); if (!fm) return;
     const st = ev.target.closest('[data-step]');
     if (st) { const i = mealItem; const it = fm.e.items[i]; const cur = it.amount ? num(it.amount) : (num(it.qty) || 1);
       const step = it.amount ? (cur > 200 ? 25 : 10) : 0.5; const to = Math.round((cur + step * +st.dataset.step) / step) * step;
       if (to > 0) setItemAmount(fm, i, to); return; }
+    if (ev.target.closest('[data-rmit]')) { removeItem(fm, mealItem); return; }
     if (ev.target.closest('.mamt')) return;
     const row = ev.target.closest('[data-mit]'); if (!row) return;
     mealItem = +row.dataset.mit === mealItem ? -1 : +row.dataset.mit; openMeal(mealOpen.id, mealOpen.hist);

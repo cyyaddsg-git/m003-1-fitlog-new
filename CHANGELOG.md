@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.37
+agent: Claude
+change: Meal sheet — Remove under an item's amount stepper takes that item out of the meal (total drops; Undo puts it back). Hidden when the meal has one item (use Delete).
+
 version: v2.5.36
 agent: Claude
 change: Meal sheet — tap an item to change its amount (− / + or type grams). The item, its label and the meal total scale with it; no AI, saves itself. Items without a weight scale by portions (×0.5 steps).
