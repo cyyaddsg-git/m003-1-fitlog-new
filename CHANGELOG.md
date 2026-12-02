@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.40
+agent: Claude
+change: Restaurants → Starbucks (Singapore) breakfast: 7 breakfast-set items + 4 morning items as a tap list (tap = 1, again = ×2), logged straight away with no AI. Numbers are Starbucks SG's published item values (food only; sugar not published, shown as –). Typing "starbucks" in Log offers it. Grains & Co and Starbucks now share one tick-list builder.
+
 version: v2.5.39
 agent: Claude
 change: Meal rows (Home and All meals) swipe left to show icon actions: star (save to My foods), pencil (edit), bin (delete, with Undo). Tapping a meal opens a details-only page (items, AI note, what you wrote). Edit form keeps just name and numbers. Removed the per-item amount stepper / Remove and the Meal page's button bar.
