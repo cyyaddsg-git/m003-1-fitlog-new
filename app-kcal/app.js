@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.39';
+  const VERSION = '2.5.40';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1060,7 +1060,8 @@
       const foods = [...mine, ...host].filter((f) => hit(f.name)).slice(0, 8 - meals.length).map((f) => ({ kind: 'food', f }));
       // "grains" / "g&c" → the bowl form; "subway" → the sub builder (not their single components)
       const RX = [{ kind: 'gc', only: /^(g\s*&\s*c|gnc|grains?( (&|and|n) ?(co)?)?)\.?$/, word: 'grains & co', pre: /^Grains & Co /, rx: /grains/i },
-        { kind: 'sw', only: /^subway$/, word: 'subway', pre: /^Subway /, rx: /subway/i }];
+        { kind: 'sw', only: /^subway$/, word: 'subway', pre: /^Subway /, rx: /subway/i },
+        { kind: 'sb', only: /^(starbucks|sbux)$/, word: 'starbucks', pre: /^Starbucks /, rx: /starbucks/i }];
       const only = RX.find((r) => r.only.test(q));
       const also = only ? [] : RX.filter((r) => q.length >= 3 && r.word.startsWith(q));
       sugView = only ? [{ kind: only.kind }, ...meals.filter((m) => only.rx.test(m.m.name))]
@@ -1070,6 +1071,8 @@
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🥗 Grains &amp; Co bowl</b><small>Tick what's in your bowl</small></span><span class="plus1">›</span></button>`
       : x.kind === 'sw'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🥖 Subway</b><small>Build your sub</small></span><span class="plus1">›</span></button>`
+      : x.kind === 'sb'
+      ? `<button class="frow" type="button" data-s="${i}"><span><b>☕ Starbucks</b><small>Breakfast</small></span><span class="plus1">›</span></button>`
       : x.kind === 'meal'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.m.name)}</b><small>Logged before · ${Math.round(num(x.m.total.kcal))} kcal</small></span><span class="plus1">+</span></button>`
       : `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.f.name)}</b><small>${x.f.label} · ${x.f.labelKcal} kcal</small></span><span class="plus1">›</span></button>`).join('');
@@ -1084,6 +1087,7 @@
     $('#suggest').hidden = true; $('#mealText').blur();
     if (x.kind === 'gc') { $('#mealText').value = ''; openGC(); return; }
     if (x.kind === 'sw') { $('#mealText').value = ''; openSW(); return; }
+    if (x.kind === 'sb') { $('#mealText').value = ''; openMenu('sb'); return; }
     if (x.kind === 'food') { $('#mealText').value = ''; openAmount(x.f); return; }
     const copy = JSON.parse(JSON.stringify(x.m));
     Object.assign(copy, { id: newId(), at: new Date().toISOString(), again: x.m.id, notes: [] }); delete copy.edited;
@@ -1240,47 +1244,62 @@
   $('#modeInfo').addEventListener('click', () => openInfo(modeKey));
   $('#infoBtn').addEventListener('click', () => openInfo(keyOf(new Date())));
 
-  // ---------- Grains & Co custom bowl builder → fills the meal text ----------
-  const GC_SECTIONS = ['Base', 'Protein', 'Supplement', 'Dressing'];
-  const GC = HOST_FOODS.filter((e) => /^Grains & Co - /.test(e.cat || ''));
-  const gcName = (e) => e.item.replace(/^Grains & Co\s+/, '');
-  let gcPick = {}; // item → count (0, 1, 2)
-  function renderGC() {
-    $('#gcBody').innerHTML = GC_SECTIONS.map((sec) => `<div class="eyebrow">${sec === 'Supplement' ? 'Supplements' : sec + 's'}</div>
-      <div class="gcchips">${GC.filter((e) => e.cat === 'Grains & Co - ' + sec).map((e) => { const n = gcPick[e.item] || 0;
-        return `<button type="button" class="gcc${n ? ' on' : ''}" data-gc="${esc(e.item)}">${esc(gcName(e))}<small>${Math.round(e.kcal)}</small>${n > 1 ? `<i>×${n}</i>` : ''}</button>`; }).join('')}</div>`).join('');
+  // ---------- Tick-list menus (Grains & Co bowl, Starbucks breakfast) → logged straight away, no AI ----------
+  // Items live in lib/food_library.csv as "<Restaurant> - <Section>". Tap = 1, again = ×2, again = off.
+  const MENUS = {
+    gc: { title: 'Grains & Co', pre: 'Grains & Co', add: 'Add bowl', sections: [['Base', 'Bases'], ['Protein', 'Proteins'], ['Supplement', 'Supplements'], ['Dressing', 'Dressings']],
+      name: () => 'Grains & Co bowl', notes: ['Grains & Co published values; sugar and fibre are Koala estimates.'], est: ['su', 'fb'] },
+    sb: { title: 'Starbucks', pre: 'Starbucks', add: 'Add', rows: true, sections: [['Breakfast', 'Breakfast sets · with Tall brewed coffee'], ['Morning', 'Also in the morning']],
+      name: (picked) => 'Starbucks ' + picked.map((x) => x.label + (x.n > 1 ? ` ×${x.n}` : '')).join(' + '),
+      notes: ['Starbucks Singapore published values; Starbucks does not publish sugar.'], na: ['su'] },
+  };
+  let menu = null; let menuPick = {}; let menuFrom = 'log'; // where ‹ goes back to
+  const menuItems = (m, sec) => HOST_FOODS.filter((e) => e.cat === `${m.pre} - ${sec}`);
+  const menuName = (m, e) => e.item.replace(new RegExp(`^${m.pre.replace(/[&]/g, '\\$&')}\\s+`), '');
+  function renderMenu() {
+    const m = menu;
+    $('#gcTitle').textContent = m.title; $('#gcUse').textContent = m.add;
+    $('#gcBody').innerHTML = m.sections.map(([sec, label]) => `<div class="eyebrow">${esc(label)}</div>
+      <div class="gcchips${m.rows ? ' rows' : ''}">${menuItems(m, sec).map((e) => { const n = menuPick[e.item] || 0;
+        return `<button type="button" class="gcc${n ? ' on' : ''}" data-gc="${esc(e.item)}">${esc(menuName(m, e))}<small>${Math.round(e.kcal)}</small>${n > 1 ? `<i>×${n}</i>` : ''}</button>`; }).join('')}</div>`).join('');
     const t = { kcal: 0, p: 0, f: 0, c: 0 }; let count = 0;
-    GC.forEach((e) => { const n = gcPick[e.item] || 0; count += n; ['kcal', 'p', 'f', 'c'].forEach((k) => { t[k] += n * e[k]; }); });
+    m.sections.forEach(([sec]) => menuItems(m, sec).forEach((e) => { const n = menuPick[e.item] || 0; count += n; ['kcal', 'p', 'f', 'c'].forEach((k) => { t[k] += n * e[k]; }); }));
     $('#gcTotal').innerHTML = count ? `<b>${Math.round(t.kcal)}</b> kcal · P ${r1(t.p)} · F ${r1(t.f)} · C ${r1(t.c)}` : 'Tap to add · tap again for ×2';
     $('#gcUse').disabled = !count;
   }
-  let gcFrom = 'log'; // where ‹ in the bowl form goes back to
-  function openGC(from = 'log') { gcFrom = from; gcPick = {}; renderGC(); $('#logSheet').hidden = true; $('#restSheet').hidden = true; $('#gcSheet').hidden = false; }
-  // Restaurants: each one opens its own menu builder. Add more here (e.g. KFC) as their menus are built.
-  const RESTAURANTS = [{ id: 'gc', name: 'Grains & Co', sub: 'Custom bowl', emoji: '🥗', open: () => openGC('rest') },
-    { id: 'sw', name: 'Subway', sub: 'Subs, wraps · breakfast', emoji: '🥖', open: () => openSW('rest') }];
+  function openMenu(id, from = 'log') { menu = MENUS[id]; menuFrom = from; menuPick = {}; renderMenu();
+    $('#logSheet').hidden = true; $('#restSheet').hidden = true; $('#gcSheet').hidden = false; $('#gcSheet .sheet').scrollTop = 0; }
+  const openGC = (from) => openMenu('gc', from);
+  // Restaurants: each one opens its own menu builder.
+  const RESTAURANTS = [{ id: 'gc', name: 'Grains & Co', sub: 'Custom bowl', emoji: '🥗', open: () => openMenu('gc', 'rest') },
+    { id: 'sw', name: 'Subway', sub: 'Subs, wraps · breakfast', emoji: '🥖', open: () => openSW('rest') },
+    { id: 'sb', name: 'Starbucks', sub: 'Breakfast', emoji: '☕', open: () => openMenu('sb', 'rest') }];
   $('#restBtn').addEventListener('click', () => {
     $('#restList').innerHTML = RESTAURANTS.map((r) => `<button class="frow" type="button" data-r="${r.id}"><span><b>${r.emoji} ${esc(r.name)}</b><small>${esc(r.sub)}</small></span><span class="plus1">›</span></button>`).join('');
     $('#logSheet').hidden = true; $('#restSheet').hidden = false;
   });
   $('#restList').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b) RESTAURANTS.find((r) => r.id === b.dataset.r)?.open(); });
   $('#restBack').addEventListener('click', () => { $('#restSheet').hidden = true; $('#logSheet').hidden = false; });
-  $('#gcBody').addEventListener('click', (e) => { const b = e.target.closest('[data-gc]'); if (!b) return; const k = b.dataset.gc; gcPick[k] = ((gcPick[k] || 0) + 1) % 3; renderGC(); });
-  // Add bowl: published numbers, added up here — logged straight away, no AI call.
+  $('#gcBody').addEventListener('click', (e) => { const b = e.target.closest('[data-gc]'); if (!b) return; const k = b.dataset.gc; menuPick[k] = ((menuPick[k] || 0) + 1) % 3; renderMenu(); });
+  // Add: published numbers, added up here — logged straight away, no AI call.
   $('#gcUse').addEventListener('click', () => {
-    const items = []; const total = { kcal: 0, p: 0, f: 0, c: 0, su: 0, fb: 0 };
-    GC_SECTIONS.forEach((sec) => GC.filter((e) => e.cat === 'Grains & Co - ' + sec && gcPick[e.item]).forEach((e) => {
-      const n = gcPick[e.item]; const it = { item: gcName(e) + (n > 1 ? ` ×${n}` : '') };
+    const m = menu; const items = []; const picked = []; const total = { kcal: 0, p: 0, f: 0, c: 0, su: 0, fb: 0 };
+    m.sections.forEach(([sec]) => menuItems(m, sec).filter((e) => menuPick[e.item]).forEach((e) => {
+      const n = menuPick[e.item]; const label = menuName(m, e); picked.push({ label, n });
+      const w = parseSize(e.serving).w; const it = { item: label + (n > 1 ? ` ×${n}` : '') };
+      if (w) { it.amount = r1(w * n); it.unit = 'g'; }
       KEYS.forEach((k) => { it[k] = k === 'kcal' ? Math.round(e[k] * n) : r1(e[k] * n); total[k] += e[k] * n; });
       items.push(it);
     }));
     if (!items.length) return;
     KEYS.forEach((k) => { total[k] = k === 'kcal' ? Math.round(total[k]) : r1(total[k]); });
-    const entry = { id: newId(), at: new Date().toISOString(), name: 'Grains & Co bowl', input: '', items, total,
-      notes: ['Grains & Co published values; sugar and fibre are Koala estimates.'], confidence: 'high', model: 'restaurant', est: ['su', 'fb'] };
-    closeSheets(); addEntry(entry, dayKey(), `Grains & Co bowl · ${total.kcal} kcal`);
+    const name = m.name(picked);
+    const entry = { id: newId(), at: new Date().toISOString(), name, input: '', items, total,
+      notes: m.notes.slice(), confidence: 'high', model: 'restaurant', est: (m.est || []).slice() };
+    if (m.na) entry.na = m.na.slice();
+    closeSheets(); addEntry(entry, dayKey(), `${name} · ${total.kcal} kcal`);
   });
-  $('#gcBack').addEventListener('click', () => { $('#gcSheet').hidden = true; $(gcFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false; });
+  $('#gcBack').addEventListener('click', () => { $('#gcSheet').hidden = true; $(menuFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false; });
 
   // ---------- Subway builder (Subway Singapore published values) → logged straight away ----------
   // Components live in lib/food_library.csv ("Subway - …"); a sub = bread + filling + cheese + sauces + veggies.

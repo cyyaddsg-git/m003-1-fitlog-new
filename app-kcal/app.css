@@ -524,3 +524,7 @@ button.cd2.today { background: var(--accent-soft); }
 .swa button { width: 56px; border: 0; display: grid; place-items: center; color: #fff; }
 .swa svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .swa .save { background: #d99a00; } .swa .edit { background: var(--accent); } .swa .del { background: var(--bad); }
+/* v2.5.40 tick-list menus with long names (Starbucks): one item per row */
+.gcchips.rows { flex-direction: column; gap: 6px; }
+.gcchips.rows .gcc { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; text-align: left; border-radius: 14px; padding: 11px 14px; font-size: .92rem; }
+.gcchips.rows .gcc small { flex: none; }
