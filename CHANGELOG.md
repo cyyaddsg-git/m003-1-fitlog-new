@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.41
+agent: Claude
+change: Log a meal — picking a saved food (after its amount), a "logged before" meal or a Recent chip no longer logs at once; it becomes a chip in the box (✕ to drop) and you keep typing or pick more. Chips only → button reads "Add · N kcal" and logs with saved numbers, no AI. Chips + text/photo → Analyse sends only the text/photo to the AI and merges everything into one meal.
+
 version: v2.5.40
 agent: Claude
 change: Restaurants → Starbucks (Singapore) breakfast: 7 breakfast-set items + 4 morning items as a tap list (tap = 1, again = ×2), logged straight away with no AI. Numbers are Starbucks SG's published item values (food only; sugar not published, shown as –). Typing "starbucks" in Log offers it. Grains & Co and Starbucks now share one tick-list builder.

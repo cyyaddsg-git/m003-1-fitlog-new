@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.40';
+  const VERSION = '2.5.41';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -428,8 +428,35 @@
   }
   function renderThumbs() {
     $('#thumbs').innerHTML = photos.map((ph, i) => ph ? `<div class="thumb" style="background-image:url(${ph.preview})"><button type="button" data-rm="${i}" aria-label="Remove photo">×</button></div>` : '').join('');
+    updateAddBtn();
   }
-  function clearDraft() { photos[0] = null; photos[1] = null; $('#mealText').value = ''; renderThumbs(); }
+  function clearDraft() { photos[0] = null; photos[1] = null; $('#mealText').value = ''; basket = []; renderThumbs(); renderBasket(); }
+  // Saved foods / recent meals picked in the Log sheet wait here as chips with their own numbers.
+  // Only typed text and photos go to the AI; chips are added as they are.
+  let basket = []; // [{ name, label, items, total, est?, na? }]
+  function renderBasket() {
+    $('#basket').innerHTML = basket.map((b, i) => `<span class="tokc">${esc(b.name)} <small>${b.label ? esc(b.label) + ' · ' : ''}${Math.round(num(b.total.kcal))}</small><button type="button" data-bk="${i}" aria-label="Remove">✕</button></span>`).join('');
+    $('#basket').hidden = !basket.length;
+    $('#mealText').placeholder = basket.length ? 'Add more…' : 'What did you eat?';
+    updateAddBtn();
+  }
+  function updateAddBtn() {
+    const only = basket.length && !$('#mealText').value.trim() && !photos.some(Boolean);
+    $('#addBtn').textContent = only ? `Add · ${Math.round(basket.reduce((t, b) => t + num(b.total.kcal), 0)).toLocaleString()} kcal` : 'Analyse';
+  }
+  function toBasket(b) { basket.push(b); renderBasket(); }
+  // Basket chips (+ an AI result for the typed part) → one meal.
+  function withBasket(entry) {
+    if (!basket.length) return entry;
+    const parts = basket.map((b) => b.name);
+    const e = entry || { id: newId(), at: new Date().toISOString(), input: '', items: [], notes: [], confidence: 'high', model: 'food' };
+    e.items = [...basket.flatMap((b) => JSON.parse(JSON.stringify(b.items || []))), ...(e.items || [])];
+    e.total = {}; KEYS.forEach((k) => { const v = e.items.reduce((t, it) => t + num(it[k]), 0); e.total[k] = k === 'kcal' ? Math.round(v) : r1(v); });
+    e.name = [...parts, ...(entry ? [entry.name] : [])].join(' + ').slice(0, 120);
+    const est = new Set([...(e.est || []), ...basket.flatMap((b) => b.est || [])]); if (est.size) e.est = [...est];
+    const na = new Set([...(e.na || []), ...basket.flatMap((b) => b.na || [])]); if (na.size) e.na = [...na];
+    return e;
+  }
   ['#camInput', '#libInput'].forEach((sel) => $(sel).addEventListener('change', async (ev) => {
     const inp = ev.target; const f = inp.files && inp.files[0]; inp.value = '';
     if (!f) return;
@@ -563,12 +590,11 @@
   $('#again').addEventListener('click', (ev) => {
     const b = ev.target.closest('.chip'); if (!b) return;
     const src = recentMeals()[+b.dataset.i]; if (!src) return;
-    const copy = JSON.parse(JSON.stringify(src));
-    Object.assign(copy, { id: newId(), at: new Date().toISOString(), again: src.id, notes: [] });
-    delete copy.edited;
-    closeSheets();
-    addEntry(copy, dayKey(), `${copy.name} · ${Math.round(num(copy.total.kcal))} kcal (again)`);
+    toBasket(mealChip(src));
   });
+  const mealChip = (m) => ({ name: m.name, label: '', items: JSON.parse(JSON.stringify(m.items || [])), total: { ...m.total }, est: m.est, na: m.na });
+  $('#basket').addEventListener('click', (e) => { const b = e.target.closest('[data-bk]'); if (!b) return; basket.splice(+b.dataset.bk, 1); renderBasket(); });
+  $('#mealText').addEventListener('input', updateAddBtn);
 
   // Analyse: the sheet closes at once and the meal shows as "Analysing…" in the list.
   $('#logBtn').addEventListener('click', () => {
@@ -580,20 +606,24 @@
     if (!user) { toast('Sign in first'); signIn(); return; }
     const text = $('#mealText').value.trim();
     const images = photos.filter(Boolean);
-    if (!images.length && !text) { toast('Add a photo or text'); return; }
     const key = dayKey(); // log to the day on screen (so yesterday can be back-filled)
-    const draft = { text, photos: photos.slice() };
-    pending = { key, label: text || (images.length > 1 ? '2 photos' : 'Photo') };
+    if (!images.length && !text) {
+      if (!basket.length) { toast('Add a photo or text'); return; }
+      const entry = withBasket(null); clearDraft(); closeSheets(); // saved numbers only → no AI
+      addEntry(entry, key, `${entry.name} · ${entry.total.kcal} kcal`); return;
+    }
+    const draft = { text, photos: photos.slice(), basket: basket.slice() };
+    pending = { key, label: [...basket.map((b) => b.name), text || (images.length > 1 ? '2 photos' : 'Photo')].join(' + ') };
     clearDraft(); closeSheets(); renderLog();
     try {
-      const entry = toEntry(await estimate(text, images), text);
+      basket = draft.basket; const entry = withBasket(toEntry(await estimate(text, images), text)); basket = [];
       pending = null;
       addEntry(entry, key, `${entry.name} · ${entry.total.kcal} kcal`);
     } catch (e) {
       pending = null; renderLog();
       console.error('[kcal] estimate failed', e);
       // Put the draft back so nothing has to be retaken.
-      photos[0] = draft.photos[0]; photos[1] = draft.photos[1]; $('#mealText').value = draft.text; renderThumbs();
+      photos[0] = draft.photos[0]; photos[1] = draft.photos[1]; $('#mealText').value = draft.text; basket = draft.basket; renderThumbs(); renderBasket();
       const s = e.status;
       toast(s === 429 ? 'Busy — try again'
         : s === 401 ? 'Please sign in again'
@@ -1088,10 +1118,8 @@
     if (x.kind === 'gc') { $('#mealText').value = ''; openGC(); return; }
     if (x.kind === 'sw') { $('#mealText').value = ''; openSW(); return; }
     if (x.kind === 'sb') { $('#mealText').value = ''; openMenu('sb'); return; }
-    if (x.kind === 'food') { $('#mealText').value = ''; openAmount(x.f); return; }
-    const copy = JSON.parse(JSON.stringify(x.m));
-    Object.assign(copy, { id: newId(), at: new Date().toISOString(), again: x.m.id, notes: [] }); delete copy.edited;
-    $('#mealText').value = ''; closeSheets(); addEntry(copy, dayKey(), `${copy.name} · ${Math.round(num(copy.total.kcal))} kcal`);
+    if (x.kind === 'food') { $('#mealText').value = ''; updateAddBtn(); openAmount(x.f); return; }
+    $('#mealText').value = ''; toBasket(mealChip(x.m));
   });
 
   // Amount sheet: portions (slices, glasses, scoops…) or grams/ml → scaled values → Add
@@ -1138,9 +1166,9 @@
     const o = amtVals();
     const qty = af.mode === 'w' ? `${n} ${f.unit}` : pLabel(n, f) + (f.pW ? ` (${r1(n * f.pW)} ${f.unit})` : '');
     const amt = af.mode === 'w' ? n : (f.pW ? r1(n * f.pW) : null);
-    const entry = { id: newId(), at: new Date().toISOString(), name: `${f.name} · ${af.mode === 'w' ? `${n} ${f.unit}` : pLabel(n, f)}`,
-      input: '', items: [{ item: `${f.name} ${qty}`, amount: amt, unit: f.unit, ...o }], total: { ...o }, notes: [], confidence: 'high', model: 'food' };
-    closeSheets(); addEntry(entry, dayKey(), `${entry.name} · ${o.kcal} kcal`);
+    const label = af.mode === 'w' ? `${n} ${f.unit}` : pLabel(n, f);
+    toBasket({ name: f.name, label, items: [{ item: `${f.name} ${qty}`, amount: amt, unit: f.unit, ...o }], total: { ...o } });
+    closeSheets(); $('#logSheet').hidden = false;
   });
   $('#amtDel').addEventListener('click', async () => {
     const f = af.f; if (!f.mine || !confirm(`Remove “${f.name}” from My foods?`)) return;
@@ -1430,7 +1458,9 @@
   // Called when a sheet the full list opened is dismissed: go back to the list.
   document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => {
     if (!$('#infoSheet').hidden) { $('#infoSheet').hidden = true; return; } // back to the profile under it
-    const fromSave = !$('#foodSheet').hidden; closeSheets(); if (fromSave) maybeBack(); else backTo = null;
+    const fromSave = !$('#foodSheet').hidden; const fromAmt = !$('#amtSheet').hidden; closeSheets();
+    if (fromAmt) { $('#logSheet').hidden = false; return; }
+    if (fromSave) maybeBack(); else backTo = null;
   }));
   document.querySelectorAll('.sheet-bg').forEach((bg) => bg.addEventListener('click', (e) => { if (e.target === bg) closeSheets(); }));
 
