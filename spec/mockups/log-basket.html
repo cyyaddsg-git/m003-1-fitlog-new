@@ -1,0 +1,44 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+:root{--bg:#f1f8f7;--card:#fff;--ink:#0f2524;--mut:#5f7574;--line:#dcebe9;--ac:#0a9c97;--acs:#dcf4f2;--sh:0 1px 2px rgba(15,37,36,.05),0 4px 14px rgba(15,37,36,.06)}
+*{box-sizing:border-box}body{margin:0;background:#cfdcdb;font:15px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink);display:flex;gap:28px;padding:28px}
+.ph{width:393px;height:852px;border-radius:48px;overflow:hidden;position:relative;background:#7d8e8d;box-shadow:0 0 0 10px #0f2524}
+.sh{position:absolute;left:0;right:0;bottom:0;top:58px;background:var(--bg);border-radius:24px 24px 0 0;padding:8px 16px 30px;display:flex;flex-direction:column;gap:12px}
+.hdl{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center}
+.st{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}.st h2{margin:0;text-align:center;font-size:19px}
+.x{width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center}
+.ta{background:#fff;border-radius:16px;box-shadow:var(--sh);padding:12px 14px;min-height:96px;display:flex;flex-direction:column;gap:10px}
+.ta .t{font-size:16px}.ta .t.ph2{color:#9aabaa}.cur{display:inline-block;width:2px;height:18px;background:var(--ac);vertical-align:-3px;margin-left:1px}
+.tok{display:flex;flex-wrap:wrap;gap:6px}
+.tok span{display:inline-flex;align-items:center;gap:6px;background:var(--acs);color:#076f6b;border-radius:99px;padding:6px 8px 6px 12px;font-weight:600;font-size:13.5px}
+.tok small{color:#3d8a86;font-weight:500}.tok i{font-style:normal;width:18px;height:18px;border-radius:50%;background:#bfe7e3;display:grid;place-items:center;font-size:11px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pick span,.rest{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:13px;text-align:center;font-weight:600}
+.rest{text-align:left;display:flex;justify-content:space-between}
+.btn{background:var(--ac);color:#fff;border-radius:16px;padding:15px;text-align:center;font-weight:700;font-size:17px}
+.btn small{font-weight:600;opacity:.85;font-size:14px}
+.sug{background:#fff;border-radius:14px;box-shadow:0 8px 24px rgba(15,37,36,.18);margin-top:-6px}
+.sug div{display:flex;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--line)}.sug div:last-child{border:0}
+.sug b{display:block}.sug small{color:var(--mut)}.sug em{font-style:normal;color:var(--ac);font-weight:700;font-size:18px}
+.cap{font:600 13px system-ui;text-align:center;margin-top:10px;width:393px}
+</style></head><body>
+<div><div class="ph" id="a"><div class="sh">
+ <div class="hdl"></div><div class="st"><span class="x">✕</span><h2>Log a meal</h2><span></span></div>
+ <div class="ta"><div class="tok"><span>Weet-Bix Bites <small>40 g · 150</small><i>✕</i></span></div><div class="t">oat m<span class="cur"></span></div></div>
+ <div class="sug"><div><span><b>Oatside Oat Milk</b><small>250 ml · 120 kcal</small></span><em>+</em></div><div><span><b>Oatmeal (cooked)</b><small>100 g · 71 kcal</small></span><em>+</em></div></div>
+</div></div><div class="cap">1 · Pick a saved food → it becomes a chip in the box, keep typing</div></div>
+
+<div><div class="ph" id="b"><div class="sh">
+ <div class="hdl"></div><div class="st"><span class="x">✕</span><h2>Log a meal</h2><span></span></div>
+ <div class="ta"><div class="tok"><span>Weet-Bix Bites <small>40 g · 150</small><i>✕</i></span><span>Oatside Oat Milk <small>250 ml · 120</small><i>✕</i></span></div><div class="t">and a banana<span class="cur"></span></div></div>
+ <div class="pick"><span>📷 Take photo</span><span>🖼 Choose photo</span></div>
+ <div class="rest"><span>🍽 Restaurants</span><span>›</span></div>
+ <div class="btn">Analyse</div>
+</div></div><div class="cap">2 · Chips + text → Analyse: AI does only the text, chips keep exact values, one meal</div></div>
+
+<div><div class="ph" id="c"><div class="sh">
+ <div class="hdl"></div><div class="st"><span class="x">✕</span><h2>Log a meal</h2><span></span></div>
+ <div class="ta"><div class="tok"><span>Weet-Bix Bites <small>40 g · 150</small><i>✕</i></span><span>Oatside Oat Milk <small>250 ml · 120</small><i>✕</i></span></div><div class="t ph2">Add more…</div></div>
+ <div class="pick"><span>📷 Take photo</span><span>🖼 Choose photo</span></div>
+ <div class="rest"><span>🍽 Restaurants</span><span>›</span></div>
+ <div class="btn">Add · 270 kcal</div>
+</div></div><div class="cap">3 · Only chips → Add logs straight away, no AI</div></div>
+</body></html>
