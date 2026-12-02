@@ -15,7 +15,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f1f8f7">
 <meta name="color-scheme" content="light only">
-<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.40">
+<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.41">
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -113,7 +113,8 @@
   <div class="sheet full" role="dialog" aria-label="Log a meal">
     <div class="sheet-top"><button class="xbtn" type="button" data-close aria-label="Close">✕</button><h2>Log a meal</h2><span class="sp"></span></div>
     <div class="qwrap">
-      <textarea id="mealText" rows="2" placeholder="What did you eat?" autocomplete="off"></textarea>
+      <div class="qbox"><div class="tok" id="basket" hidden></div>
+      <textarea id="mealText" rows="2" placeholder="What did you eat?" autocomplete="off"></textarea></div>
       <div class="suggest card" id="suggest" hidden></div>
     </div>
     <div class="pick">
@@ -331,8 +332,8 @@
 </div>
 
 <div class="toast" id="toast" hidden></div>
-<script src="/lib/generated_libraries.js?v=2.5.40"></script>
-<script src="/app-kcal/gemini-prompt.js?v=2.5.40"></script>
-<script src="/app-kcal/app.js?v=2.5.40"></script>
+<script src="/lib/generated_libraries.js?v=2.5.41"></script>
+<script src="/app-kcal/gemini-prompt.js?v=2.5.41"></script>
+<script src="/app-kcal/app.js?v=2.5.41"></script>
 </body>
 </html>

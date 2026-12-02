@@ -528,3 +528,11 @@ button.cd2.today { background: var(--accent-soft); }
 .gcchips.rows { flex-direction: column; gap: 6px; }
 .gcchips.rows .gcc { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; text-align: left; border-radius: 14px; padding: 11px 14px; font-size: .92rem; }
 .gcchips.rows .gcc small { flex: none; }
+/* v2.5.41 Log box: saved foods as chips above the text */
+.qbox { background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.qbox:focus-within { outline: 2px solid var(--accent); }
+.qwrap .qbox textarea#mealText { background: none; box-shadow: none; border-radius: 0; padding: 2px; outline: none; }
+.tok { display: flex; flex-wrap: wrap; gap: 6px; }
+.tokc { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-soft); color: #076f6b; border-radius: 99px; padding: 5px 5px 5px 12px; font-weight: 600; font-size: .86rem; max-width: 100%; }
+.tokc small { color: #3d8a86; font-weight: 500; white-space: nowrap; }
+.tokc button { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 0; background: #bfe7e3; color: #076f6b; font-size: .7rem; font-weight: 700; display: grid; place-items: center; }
