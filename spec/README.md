@@ -10,7 +10,7 @@ Interviews showed kcal tracking and gym guidance are never needed together. So F
 | App | Path | Who / why | Account |
 |---|---|---|---|
 | **Kcal** | `/app-kcal/` | YY uses it daily; the one meant to **make money** | Google sign-in (to save + sync) |
-| **Fitness Guide** | `/app-fitness/` | Free reference at the gym | None — public content |
+| **Gym** | `/app-gym/` | Free guide at the gym (Anytime Fitness, Matrix machines) | None — public content |
 
 Each app is self-contained (own `index.html`, `app.css`, `app.js`) so either can later move to its
 own domain or be wrapped as a store app without untangling the other.
@@ -20,11 +20,11 @@ own domain or be wrapped as a store app without untangling the other.
 | [design.md](design.md) | Phone-first frame (iPhone 15 Pro), Power blue, no-bar layout, logo (open) |
 | [ui-layout.md](ui-layout.md) | Wireframes for both apps |
 | [kcal-tracker.md](kcal-tracker.md) | Kcal app — photo/text logging, AI P F C Su Fb, profile + 3 targets, water, past-data import, money |
-| [fitness-guide.md](fitness-guide.md) | Fitness app — catalogue, categories, workout page, muscle map, motion clip, read-aloud |
+| [gym.md](gym.md) | Gym app — full body → zoom-in (machine photos linked to muscle areas) → machine page; locked mockups in `mockups/gym/` |
 
 ## Where it lives
 
-- Built at `/app-kcal/` and `/app-fitness/` beside whatever `/` serves (today: the Renovating page),
+- Built at `/app-kcal/` and `/app-gym/` beside whatever `/` serves (today: the Renovating page),
   the way Thai-Koala was built at `/app` before it became the site.
 - The v2.5.2 app stays in git history (tag `v2.5.2`).
 
@@ -42,11 +42,11 @@ Report, Body Composition. Old data stays in Firestore; nothing is deleted.
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | Spec + clickable skeletons at `/app-kcal/` and `/app-fitness/` | done |
+| 0 | Spec + clickable skeletons at `/app-kcal/` and `/app-gym/` (Gym: spec + mockups locked 2026-12-04, skeleton not built) | partly |
 | 1 | Kcal real: sign-in, Gemini photo analysis, log list, targets, water, sync | live 2.5.4 (personal) |
 | 2 | Kcal: food memory = personal saved foods + default library ("admin" = the default food library — no import script needed) | live 2.5.4 |
 | 3 | Kcal: usage limits + paid plan (see kcal-tracker.md "Money") | |
-| 4 | Fitness content: muscle-map SVG, motion clips, final cue text | |
+| 4 | Gym content: club machine list + photos, set-up / weight / sets per machine, read-aloud cues | |
 | 5 | Launch: decide domains/paths, PWA icons + manifests | |
 
 ## Open questions for YY

@@ -20,8 +20,8 @@
   button on the right. The avatar opens the **Profile sheet** — sign-in, bio, daily target. That
   sheet is the only settings place. No Home page needed: the app opens straight onto today's log,
   because logging is the whole job.
-- Fitness: the title "Fitness Guide" + equipment chips; no account, so no avatar.
-  A workout page is a hash route (`#lat-pulldown`), so the iPhone back-swipe returns to the menu.
+- Gym: badge + "Gym" title; no account, so no avatar. Full body → zoom-in → machine page are hash
+  routes, so the iPhone back-swipe goes up one level (see gym.md).
 
 ## Colour — Power blue only
 
@@ -45,9 +45,9 @@ Each app now needs its own icon. Directions to try next (to sketch, not built):
 
 - **Kcal:** a plate seen from above whose rim is a progress ring; a koala face on a plate; a
   single-stroke "K" in a circle.
-- **Fitness:** a barbell whose plates are koala ears; a koala silhouette holding a bar overhead.
+- **Gym:** a barbell whose plates are koala ears; a koala silhouette holding a bar overhead.
 
-Until chosen, each app uses a plain placeholder icon (`icon.svg`: ring for Kcal, barbell for Fitness).
+Until chosen, each app uses a plain placeholder icon (`icon.svg`: ring for Kcal, barbell for Gym).
 
 ## Type & components
 

@@ -45,33 +45,6 @@ No brand bar, no tab bar — each app is one page (see design.md).
 └──────────────────────────────┘
 ```
 
-## Fitness Guide — `/app-fitness/`
+## Gym — `/app-gym/`
 
-```
-┌──────────────────────────────┐
-│ Fitness Guide                │
-│ Anytime Fitness machines +   │
-│ barbell                      │
-│ [All][Machine][Cable][Smith][Barbell]
-│ CHEST                        │  section = muscle group
-│ ┌──────┐ ┌──────┐ ┌──────┐   │  3 tiles/row, thumbnail + name + equipment
-│ └──────┘ └──────┘ └──────┘   │
-│ BACK …                       │
-└──────────────────────────────┘
-```
-
-### Workout page (`#id`)
-
-```
-┌──────────────────────────────┐
-│ ‹ All workouts               │  also iPhone back-swipe
-│ Lat Pulldown        [Machine]│
-│ ┌──────────────────────────┐ │
-│ │ motion clip (loop)       │ │
-│ └──────────────────────────┘ │
-│ [muscle map] Primary / Secondary
-│ HOW TO 1. 2. 3. 4.           │  step being read is highlighted
-│ TIPS                         │
-│ [ ▶ Read aloud ]   [1×]      │  sticky at the bottom
-└──────────────────────────────┘
-```
+Full body → zoom-in → machine page. Wireframes and locked mockups: see [gym.md](gym.md).
