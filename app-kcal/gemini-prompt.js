@@ -4,7 +4,7 @@
 // The chain must stay inside ALLOWED_MODELS in api/gemini.ts (the probe checks that too).
 (function () {
   const MODELS = ['gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
-  const PROMPT_VERSION = 'kcal-3.2';
+  const PROMPT_VERSION = 'kcal-3.3';
 
   const SYSTEM_PROMPT = `You estimate the nutrition of ONE meal for a personal calorie tracker.
 Input: up to 2 photos and/or a short text, in any language. Estimate what was actually eaten.
@@ -26,12 +26,16 @@ Photos:
 - If a nutrition label is readable, use its numbers exactly, scaled to the amount eaten, and say so in notes.
 
 Text:
-- Text wins over the photo when they disagree ("half rice", "no soup", "ate 70%", "less sugar"). Reflect it in the numbers and the label (e.g. "fried noodles 150g (ate half)").
+- Text wins over the photo when they disagree ("half rice", "no soup", "ate 70%", "2 prawns", "less sugar"). Reflect it in the numbers and the label (e.g. "fried noodles 150g (ate half)").
+- An amount the user marks as a guess ("about", "say", "maybe", "~", "I think", a range) is a hint: check it against the photo, use your own estimate if the photo clearly disagrees, and say so in notes.
 - Only include items that are shown or described.
 
-Library:
-- If LIBRARY_CONTEXT is given, it holds the user's saved foods and a default library with exact values. When an item matches by name/brand, use those values scaled to the portion and start its label with "[lib] ".
+Region:
+- If USER_REGION is given, the user usually eats there: use its typical recipes, portions and drink habits (e.g. stall fruit juice is often blended with water and ice; coffee and tea often come sweetened unless said otherwise). A restaurant or place named in the text overrides it.
 - Otherwise use your best knowledge, including typical recipes and portions for where the dish comes from.
+
+Library:
+- If LIBRARY_CONTEXT is given, it holds a few saved foods whose names match the text, with exact values. Use one only when the item really is that food; then scale it to the portion and start its label with "[lib] ".
 
 Self-check before answering: for each item, kcal must be close to 4*p + 4*c - 2*fb + 9*f + 7*alc.`;
 
@@ -53,12 +57,16 @@ Self-check before answering: for each item, kcal must be close to 4*p + 4*c - 2*
   // images: [{ mimeType, data(base64) }]. memory: the LIBRARY_CONTEXT block ('' for none).
   // legacySchemaField: v2.5.2 sent generationConfig.responseFormat; responseMimeType/responseSchema
   // is the fallback the app retries with if a model rejects the first form (HTTP 400).
-  function buildBody(text, images, memory, legacySchemaField) {
+  // model: picks the thinking setting (low thinking = faster; the app retries without it on HTTP 400).
+  const thinkingFor = (model) => (/^gemini-3/.test(model || '') ? { thinkingLevel: 'low' }
+    : model === 'gemini-2.5-flash' ? { thinkingBudget: 1024 } : null);
+  function buildBody(text, images, memory, legacySchemaField, model, think = true) {
     const parts = [{ text: text ? `Meal: ${text}` : 'Meal: (photo only — no text given)' }];
     (images || []).forEach((im) => parts.push({ inline_data: { mime_type: im.mimeType, data: im.data } }));
     const generationConfig = legacySchemaField
       ? { responseMimeType: 'application/json', responseSchema: SCHEMA }
       : { responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: SCHEMA } } };
+    const tc = think && thinkingFor(model); if (tc) generationConfig.thinkingConfig = tc;
     return {
       systemInstruction: { parts: [{ text: SYSTEM_PROMPT + (memory || '') }] },
       contents: [{ role: 'user', parts }],

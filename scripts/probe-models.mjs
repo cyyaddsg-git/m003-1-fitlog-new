@@ -23,13 +23,8 @@ const { MODELS: chain, buildBody, readAnswer, PROMPT_VERSION } = globalThis.KCAL
 const key = process.env.GEMINI_API_KEY;
 if (!key) { console.error('GEMINI_API_KEY is not set.'); process.exit(2); }
 
-// Same LIBRARY_CONTEXT format the app builds from the default library.
-const r1 = (v) => Math.round(Number(v) * 10) / 10;
-const memory = '\n\nLIBRARY_CONTEXT (item | serving | values per that serving):\n' +
-  (globalThis.FITLOG_HOST_FOOD_LIBRARY_CSV || '').trim().split(/\r?\n/).slice(1).map((l) => {
-    const [, item, size, kcal, p, f, c, su, fb] = l.split(',');
-    return `${item} | ${size} | ${Math.round(+kcal)} kcal, P ${r1(p)}, F ${r1(f)}, C ${r1(c)}, Su ${r1(su)}, Fb ${r1(fb)}`;
-  }).join('\n');
+// The app now sends LIBRARY_CONTEXT only for foods named in the text; these probe meals are generic, so none.
+const memory = '';
 
 const FULL = process.argv.includes('--full');
 // [meal text, reference kcal, allowed relative error] — reference values from standard food tables.
@@ -41,13 +36,13 @@ const MEALS = [
   ['1 medium banana', 105, 0.25],
 ];
 const INPUTS = FULL ? MEALS : MEALS.slice(0, 1);
-const SLOW_MS = 15000;   // the app gives up at 60s; a person waits ~15s happily
+const SLOW_MS = 15000;   // the app moves to the next model at 25s; a person waits ~15s happily
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 
-async function ask(model, text, legacy) {
+async function ask(model, text, legacy, think = true) {
   const res = await fetch(`${API}/models/${model}:generateContent`, {
     method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify(buildBody(text, [], memory, legacy)), signal: AbortSignal.timeout(60000),
+    body: JSON.stringify(buildBody(text, [], memory, legacy, model, think)), signal: AbortSignal.timeout(60000),
   });
   return { res, json: await res.json().catch(() => null) };
 }
@@ -59,6 +54,7 @@ async function probe(model) {
     try {
       let { res, json } = await ask(model, text, false);
       if (res.status === 400) ({ res, json } = await ask(model, text, true)); // same retry as the app
+      if (res.status === 400) ({ res, json } = await ask(model, text, false, false)); // …then without the thinking setting
       const ans = res.ok ? readAnswer(json) : null;
       if (!ans || !ans.items.every((i) => Number.isFinite(Number(i.kcal)))) { fails.push(res.status); continue; }
       ok += 1; times.push(Date.now() - t0);

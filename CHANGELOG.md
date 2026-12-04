@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.44
+agent: Claude
+change: Faster, leaner AI (prompt kcal-3.3) — the AI now gets only the saved/default foods whose names match the typed text (max 10; none for photo-only), no past meals, instead of the whole library + 40 meals (~35k → ~3k characters). Gemini thinking set to low (retries without it if a model refuses). Each model gets 25 s, not 60 s, before the next one is tried. Profile → “Where you usually eat” (optional) tells the AI local recipes/portions/drink habits; a restaurant named in the text wins. Amounts marked as guesses (“about”, “say”, “~”) are checked against the photo; firm ones (“2 prawns”, “ate half”) still win.
+
 version: v2.5.43
 agent: Claude
 change: My foods page — Log box (empty) → My foods “Manage ›”: every saved food, newest first, with search; near-duplicate names tagged “similar”. Swipe left → pencil (edit name, per 100 g / per serving, serving size and the six numbers; saves on close, rename keeps the same food) or bin (Undo). Save food: a name close to one already saved shows “Similar: …” with Replace (default) or Keep both.
