@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.42
+agent: Claude
+change: Water (and every other log) no longer lost when the app is closed right after a tap — changes not yet confirmed in the cloud are remembered on the phone and win over the older cloud copy on the next open, then get sent. Log box type-ahead no longer shows "Logged before" meals (Recent chips stay).
+
 version: v2.5.41
 agent: Claude
 change: Log a meal — picking a saved food (after its amount), a "logged before" meal or a Recent chip no longer logs at once; it becomes a chip in the box (✕ to drop) and you keep typing or pick more. Chips only → button reads "Add · N kcal" and logs with saved numbers, no AI. Chips + text/photo → Analyse sends only the text/photo to the AI and merges everything into one meal.

@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.41';
+  const VERSION = '2.5.42';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -69,11 +69,19 @@
   let mode = 'docs';          // 'docs' | 'settings'
   let settingsBase = {};      // the v2 settings payload, kept as it was
   const dirty = new Set(); let saveTimer = null; let saveWarned = false;
+  // Kinds changed on this phone but not yet confirmed in the cloud. Kept in localStorage so that
+  // closing the app mid-write doesn't let the older cloud copy win on the next open.
+  const pendingKey = () => user.uid + '.pending';
+  function setPending(k, on) {
+    const p = new Set(local.get(pendingKey(), []));
+    if (on) p.add(k); else p.delete(k);
+    local.set(pendingKey(), [...p]);
+  }
   const denied = (e) => e && (e.code === 'permission-denied' || /permission/i.test(e.message || ''));
   function save(which) {
     if (!user) return;
     local.set(user.uid + '.' + which, state()[which]);
-    dirty.add(which);
+    dirty.add(which); setPending(which, true);
     clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
   }
   async function flush() {
@@ -84,11 +92,13 @@
       if (mode === 'docs') {
         try {
           await Promise.all(kinds.map((k) => dataDoc(DOCS[k]).set({ payload: JSON.stringify(state()[k]), updatedAt: stamp })));
+          kinds.forEach((k) => { if (!dirty.has(k)) setPending(k, false); });
           if (saveWarned) { saveWarned = false; toast('Synced ✓'); }
           return;
         } catch (e) { if (!denied(e)) throw e; mode = 'settings'; local.set(user.uid + '.mode', mode); }
       }
       await dataDoc('settings').set({ payload: JSON.stringify({ ...settingsBase, kcal3: state() }), updatedAt: stamp });
+      kinds.forEach((k) => { if (!dirty.has(k)) setPending(k, false); });
     } catch (e) {
       kinds.forEach((k) => dirty.add(k));
       console.error('[kcal] save failed', e);
@@ -111,6 +121,9 @@
       try { return JSON.parse(snap.data().payload); } catch { return undefined; }
     };
     const apply = (got) => {
+      // Unsent changes on this phone beat the cloud copy, then get sent.
+      const pend = new Set(local.get(pendingKey(), []));
+      pend.forEach((k) => { got[k] = undefined; });
       if (got.profile) profile = { ...DEFAULT_PROFILE, ...got.profile }; else save('profile');
       if (got.log) log = got.log; else save('log');
       if (got.water) water = got.water; else save('water');
@@ -1086,16 +1099,15 @@
     else {
       const words = q.split(/\s+/).filter(Boolean);
       const hit = (name) => words.every((w) => name.toLowerCase().includes(w));
-      const meals = recentMeals(40).filter((m) => hit(m.name)).slice(0, 3).map((m) => ({ kind: 'meal', m }));
-      const foods = [...mine, ...host].filter((f) => hit(f.name)).slice(0, 8 - meals.length).map((f) => ({ kind: 'food', f }));
+      const foods = [...mine, ...host].filter((f) => hit(f.name)).slice(0, 8).map((f) => ({ kind: 'food', f }));
       // "grains" / "g&c" → the bowl form; "subway" → the sub builder (not their single components)
-      const RX = [{ kind: 'gc', only: /^(g\s*&\s*c|gnc|grains?( (&|and|n) ?(co)?)?)\.?$/, word: 'grains & co', pre: /^Grains & Co /, rx: /grains/i },
-        { kind: 'sw', only: /^subway$/, word: 'subway', pre: /^Subway /, rx: /subway/i },
-        { kind: 'sb', only: /^(starbucks|sbux)$/, word: 'starbucks', pre: /^Starbucks /, rx: /starbucks/i }];
+      const RX = [{ kind: 'gc', only: /^(g\s*&\s*c|gnc|grains?( (&|and|n) ?(co)?)?)\.?$/, word: 'grains & co', pre: /^Grains & Co / },
+        { kind: 'sw', only: /^subway$/, word: 'subway', pre: /^Subway / },
+        { kind: 'sb', only: /^(starbucks|sbux)$/, word: 'starbucks', pre: /^Starbucks / }];
       const only = RX.find((r) => r.only.test(q));
       const also = only ? [] : RX.filter((r) => q.length >= 3 && r.word.startsWith(q));
-      sugView = only ? [{ kind: only.kind }, ...meals.filter((m) => only.rx.test(m.m.name))]
-        : [...also.map((r) => ({ kind: r.kind })), ...meals, ...foods.filter((f) => !also.some((r) => r.pre.test(f.f.name)))];
+      sugView = only ? [{ kind: only.kind }]
+        : [...also.map((r) => ({ kind: r.kind })), ...foods.filter((f) => !also.some((r) => r.pre.test(f.f.name)))];
     }
     $('#suggest').innerHTML = (q ? '' : '<div class="sghead">My foods</div>') + sugView.map((x, i) => x.kind === 'gc'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🥗 Grains &amp; Co bowl</b><small>Tick what's in your bowl</small></span><span class="plus1">›</span></button>`
@@ -1103,8 +1115,6 @@
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🥖 Subway</b><small>Build your sub</small></span><span class="plus1">›</span></button>`
       : x.kind === 'sb'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>☕ Starbucks</b><small>Breakfast</small></span><span class="plus1">›</span></button>`
-      : x.kind === 'meal'
-      ? `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.m.name)}</b><small>Logged before · ${Math.round(num(x.m.total.kcal))} kcal</small></span><span class="plus1">+</span></button>`
       : `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.f.name)}</b><small>${x.f.label} · ${x.f.labelKcal} kcal</small></span><span class="plus1">›</span></button>`).join('');
     $('#suggest').hidden = !sugView.length || document.activeElement !== $('#mealText');
   }
@@ -1118,8 +1128,7 @@
     if (x.kind === 'gc') { $('#mealText').value = ''; openGC(); return; }
     if (x.kind === 'sw') { $('#mealText').value = ''; openSW(); return; }
     if (x.kind === 'sb') { $('#mealText').value = ''; openMenu('sb'); return; }
-    if (x.kind === 'food') { $('#mealText').value = ''; updateAddBtn(); openAmount(x.f); return; }
-    $('#mealText').value = ''; toBasket(mealChip(x.m));
+    $('#mealText').value = ''; updateAddBtn(); openAmount(x.f);
   });
 
   // Amount sheet: portions (slices, glasses, scoops…) or grams/ml → scaled values → Add
