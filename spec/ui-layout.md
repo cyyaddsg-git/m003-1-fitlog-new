@@ -47,4 +47,4 @@ No brand bar, no tab bar — each app is one page (see design.md).
 
 ## Gym — `/app-gym/`
 
-Full body → zoom-in → machine page. Wireframes and locked mockups: see [gym.md](gym.md).
+Full body → zoom-in → machine page. Wireframes and locked mockups: see [gym.html](gym.html).

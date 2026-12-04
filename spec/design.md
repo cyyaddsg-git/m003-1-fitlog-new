@@ -21,7 +21,7 @@
   sheet is the only settings place. No Home page needed: the app opens straight onto today's log,
   because logging is the whole job.
 - Gym: badge + "Gym" title; no account, so no avatar. Full body → zoom-in → machine page are hash
-  routes, so the iPhone back-swipe goes up one level (see gym.md).
+  routes, so the iPhone back-swipe goes up one level (see gym.html).
 
 ## Colour — Power blue only
 

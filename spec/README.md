@@ -20,7 +20,7 @@ own domain or be wrapped as a store app without untangling the other.
 | [design.md](design.md) | Phone-first frame (iPhone 15 Pro), Power blue, no-bar layout, logo (open) |
 | [ui-layout.md](ui-layout.md) | Wireframes for both apps |
 | [kcal-tracker.md](kcal-tracker.md) | Kcal app — photo/text logging, AI P F C Su Fb, profile + 3 targets, water, past-data import, money |
-| [gym.md](gym.md) | Gym app — full body → zoom-in (machine photos linked to muscle areas) → machine page; locked mockups in `mockups/gym/` |
+| [gym.html](gym.html) | Gym app — flow, zoom-in, club inventory (4 equipment categories), machine page, thumbnail art (HTML with diagrams) |
 
 ## Where it lives
 

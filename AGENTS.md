@@ -8,6 +8,12 @@ Every agent working in M003-1 FitLog must read this file before doing anything e
 - Do not pause to ask for routine project-local file, test, dev-server, localhost, Git, or Vercel access unless the runtime permission system explicitly requires approval.
 - Still protect secrets: never print `.env.local`, Gemini keys, Firebase credentials, user data, BYOK values, or auth tokens.
 
+## Docs Format
+
+- All project docs are **HTML, not Markdown** (YY, 2026-12-04), e.g. `spec/gym.html`.
+- Each doc needs enough diagrams (flows, wireframes, annotated mockups, colour swatches, tables as cards) and a user-friendly, readable layout: FitLog palette, section nav, short text.
+- Exceptions: `AGENTS.md` and `CHANGELOG.md` keep their current format.
+
 ## Local Testing
 
 - Assigned local review URL: `http://localhost:8000/`.
