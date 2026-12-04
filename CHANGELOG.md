@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.43
+agent: Claude
+change: My foods page — Log box (empty) → My foods “Manage ›”: every saved food, newest first, with search; near-duplicate names tagged “similar”. Swipe left → pencil (edit name, per 100 g / per serving, serving size and the six numbers; saves on close, rename keeps the same food) or bin (Undo). Save food: a name close to one already saved shows “Similar: …” with Replace (default) or Keep both.
+
 version: v2.5.42
 agent: Claude
 change: Water (and every other log) no longer lost when the app is closed right after a tap — changes not yet confirmed in the cloud are remembered on the phone and win over the older cloud copy on the next open, then get sent. Log box type-ahead no longer shows "Logged before" meals (Recent chips stay).
