@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.43';
+  const VERSION = '2.5.44';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -29,7 +29,7 @@
   };
 
   // ---------- state ----------
-  const DEFAULT_PROFILE = { sex: 'male', age: '', height: '', weight: '', goalWeight: '', act: '1.375', goal: null };
+  const DEFAULT_PROFILE = { sex: 'male', age: '', height: '', weight: '', goalWeight: '', act: '1.375', goal: null, region: '' };
   let user = null;
   let profile = { ...DEFAULT_PROFILE };
   let log = {};      // { 'YYYY-MM-DD': [entry] }
@@ -496,32 +496,28 @@
   }
   const HOST_FOODS = parseHostCsv();
   const fmtFood = (e) => `${e.brand ? e.brand + ' ' : ''}${e.item} | ${e.serving || [e.qty, e.unit].filter(Boolean).join(' ') || '1 serving'}${e.portion ? ` (usual portion: ${e.portion})` : ''} | ${Math.round(num(e.kcal))} kcal, P ${r1(e.p)}, F ${r1(e.f)}, C ${r1(e.c)}, Su ${e.suNA ? '?' : r1(e.su) + ((e.est || []).includes('su') ? ' (est)' : '')}, Fb ${e.fbNA ? '?' : r1(e.fb) + ((e.est || []).includes('fb') ? ' (est)' : '')}`;
+  // LIBRARY_CONTEXT: only the few saved / default foods whose names match the typed text (none for a
+  // photo with no text). Picked foods are chips and never reach the AI, so this only covers foods typed by hand.
+  const libWords = (t) => String(t || '').toLowerCase().split(/[^a-z0-9\u0E00-\u0E7F\u4E00-\u9FFF]+/).filter((w) => w.length > 2);
   function foodMemory(text) {
-    const words = String(text || '').toLowerCase().split(/[^a-z0-9฀-๿一-鿿]+/).filter((w) => w.length > 2);
-    let mine = myFoods;
-    if (mine.length > 60) {
-      const scored = mine.map((e) => {
-        const hay = `${e.brand || ''} ${e.item}`.toLowerCase();
-        return { e, s: words.reduce((n, w) => n + (hay.includes(w) ? 1 : 0), 0) };
-      });
-      const hits = scored.filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.e);
-      mine = [...hits, ...mine.slice(-20).reverse()].filter((e, i, a) => a.indexOf(e) === i).slice(0, 60);
-    }
-    // The user's own logged meals are memory too (newest 40 distinct), so a repeat meal comes back with
-    // the numbers they saw or corrected — no separate "save food" step.
-    const meals = recentMeals(40).map((e) => ({ item: e.name, serving: '1 serving as logged', ...e.total }));
-    const lines = [...meals.map(fmtFood), ...mine.map(fmtFood), ...HOST_FOODS.map(fmtFood)];
-    return lines.length ? '\n\nLIBRARY_CONTEXT (item | serving | values per that serving; ? = not published, estimate it):\n' + lines.join('\n') : '';
+    const words = new Set(libWords(text)); const region = String(profile.region || '').trim();
+    const head = region ? `\n\nUSER_REGION: ${region}` : '';
+    if (!words.size) return head;
+    const hits = [...myFoods.slice().reverse(), ...HOST_FOODS].map((e) => {
+      const nw = libWords(`${e.brand || ''} ${e.item}`); const m = nw.filter((w) => words.has(w)).length;
+      return { e, m, s: nw.length ? m / nw.length : 0 };
+    }).filter((x) => x.m && x.s >= 0.5).sort((a, b) => b.s - a.s || b.m - a.m).slice(0, 10).map((x) => x.e);
+    return head + (hits.length ? '\n\nLIBRARY_CONTEXT (item | serving | values per that serving; ? = not published, estimate it):\n' + hits.map(fmtFood).join('\n') : '');
   }
 
   // ---------- Gemini ----------
   // Prompt, model chain and request body live in gemini-prompt.js (shared with the scheduled check).
   const { MODELS, PROMPT_VERSION, buildBody, readAnswer } = window.KCAL_PROMPT;
-  const requestBody = (text, images, legacy) => buildBody(text, images, foodMemory(text), legacy);
+  const requestBody = (text, images, legacy, model, think) => buildBody(text, images, foodMemory(text), legacy, model, think);
 
   async function callModel(model, body) {
     const token = await user.getIdToken();
-    const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 60000);
+    const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 25000); // then the next model
     try {
       const res = await fetch('/api/gemini', {
         method: 'POST', signal: ctrl.signal,
@@ -538,12 +534,13 @@
   async function estimate(text, images) {
     let lastErr;
     for (const model of MODELS) {
-      for (const legacy of [false, true]) {
-        try { return { ...(await callModel(model, requestBody(text, images, legacy))), model }; }
+      // HTTP 400 = a config field rejected → the other schema field, then without the thinking setting.
+      for (const [legacy, think] of [[false, true], [true, true], [false, false], [true, false]]) {
+        try { return { ...(await callModel(model, requestBody(text, images, legacy, model, think))), model }; }
         catch (e) {
           lastErr = e;
           if (e.status === 401) throw e;
-          if (e.status === 400 && !legacy) continue; // schema field rejected → retry with the other one
+          if (e.status === 400) continue;
           break; // next model
         }
       }
@@ -1534,7 +1531,7 @@
   $('#swBack').addEventListener('click', () => { $('#swSheet').hidden = true; $(swFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false; });
 
   // ---------- profile sheet ----------
-  const PF = { sex: '#pSex', age: '#pAge', height: '#pHeight', weight: '#pWeight', act: '#pAct' };
+  const PF = { sex: '#pSex', age: '#pAge', height: '#pHeight', weight: '#pWeight', act: '#pAct', region: '#pRegion' };
   function renderProfile() {
     $('#accName').textContent = user ? (user.displayName || 'Signed in') : 'Not signed in';
     $('#accSub').textContent = user ? user.email : '';
