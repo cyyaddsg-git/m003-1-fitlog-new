@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.42';
+  const VERSION = '2.5.43';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -322,14 +322,16 @@
     del: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg>' };
   const mealRow = (e) => `<div class="swr" data-meal="${esc(e.id)}"><div class="swa">${['save', 'edit', 'del'].map((a) => `<button type="button" class="${a}" data-act="${a}" aria-label="${{ save: 'Save', edit: 'Edit', del: 'Delete' }[a]}">${IC[a]}</button>`).join('')}</div>
     <button class="mrow" type="button"><span class="t">${timeOf(e)}</span><span class="n">${esc(e.name)}</span><b>${Math.round(num(e.total?.kcal))} <small>kcal</small></b><span class="c">›</span></button></div>`;
-  const SW_W = 168; let swOpen = null; let lastDrag = 0;
+  let swOpen = null; let lastDrag = 0;
+  const swW = (r) => r.querySelector('.swa').offsetWidth || 168;
   function swClose() { if (!swOpen) return; swOpen.classList.remove('open'); swOpen.querySelector('.mrow').style.transform = ''; swOpen = null; }
   // A tap outside an open row only closes it (a tap on another meal row doesn't also open that meal).
   document.addEventListener('pointerdown', (e) => { if (swOpen && !swOpen.contains(e.target)) { swClose(); lastDrag = Date.now(); } }, true);
-  function bindMealList(list, hist) {
+  // Swipe-left rows (.swr > .swa actions + .mrow). onAct(act, row) for an action, onTap(row) for a plain tap.
+  function bindSwipe(list, onAct, onTap) {
     let st = null;
     list.addEventListener('pointerdown', (e) => { const r = e.target.closest('.swr'); if (!r || e.target.closest('.swa')) return;
-      st = { r, row: r.querySelector('.mrow'), x: e.clientX, y: e.clientY, base: r.classList.contains('open') ? -SW_W : 0, dx: 0, drag: false, dead: false }; });
+      st = { r, row: r.querySelector('.mrow'), x: e.clientX, y: e.clientY, w: swW(r), dx: 0, drag: false, dead: false }; st.base = r.classList.contains('open') ? -st.w : 0; });
     list.addEventListener('pointermove', (e) => {
       if (!st || st.dead) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
       if (!st.drag) {
@@ -337,21 +339,22 @@
         if (Math.abs(dx) < 8) return;
         st.drag = true; if (swOpen && swOpen !== st.r) swClose(); st.row.style.transition = 'none';
       }
-      st.dx = dx; st.row.style.transform = `translateX(${Math.min(0, Math.max(-SW_W - 24, st.base + dx))}px)`;
+      st.dx = dx; st.row.style.transform = `translateX(${Math.min(0, Math.max(-st.w - 24, st.base + dx))}px)`;
     });
     const end = () => { if (!st) return; const s = st; st = null; if (!s.drag) return;
-      lastDrag = Date.now(); s.row.style.transition = ''; const open = s.base + s.dx < -SW_W / 2;
-      s.row.style.transform = open ? `translateX(-${SW_W}px)` : ''; s.r.classList.toggle('open', open); swOpen = open ? s.r : null; };
+      lastDrag = Date.now(); s.row.style.transition = ''; const open = s.base + s.dx < -s.w / 2;
+      s.row.style.transform = open ? `translateX(-${s.w}px)` : ''; s.r.classList.toggle('open', open); swOpen = open ? s.r : null; };
     list.addEventListener('pointerup', end); list.addEventListener('pointercancel', end);
     list.addEventListener('click', (e) => {
       const r = e.target.closest('.swr'); if (!r) return;
       const act = e.target.closest('[data-act]');
       if (!act && Date.now() - lastDrag < 350) return; // the click that ends a drag
-      if (act) { swClose(); mealAction(act.dataset.act, r.dataset.meal, hist); return; }
+      if (act) { swClose(); onAct(act.dataset.act, r); return; }
       if (swOpen) { swClose(); return; }
-      openMeal(r.dataset.meal, hist);
+      onTap(r);
     });
   }
+  const bindMealList = (list, hist) => bindSwipe(list, (act, r) => mealAction(act, r.dataset.meal, hist), (r) => openMeal(r.dataset.meal, hist));
   function mealAction(act, id, hist) {
     const fm = findMeal(id); if (!fm) return;
     if (act === 'save') { backTo = hist ? { hist: true } : null; openSave(fm.e); return; }
@@ -1033,7 +1036,7 @@
       amt: sameUnit ? amts.reduce((t, a) => t + a.amt, 0) : null, unit: sameUnit ? amts[0].unit : 'g' };
     const cands = [whole];
     if (items.length > 1) items.forEach((it, k) => cands.push({ label: cleanName(it.item), name: cleanName(it.item), v: V(it), amt: amts[k].amt, unit: amts[k].unit }));
-    sf = { cands, i: 0, basis: null };
+    sf = { cands, i: 0, basis: null, repOn: true };
     $('#sfPick').innerHTML = cands.length > 1 ? cands.map((c, k) => `<button class="chip" type="button" data-k="${k}">${esc(c.label)}</button>`).join('') : '';
     pickCand(0); closeSheets(); $('#foodSheet').hidden = false;
   }
@@ -1041,7 +1044,7 @@
     sf.i = k; const c = sf.cands[k];
     sf.basis = c.amt ? '100' : 'serving';
     $('#sfName').value = c.name; $('#sfSize').value = c.amt || '';
-    renderSave();
+    renderSave(); renderSim();
   }
   function renderSave() {
     const c = sf.cands[sf.i];
@@ -1061,6 +1064,16 @@
   $('#sfPick').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) pickCand(+b.dataset.k); });
   $('#sfBasis').addEventListener('click', (e) => { const b = e.target.closest('[data-b]'); if (b && !b.disabled) { sf.basis = b.dataset.b; renderSave(); } });
   $('#sfSize').addEventListener('input', renderSave);
+  // A near-duplicate name already in My foods → Replace (default) or Keep both.
+  function renderSim() {
+    const name = $('#sfName').value.trim();
+    sf.sim = myFoods.slice().reverse().find((x) => x.item.toLowerCase() !== name.toLowerCase() && similarName(x.item, name)) || null;
+    $('#sfSim').hidden = !sf.sim; if (!sf.sim) return;
+    $('#sfSimTx').innerHTML = `Similar: <b>${esc(sf.sim.item)}</b> · ${normFood(sf.sim).labelKcal} kcal`;
+    document.querySelectorAll('#sfSimTg button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.r === '1') === sf.repOn)));
+  }
+  $('#sfName').addEventListener('input', renderSim);
+  $('#sfSimTg').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b) { sf.repOn = b.dataset.r === '1'; renderSim(); } });
   async function writeLibrary(mutate) {
     const snap = await dataDoc('library').get();
     let lib = [];
@@ -1078,7 +1091,8 @@
       serving: sf.basis === '100' ? `100 ${c.unit}` : (size ? `1 serving (${size} ${c.unit})` : '1 serving'),
       ...sf.per, addedAt: new Date().toISOString() };
     try {
-      await writeLibrary((lib) => [...lib.filter((x) => String(x.item || '').toLowerCase() !== name.toLowerCase() || String(x.id || '').startsWith('seed-')), food]);
+      const drop = sf.sim && sf.repOn ? sf.sim.id : null;
+      await writeLibrary((lib) => [...lib.filter((x) => x.id !== drop && (String(x.item || '').toLowerCase() !== name.toLowerCase() || String(x.id || '').startsWith('seed-'))), food]);
       closeSheets(); toast(`☆ ${name} saved`); maybeBack();
     } catch (e) { console.error(e); toast('Could not save (' + (e.code || e.message) + ')'); }
   });
@@ -1109,7 +1123,7 @@
       sugView = only ? [{ kind: only.kind }]
         : [...also.map((r) => ({ kind: r.kind })), ...foods.filter((f) => !also.some((r) => r.pre.test(f.f.name)))];
     }
-    $('#suggest').innerHTML = (q ? '' : '<div class="sghead">My foods</div>') + sugView.map((x, i) => x.kind === 'gc'
+    $('#suggest').innerHTML = (q ? '' : '<div class="sghead"><span>My foods</span><button type="button" data-manage>Manage ›</button></div>') + sugView.map((x, i) => x.kind === 'gc'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🥗 Grains &amp; Co bowl</b><small>Tick what's in your bowl</small></span><span class="plus1">›</span></button>`
       : x.kind === 'sw'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🥖 Subway</b><small>Build your sub</small></span><span class="plus1">›</span></button>`
@@ -1123,6 +1137,7 @@
   $('#mealText').addEventListener('blur', () => setTimeout(() => { $('#suggest').hidden = true; }, 180));
   $('#suggest').addEventListener('pointerdown', (e) => e.preventDefault()); // keep focus while tapping a row
   $('#suggest').addEventListener('click', (e) => {
+    if (e.target.closest('[data-manage]')) { $('#suggest').hidden = true; $('#mealText').blur(); openFoods(); return; }
     const b = e.target.closest('[data-s]'); if (!b) return; const x = sugView[+b.dataset.s];
     $('#suggest').hidden = true; $('#mealText').blur();
     if (x.kind === 'gc') { $('#mealText').value = ''; openGC(); return; }
@@ -1184,6 +1199,86 @@
     try { await writeLibrary((lib) => lib.filter((x) => x.id !== f.id)); closeSheets(); toast('Removed'); }
     catch (e) { toast('Could not remove (' + (e.code || e.message) + ')'); }
   });
+
+  // ---------- My foods: all saved foods, newest first; swipe → edit / delete ----------
+  const nameWords = (n) => String(n || '').toLowerCase().replace(/\([^)]*\)/g, ' ').split(/[^a-z0-9]+/).filter(Boolean);
+  function similarName(a, b) {
+    const A = nameWords(a), B = nameWords(b); if (!A.length || !B.length) return false;
+    if (A.join(' ') === B.join(' ')) return true;
+    const [sh, lg] = A.length <= B.length ? [A, B] : [B, A];
+    return sh.length >= 2 && sh.every((w) => lg.includes(w));
+  }
+  function openFoods() { closeSheets(); $('#foodsQ').value = ''; renderFoods(); $('#foodsSheet').hidden = false; }
+  function renderFoods() {
+    const all = myFoods.slice().reverse();
+    const words = nameWords($('#foodsQ').value);
+    const shown = words.length ? all.filter((x) => words.every((w) => String(x.item).toLowerCase().includes(w))) : all;
+    $('#foodsCnt').textContent = words.length ? `${shown.length} of ${all.length} foods` : `${all.length} food${all.length === 1 ? '' : 's'}`;
+    $('#foodsList').innerHTML = shown.length ? shown.map((x) => {
+      const f = normFood(x); const sim = all.some((y) => y !== x && similarName(x.item, y.item));
+      return `<div class="swr" data-food="${esc(x.id)}"><div class="swa">${['edit', 'del'].map((a) => `<button type="button" class="${a}" data-act="${a}" aria-label="${a === 'edit' ? 'Edit' : 'Delete'}">${IC[a]}</button>`).join('')}</div>
+        <button class="mrow" type="button"><span class="n">${esc(x.item)}${sim ? '<span class="sim">similar</span>' : ''}<small>${esc(f.label)}</small></span><b>${f.labelKcal} <small>kcal</small></b></button></div>`;
+    }).join('') : `<p class="muted empty">${all.length ? 'No match' : 'No saved foods yet'}</p>`;
+    $('#foodsList').hidden = false;
+  }
+  $('#foodsQ').addEventListener('input', renderFoods);
+  $('#foodsBack').addEventListener('click', () => { $('#foodsSheet').hidden = true; $('#logSheet').hidden = false; });
+  bindSwipe($('#foodsList'), (act, r) => (act === 'edit' ? openFed(r.dataset.food) : delFood(r.dataset.food)), (r) => openFed(r.dataset.food));
+  async function delFood(id) {
+    const food = myFoods.find((x) => x.id === id); if (!food) return;
+    try {
+      let at = 0; await writeLibrary((lib) => { at = lib.findIndex((x) => x.id === id); return lib.filter((x) => x.id !== id); });
+      renderFoods();
+      toast(`Deleted ${food.item}`, 5000, { label: 'Undo', fn: async () => {
+        try { await writeLibrary((lib) => { const l = lib.slice(); l.splice(at < 0 ? l.length : Math.min(at, l.length), 0, food); return l; }); if (!$('#foodsSheet').hidden) renderFoods(); }
+        catch (e) { toast('Could not undo (' + (e.code || e.message) + ')'); }
+      } });
+    } catch (e) { toast('Could not delete (' + (e.code || e.message) + ')'); }
+  }
+  // Edit: name, basis, serving size and the six numbers. Saves on ✕ (or a tap outside); renaming keeps the same food.
+  let fed = null; // { id, raw, basis: '100' | 'serving' | null (older foods: values for their own serving), unit }
+  const fedVals = () => { const o = {}; document.querySelectorAll('#fedVals input').forEach((i) => { o[i.dataset.k] = i.dataset.k === 'kcal' ? Math.round(num(i.value)) : r1(i.value); }); return o; };
+  function openFed(id) {
+    const raw = myFoods.find((x) => x.id === id); if (!raw) return;
+    const basis = raw.basis === '100' || raw.basis === 'serving' ? raw.basis : null;
+    fed = { id, raw, basis, unit: basis ? (raw.unit === 'ml' ? 'ml' : 'g') : normFood(raw).unit };
+    $('#fedName').value = raw.item; $('#fedSize').value = num(raw.servingSize) || '';
+    const v = V(raw); document.querySelectorAll('#fedVals input').forEach((i) => { i.value = i.dataset.k === 'kcal' ? Math.round(v.kcal) : r1(v[i.dataset.k]); });
+    $('#fedBasis').hidden = !basis; $('#fedSizeRow').hidden = !basis;
+    $('#fedServ').hidden = !!basis; $('#fedServ').textContent = basis ? '' : `Values for ${raw.serving || [raw.qty, raw.unit].filter(Boolean).join(' ') || '1 serving'}`;
+    renderFed(); closeSheets(); $('#fedSheet').hidden = false;
+  }
+  function renderFed() {
+    if (!fed) return; const u = fed.unit;
+    $('#fed100').textContent = `Per 100 ${u}`; $('#fedSizeUnit').textContent = u;
+    document.querySelectorAll('#fedBasis button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.b === fed.basis)));
+    const size = num($('#fedSize').value); const k = num(fedVals().kcal);
+    $('#fedEq').textContent = !fed.basis || !size ? '' : fed.basis === '100' ? `1 serving = ${Math.round(k * size / 100)} kcal` : `= ${Math.round(k * 100 / size)} kcal per 100 ${u}`;
+  }
+  $('#fedBasis').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-b]'); if (!b || !fed || b.dataset.b === fed.basis) return;
+    const size = num($('#fedSize').value); if (!size) { toast('Enter the serving size first'); $('#fedSize').focus(); return; }
+    const f = b.dataset.b === '100' ? 100 / size : size / 100;
+    document.querySelectorAll('#fedVals input').forEach((i) => { i.value = i.dataset.k === 'kcal' ? Math.round(num(i.value) * f) : r1(num(i.value) * f); });
+    fed.basis = b.dataset.b; renderFed();
+  });
+  $('#fedSize').addEventListener('input', renderFed);
+  $('#fedVals').addEventListener('input', renderFed);
+  $('#fedClose').addEventListener('click', fedDone);
+  async function fedDone() {
+    if (!fed) return; const { id, raw, basis, unit } = fed; fed = null;
+    const upd = { ...raw, item: $('#fedName').value.trim() || raw.item, ...fedVals() };
+    if (basis) {
+      const size = num($('#fedSize').value) || null;
+      Object.assign(upd, { basis, unit, servingSize: size, serving: basis === '100' ? `100 ${unit}` : (size ? `1 serving (${size} ${unit})` : '1 serving') });
+    }
+    const changed = JSON.stringify(upd) !== JSON.stringify(raw);
+    if (changed) myFoods = myFoods.map((x) => (x.id === id ? upd : x));
+    $('#fedSheet').hidden = true; renderFoods(); $('#foodsSheet').hidden = false;
+    if (!changed) return;
+    try { await writeLibrary((lib) => lib.map((x) => (x.id === id ? upd : x))); if (!$('#foodsSheet').hidden) renderFoods(); }
+    catch (e) { toast('Could not save (' + (e.code || e.message) + ')'); }
+  }
 
   // ---------- mode sheet: goal → protein level → carb cycling ----------
   let modeKey = null;
@@ -1471,7 +1566,7 @@
     if (fromAmt) { $('#logSheet').hidden = false; return; }
     if (fromSave) maybeBack(); else backTo = null;
   }));
-  document.querySelectorAll('.sheet-bg').forEach((bg) => bg.addEventListener('click', (e) => { if (e.target === bg) closeSheets(); }));
+  document.querySelectorAll('.sheet-bg').forEach((bg) => bg.addEventListener('click', (e) => { if (e.target !== bg) return; if (bg.id === 'fedSheet') { fedDone(); return; } closeSheets(); }));
 
   renderAll();
 })();

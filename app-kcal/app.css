@@ -536,3 +536,19 @@ button.cd2.today { background: var(--accent-soft); }
 .tokc { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-soft); color: #076f6b; border-radius: 99px; padding: 5px 5px 5px 12px; font-weight: 600; font-size: .86rem; max-width: 100%; }
 .tokc small { color: #3d8a86; font-weight: 500; white-space: nowrap; }
 .tokc button { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 0; background: #bfe7e3; color: #076f6b; font-size: .7rem; font-weight: 700; display: grid; place-items: center; }
+
+/* ---------- 2.5.43: My foods ---------- */
+.sghead { display: flex; justify-content: space-between; align-items: center; }
+.sghead button { border: 0; background: var(--accent-soft, #dcf4f2); color: var(--accent); font-weight: 700; font-size: .82rem; letter-spacing: 0; text-transform: none; border-radius: 99px; padding: 4px 10px; }
+.search { display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 0 14px; }
+.search svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+.search input { flex: 1; min-width: 0; border: 0; background: none; min-height: 46px; font-size: 16px; color: var(--ink); outline: none; }
+.flist { padding: 0 16px; }
+.flist .mrow { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 0; }
+.flist .mrow .n small { display: block; color: var(--muted); font-weight: 500; font-size: .8rem; }
+.sim { display: inline-block; margin-left: 6px; font-size: .68rem; font-weight: 700; color: #a86f00; background: #fdf1d6; border-radius: 99px; padding: 1px 7px; vertical-align: 2px; }
+.simil { display: flex; align-items: center; gap: 10px; background: #fdf6e6; border-radius: 14px; padding: 10px 12px; font-size: .86rem; }
+.simil > span { flex: 1; min-width: 0; }
+.simil .tg { display: flex; gap: 6px; flex: none; }
+.simil .tg button { border: 0; border-radius: 99px; padding: 7px 11px; font-weight: 650; font-size: .8rem; background: var(--card); box-shadow: var(--shadow); color: var(--muted); }
+.simil .tg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
