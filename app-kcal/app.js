@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.46';
+  const VERSION = '2.5.47';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -519,7 +519,7 @@
     updateAddBtn();
   }
   function updateAddBtn() {
-    const only = basket.length && !$('#mealText').value.trim() && !photos.some(Boolean);
+    const only = basket.length && !typedText() && !photos.some(Boolean);
     $('#addBtn').textContent = only ? `Add · ${Math.round(basket.reduce((t, b) => t + num(b.total.kcal), 0)).toLocaleString()} kcal` : 'Analyse';
   }
   function toBasket(b) { basket.push(b); renderBasket(); }
@@ -680,7 +680,7 @@
   $('#addBtn').addEventListener('click', async () => {
     if (pending) { toast('Still analysing…'); return; }
     if (!user) { toast('Sign in first'); signIn(); return; }
-    const text = $('#mealText').value.trim();
+    const text = typedText();
     const images = photos.filter(Boolean);
     const key = dayKey(); // log to the day on screen (so yesterday can be back-filled)
     if (!images.length && !text) {
@@ -1166,8 +1166,18 @@
   // Type-ahead under "What did you eat?": recent meals (one tap re-logs) + My foods + default library
   // (tap → amount). Empty box on focus = My foods. It floats over the sheet, nothing below moves.
   let sugView = [];
+  // ";" (or a new line) ends an item: the type-ahead only looks at the text after the last one, and
+  // picking a saved food removes just that part ("banana; wh" → pick Whey → chip + "banana; ").
+  const SEP = /[;\n]/;
+  function typedText() { return $('#mealText').value.replace(/^[\s;]+|[\s;]+$/g, ''); }
+  const lastSeg = () => $('#mealText').value.split(SEP).pop();
+  function dropSeg() {
+    const v = $('#mealText').value; const m = v.match(/^([\s\S]*)[;\n]/);
+    const head = m ? m[1].replace(/[\s;]+$/, '') : '';
+    $('#mealText').value = head ? head + '; ' : '';
+  }
   function renderSuggest() {
-    const q = $('#mealText').value.trim().toLowerCase();
+    const q = lastSeg().trim().toLowerCase();
     const { mine, host } = allFoods();
     if (!q) sugView = mine.slice(0, 8).map((f) => ({ kind: 'food', f }));
     else {
@@ -1210,10 +1220,11 @@
     if (t.closest('[data-manage]')) { $('#suggest').hidden = true; $('#mealText').blur(); openFoods(); return; }
     const b = t.closest('[data-s]'); if (!b) return; const x = sugView[+b.dataset.s];
     $('#suggest').hidden = true; $('#mealText').blur();
-    if (x.kind === 'gc') { $('#mealText').value = ''; openGC(); return; }
-    if (x.kind === 'sw') { $('#mealText').value = ''; openSW(); return; }
-    if (x.kind === 'sb') { $('#mealText').value = ''; openMenu('sb'); return; }
-    $('#mealText').value = ''; updateAddBtn(); openAmount(x.f);
+    dropSeg(); updateAddBtn();
+    if (x.kind === 'gc') { openGC(); return; }
+    if (x.kind === 'sw') { openSW(); return; }
+    if (x.kind === 'sb') { openMenu('sb'); return; }
+    openAmount(x.f);
   }
 
   // Amount sheet: portions (slices, glasses, scoops…) or grams/ml → scaled values → Add
