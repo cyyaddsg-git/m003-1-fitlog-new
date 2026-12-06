@@ -1,0 +1,94 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+:root{--bg:#f1f8f7;--card:#fff;--ink:#0f2524;--mut:#5f7574;--line:#dcebe9;--ac:#0a9c97;--acs:#dcf4f2;--sh:0 1px 2px rgba(15,37,36,.05),0 4px 14px rgba(15,37,36,.06)}
+*{box-sizing:border-box}body{margin:0;background:#cfdcdb;font:15px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink);display:flex;gap:28px;padding:28px}
+.ph{width:393px;height:852px;border-radius:48px;overflow:hidden;position:relative;background:var(--bg);box-shadow:0 0 0 10px #0f2524}
+.home{padding:58px 16px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.top b{font-size:22px}.top small{display:block;color:var(--mut);font-size:13px;font-weight:500}
+.today{background:#e4efee;border-radius:99px;padding:8px 16px;font-weight:700}
+.hero{background:linear-gradient(135deg,#0f6461,#1a7f7a);border-radius:22px;color:#fff;padding:18px 16px;display:grid;grid-template-columns:130px 1fr;gap:14px;align-items:center;position:relative}
+.ring{width:120px;height:120px;border-radius:50%;border:10px solid rgba(255,255,255,.18);border-top-color:#fff;border-right-color:#fff;display:grid;place-items:center;text-align:center}
+.ring b{font-size:26px;line-height:1}.ring small{display:block;font-size:11px;opacity:.8}
+.tag{display:inline-block;background:rgba(255,255,255,.16);border-radius:99px;padding:5px 11px;font-weight:700;font-size:13px;margin-bottom:8px}
+.tag.tap{box-shadow:0 0 0 3px rgba(255,255,255,.55)}
+.kv{display:flex;justify-content:space-between;font-size:14px;opacity:.9;margin:3px 0}.kv b{font-size:16px}
+.mac{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;font-size:11px;opacity:.9}.mac b{display:block;font-size:14px}
+.blk{height:110px;border-radius:18px;background:#fff;box-shadow:var(--sh);margin-top:12px;opacity:.55}
+.dim{position:absolute;inset:0;background:#7d8e8d}
+.sh{position:absolute;left:0;right:0;bottom:0;top:300px;background:var(--bg);border-radius:24px 24px 0 0;padding:8px 16px 30px;display:flex;flex-direction:column;gap:14px}
+.hdl{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center}
+.st{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}.st h2{margin:0;text-align:center;font-size:19px}
+.x{width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;font-size:17px}
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.d{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:8px 2px 9px;text-align:center;position:relative}
+.d .w{font-size:11px;font-weight:700;color:var(--mut)}.d .n{font-size:11px;color:var(--mut)}
+.d .t{margin:6px auto 4px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px}
+.d .g{font-size:11px;font-weight:650}
+.tH .t{background:#0a9c97;color:#fff}.tM .t{background:#7fd1cc;color:var(--ink)}.tL .t{background:#cdeeea;color:var(--ink)}
+.d.past{opacity:.42;box-shadow:none;background:#e9f1f0}
+.d.now{box-shadow:0 0 0 2px var(--ac)}
+.d.sel{box-shadow:0 0 0 3px #d99a00;transform:translateY(-3px)}
+.d .sw{position:absolute;top:-7px;right:-4px;background:#d99a00;color:#fff;border-radius:99px;font-size:10px;font-weight:800;padding:1px 5px}
+.lock{font-size:11px;color:var(--mut);text-align:center;margin-top:-6px}
+.rows{background:#fff;border-radius:16px;box-shadow:var(--sh);padding:2px 14px}
+.r{display:grid;grid-template-columns:76px 1fr auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.r:last-child{border:0}
+.r .k{color:var(--mut);font-size:13px}.r b{font-variant-numeric:tabular-nums}
+.pill{display:inline-block;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700}.pH{background:#0a9c97;color:#fff}.pM{background:#7fd1cc}.pL{background:#cdeeea}
+.back{text-align:center;color:var(--ac);font-weight:650}
+.toast{position:absolute;left:16px;right:16px;bottom:34px;background:#0f2524;color:#fff;border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;font-weight:600;font-size:14px}.toast b{color:#7fe0db}
+.cap{font:600 13px system-ui;text-align:center;margin-top:10px;width:393px}
+</style></head><body>
+
+<!-- 1 · Home: tap the day tag -->
+<div><div class="ph home">
+ <div class="top"><span><b>Hi, YY</b><small>Wednesday, 9 December</small></span><span class="today">Today</span></div>
+ <div class="hero">
+  <div class="ring"><span><b>1,140</b><small>kcal left</small></span></div>
+  <div><span class="tag tap">Fat loss · Low carb day ▾</span>
+   <div class="kv"><span>Goal</span><b>1,664</b></div><div class="kv"><span>Eaten</span><b>524</b></div><div class="kv"><span>Burned</span><b>0</b></div></div>
+  <div class="mac"><span><b>38/142</b>Protein</span><span><b>16/49</b>Fat</span><span><b>52/164</b>Carbs</span><span><b>9/50</b>Sugar</span><span><b>6/38</b>Fibre</span></div>
+ </div>
+ <div class="blk"></div><div class="blk"></div>
+</div><div class="cap">1 · Home → tap the day tag</div></div>
+
+<!-- 2 · This week: pick the first day -->
+<div><div class="ph"><div class="dim"></div><div class="sh">
+ <div class="hdl"></div><div class="st"><span class="x">✕</span><h2>This week</h2><span></span></div>
+ <div class="strip">
+  <div class="d tH past"><div class="w">Mon</div><div class="n">7</div><div class="t">H</div><div class="g">222</div></div>
+  <div class="d tM past"><div class="w">Tue</div><div class="n">8</div><div class="t">M</div><div class="g">193</div></div>
+  <div class="d tL now"><div class="w">Wed</div><div class="n">9</div><div class="t">L</div><div class="g">164</div></div>
+  <div class="d tH sel"><div class="w">Thu</div><div class="n">10</div><div class="t">H</div><div class="g">222</div></div>
+  <div class="d tM"><div class="w">Fri</div><div class="n">11</div><div class="t">M</div><div class="g">193</div></div>
+  <div class="d tL"><div class="w">Sat</div><div class="n">12</div><div class="t">L</div><div class="g">164</div></div>
+  <div class="d tM"><div class="w">Sun</div><div class="n">13</div><div class="t">M</div><div class="g">193</div></div>
+ </div>
+ <div class="lock">Carbs g · past days locked</div>
+ <div class="rows">
+  <div class="r"><span class="k">High</span><span><span class="pill pH">H</span> 2 days</span><b>222 g · 1,896 kcal</b></div>
+  <div class="r"><span class="k">Medium</span><span><span class="pill pM">M</span> 3 days</span><b>193 g · 1,780 kcal</b></div>
+  <div class="r"><span class="k">Low</span><span><span class="pill pL">L</span> 2 days</span><b>164 g · 1,664 kcal</b></div>
+ </div>
+</div></div><div class="cap">2 · This cycle week. Tap Thu (picked, lifted)…</div></div>
+
+<!-- 3 · Swapped -->
+<div><div class="ph"><div class="dim"></div><div class="sh">
+ <div class="hdl"></div><div class="st"><span class="x">✕</span><h2>This week</h2><span></span></div>
+ <div class="strip">
+  <div class="d tH past"><div class="w">Mon</div><div class="n">7</div><div class="t">H</div><div class="g">222</div></div>
+  <div class="d tM past"><div class="w">Tue</div><div class="n">8</div><div class="t">M</div><div class="g">193</div></div>
+  <div class="d tL now"><div class="w">Wed</div><div class="n">9</div><div class="t">L</div><div class="g">164</div></div>
+  <div class="d tL"><span class="sw">⇄</span><div class="w">Thu</div><div class="n">10</div><div class="t">L</div><div class="g">164</div></div>
+  <div class="d tM"><div class="w">Fri</div><div class="n">11</div><div class="t">M</div><div class="g">193</div></div>
+  <div class="d tH"><span class="sw">⇄</span><div class="w">Sat</div><div class="n">12</div><div class="t">H</div><div class="g">222</div></div>
+  <div class="d tM"><div class="w">Sun</div><div class="n">13</div><div class="t">M</div><div class="g">193</div></div>
+ </div>
+ <div class="lock">Carbs g · past days locked</div>
+ <div class="rows">
+  <div class="r"><span class="k">High</span><span><span class="pill pH">H</span> 2 days</span><b>222 g · 1,896 kcal</b></div>
+  <div class="r"><span class="k">Medium</span><span><span class="pill pM">M</span> 3 days</span><b>193 g · 1,780 kcal</b></div>
+  <div class="r"><span class="k">Low</span><span><span class="pill pL">L</span> 2 days</span><b>164 g · 1,664 kcal</b></div>
+ </div>
+ <div class="back">Back to pattern</div>
+ <div class="toast"><span>Thu ⇄ Sat</span><b>Undo</b></div>
+</div></div><div class="cap">3 · …then Sat → swapped (⇄). Same 2 H · 3 M · 2 L,<br>same week total. Next week: normal pattern again</div></div>
+</body></html>
