@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.47
+agent: Claude
+change: Log box — “;” (or a new line) ends an item. The type-ahead only searches the text after the last “;”, and picking a saved food removes just that part, keeping what you typed before (“1 banana; wh” → pick Whey → chip + “1 banana; ”). Trailing “;” is dropped before the text goes to the AI.
+
 version: v2.5.46
 agent: Claude
 change: Log box type-ahead — a row is picked when the finger lifts (not on click), so a tap still works after using iOS's Cut / Paste menu in the box; a finger that scrolls the list picks nothing.
