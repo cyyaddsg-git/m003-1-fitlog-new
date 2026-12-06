@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.48
+agent: Claude
+change: Default library — Common Goods Herbal Veggie Meal with Millet (dry): 332 kcal per 100 g (retailer label), portion 1 cup = 150 g (rice-cooker cup, assumed).
+
 version: v2.5.47
 agent: Claude
 change: Log box — “;” (or a new line) ends an item. The type-ahead only searches the text after the last “;”, and picking a saved food removes just that part, keeping what you typed before (“1 banana; wh” → pick Whey → chip + “1 banana; ”). Trailing “;” is dropped before the text goes to the AI.
