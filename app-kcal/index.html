@@ -15,7 +15,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f1f8f7">
 <meta name="color-scheme" content="light only">
-<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.44">
+<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.45">
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -139,7 +139,7 @@
   <div class="sheet" role="dialog" aria-label="Meal">
     <div class="sheet-top"><button class="xbtn" type="button" id="entryClose" aria-label="Close">✕</button><h2 id="entryTitle">Meal</h2><span class="sp"></span></div>
     <label class="field">Name<input id="eName" type="text"></label>
-    <div class="grid six">
+    <div class="grid six" id="eNums">
       <label>kcal<input id="eKcal" type="number" inputmode="decimal"></label>
       <label>Protein g<input id="eP" type="number" inputmode="decimal"></label>
       <label>Fat g<input id="eF" type="number" inputmode="decimal"></label>
@@ -337,6 +337,30 @@
   </div>
 </div>
 
+<!-- One item of a logged meal: weight (+ pieces) scales its numbers; saves on close -->
+<div class="sheet-bg" id="itSheet" hidden>
+  <div class="sheet" role="dialog" aria-label="Item">
+    <div class="sheet-top"><button class="xbtn" type="button" id="itClose" aria-label="Close">✕</button><h2 id="itName">Item</h2><span class="sp"></span></div>
+    <div class="card amt itamt" id="itAmt">
+      <div class="itrow">
+        <div class="itf" id="itCountF"><div class="stepper sm"><button type="button" class="step" data-st="c" data-d="-1" aria-label="Fewer">−</button><label class="bignum sm"><input id="itC" type="number" inputmode="decimal"><span>pcs</span></label><button type="button" class="step" data-st="c" data-d="1" aria-label="More">+</button></div></div>
+        <div class="itf"><div class="stepper sm"><button type="button" class="step" data-st="w" data-d="-1" aria-label="Less">−</button><label class="bignum sm"><input id="itW" type="number" inputmode="decimal"><span id="itUnit">g</span></label><button type="button" class="step" data-st="w" data-d="1" aria-label="More">+</button></div></div>
+      </div>
+      <div class="amtout" id="itOut"></div>
+    </div>
+    <p class="muted small center" id="itWas"></p>
+    <button class="fold" type="button" id="itFold" aria-expanded="false">Numbers<span>›</span></button>
+    <div class="grid six" id="itNums">
+      <label>kcal<input data-k="kcal" type="number" inputmode="decimal"></label>
+      <label>Protein g<input data-k="p" type="number" inputmode="decimal"></label>
+      <label>Fat g<input data-k="f" type="number" inputmode="decimal"></label>
+      <label>Carbs g<input data-k="c" type="number" inputmode="decimal"></label>
+      <label>Sugar g<input data-k="su" type="number" inputmode="decimal"></label>
+      <label>Fibre g<input data-k="fb" type="number" inputmode="decimal"></label>
+    </div>
+  </div>
+</div>
+
 <!-- Grains & Co custom bowl builder -->
 <div class="sheet-bg" id="gcSheet" hidden>
   <div class="sheet full" role="dialog" aria-label="Menu">
@@ -364,8 +388,8 @@
 </div>
 
 <div class="toast" id="toast" hidden></div>
-<script src="/lib/generated_libraries.js?v=2.5.44"></script>
-<script src="/app-kcal/gemini-prompt.js?v=2.5.44"></script>
-<script src="/app-kcal/app.js?v=2.5.44"></script>
+<script src="/lib/generated_libraries.js?v=2.5.45"></script>
+<script src="/app-kcal/gemini-prompt.js?v=2.5.45"></script>
+<script src="/app-kcal/app.js?v=2.5.45"></script>
 </body>
 </html>
