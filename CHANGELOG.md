@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.46
+agent: Claude
+change: Log box type-ahead — a row is picked when the finger lifts (not on click), so a tap still works after using iOS's Cut / Paste menu in the box; a finger that scrolls the list picks nothing.
+
 version: v2.5.45
 agent: Claude
 change: Per-item actions on a logged meal — open a meal, swipe an item left: ☆ save that item to My foods, ✏️ edit its amount, 🗑 remove it (Undo; removing the last item removes the meal). Item editor: weight in g/ml with −/+ (plus a linked “pcs” field when the AI counted pieces); every number scales and the meal total updates; “Numbers” opens the six values to fix one by hand. Saves on close, Undo on the toast. Meal ✏️ is name-only when the meal has items. AI now returns a piece count for countable food (prompt kcal-3.4).

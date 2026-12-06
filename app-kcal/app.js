@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.45';
+  const VERSION = '2.5.46';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1194,17 +1194,27 @@
   }
   $('#mealText').addEventListener('input', renderSuggest);
   $('#mealText').addEventListener('focus', renderSuggest);
-  $('#mealText').addEventListener('blur', () => setTimeout(() => { $('#suggest').hidden = true; }, 180));
-  $('#suggest').addEventListener('pointerdown', (e) => e.preventDefault()); // keep focus while tapping a row
-  $('#suggest').addEventListener('click', (e) => {
-    if (e.target.closest('[data-manage]')) { $('#suggest').hidden = true; $('#mealText').blur(); openFoods(); return; }
-    const b = e.target.closest('[data-s]'); if (!b) return; const x = sugView[+b.dataset.s];
+  // A row is picked on the finger lifting (pointerup), not on "click": after iOS's Cut / Paste menu the
+  // next click can be swallowed. A finger that moved (scrolling the list) picks nothing.
+  let sgDown = null; let sgPicked = 0;
+  $('#mealText').addEventListener('blur', () => setTimeout(() => { if (!sgDown) $('#suggest').hidden = true; }, 250));
+  $('#suggest').addEventListener('pointerdown', (e) => { e.preventDefault(); sgDown = { x: e.clientX, y: e.clientY }; }); // keep focus while tapping a row
+  $('#suggest').addEventListener('pointercancel', () => { sgDown = null; });
+  $('#suggest').addEventListener('pointerup', (e) => {
+    const d = sgDown; sgDown = null;
+    if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) return;
+    sgPicked = Date.now(); pickSuggest(e.target);
+  });
+  $('#suggest').addEventListener('click', (e) => { if (Date.now() - sgPicked > 700) pickSuggest(e.target); });
+  function pickSuggest(t) {
+    if (t.closest('[data-manage]')) { $('#suggest').hidden = true; $('#mealText').blur(); openFoods(); return; }
+    const b = t.closest('[data-s]'); if (!b) return; const x = sugView[+b.dataset.s];
     $('#suggest').hidden = true; $('#mealText').blur();
     if (x.kind === 'gc') { $('#mealText').value = ''; openGC(); return; }
     if (x.kind === 'sw') { $('#mealText').value = ''; openSW(); return; }
     if (x.kind === 'sb') { $('#mealText').value = ''; openMenu('sb'); return; }
     $('#mealText').value = ''; updateAddBtn(); openAmount(x.f);
-  });
+  }
 
   // Amount sheet: portions (slices, glasses, scoops…) or grams/ml → scaled values → Add
   let af = null; // { f, mode: 'p' | 'w' }
