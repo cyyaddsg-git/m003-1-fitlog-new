@@ -1,0 +1,78 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+:root{--bg:#f1f8f7;--card:#fff;--ink:#0f2524;--mut:#5f7574;--line:#dcebe9;--ac:#0a9c97;--acs:#dcf4f2;--am:#d99a00;--sh:0 1px 2px rgba(15,37,36,.05),0 4px 14px rgba(15,37,36,.06)}
+*{box-sizing:border-box}body{margin:0;background:#cfdcdb;font:15px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink);display:flex;gap:28px;padding:28px}
+.ph{width:393px;height:852px;border-radius:48px;overflow:hidden;position:relative;background:#8f9b9b;box-shadow:0 0 0 10px #0f2524}
+.sh{position:absolute;left:0;right:0;bottom:0;top:118px;background:var(--bg);border-radius:24px 24px 0 0;padding:8px 16px 30px;display:flex;flex-direction:column;gap:9px}
+.hdl{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center}
+.st{display:grid;grid-template-columns:44px 1fr 44px;align-items:center}.st h2{margin:0;text-align:center;font-size:20px}
+.x{width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;font-size:16px}
+.i{width:32px;height:32px;border-radius:50%;border:1.5px solid var(--ac);color:var(--ac);display:grid;place-items:center;font:italic 700 15px Georgia,serif;justify-self:end}
+.for{text-align:center;font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--mut)}
+.g{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:14px 16px;display:flex;justify-content:space-between;font-size:16px}.g b{font-weight:700}
+.gon{background:#fff;border:2px solid var(--ac);border-radius:18px;padding:12px 14px}
+.gt{display:flex;justify-content:space-between;font-size:16px;padding-bottom:10px;border-bottom:1px solid var(--line)}.gt span:before{content:'✓ ';color:var(--ac);font-weight:800}
+.pl{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mut);margin:10px 0 6px}
+.pls{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.pls span{background:#f3f8f7;border-radius:12px;text-align:center;padding:5px 0;font-size:11px;color:var(--mut)}.pls b{display:block;font-size:16px;color:var(--ink)}
+.pls .on{background:var(--acs);box-shadow:inset 0 0 0 2px var(--ac);color:var(--ac)}.pls .on b{color:var(--ac)}.pls .dis{opacity:.45}
+.cr{display:flex;justify-content:space-between;align-items:center;margin-top:10px}.cr b{font-size:16px}
+.tog{width:50px;height:30px;border-radius:99px;background:var(--ac);position:relative}.tog:after{content:'';position:absolute;right:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff}
+.wk{font-size:12.5px;font-weight:600;color:var(--mut);margin:8px 0 4px}
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.c{display:flex;flex-direction:column;align-items:center;padding:4px 0 5px;border-radius:12px;position:relative}
+.c .w{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px}
+.c .n{font-size:10.5px;color:var(--mut);margin-top:-1px}
+.c.d1 .w{background:var(--ac);color:#fff}
+.c .bar{width:16px;height:46px;border-radius:6px;background:var(--bg);display:flex;align-items:flex-end;overflow:hidden;margin:3px 0}
+.c .bar i{display:block;width:100%;border-radius:6px}.tH{background:#0a9c97}.tM{background:#7fd1cc}.tL{background:#cdeeea}
+.c b{font-size:12px}.c small{font-size:10.5px;color:var(--mut);line-height:1.25}
+.c.today{background:var(--acs)}
+.c.past{opacity:.38}
+.c.sel{box-shadow:inset 0 0 0 2px var(--am);background:#fff8e6}
+.c .sw{position:absolute;top:-5px;right:-2px;background:var(--am);color:#fff;border-radius:99px;font-size:9.5px;font-weight:800;padding:0 4px}
+.act{display:flex;justify-content:center;gap:8px;min-height:30px;margin-top:6px}
+.pill{border-radius:99px;padding:5px 14px;font-weight:700;font-size:13.5px;background:var(--ac);color:#fff}
+.lnk{color:var(--ac);font-weight:650;font-size:13.5px;padding:5px 4px}
+.avg{text-align:center;font-size:13.5px;color:var(--mut);margin-top:4px}.avg b{color:var(--ink)}
+.toast{position:absolute;left:16px;right:16px;bottom:30px;background:#0f2524;color:#fff;border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;font-weight:600;font-size:14px}.toast b{color:#7fe0db}
+.cap{font:600 13px system-ui;text-align:center;margin-top:10px;width:393px}
+.setup .strip{background:#f3f8f7;border-radius:14px;padding:4px 0;position:relative}
+.setup .c .w{background:none!important;color:var(--ink)!important}
+.drag .bars{transform:translateX(26px)}
+.fing{position:absolute;width:44px;height:44px;border-radius:50%;background:rgba(15,37,36,.18);border:2px solid rgba(255,255,255,.9);left:58%;top:62px;transform:translateX(-50%)}
+.fing:before{content:"⟷";position:absolute;top:-30px;left:50%;transform:translateX(-50%);font-size:22px;color:var(--mut)}
+.arr{position:absolute;top:108px;font-size:18px;color:var(--mut);font-weight:700}
+.ctl{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:8px}
+.ctl .nb{width:34px;height:34px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;font-weight:800;color:var(--ac)}
+.sm{color:var(--ac);font-weight:650;font-size:13.5px}
+.mv{position:absolute;inset:0;pointer-events:none}
+</style></head><body>
+<script>
+const T={H:[159,1384,100],M:[138,1300,87],L:[117,1216,74]};
+const L=['High','Med','Low'];const NM={H:'High',M:'Med',L:'Low'};
+const W='MTWTFSS',D=[7,8,9,10,11,12,13];
+function phone(o){
+  const cols=o.days.map((t,i)=>{const cl=['c'];if(!o.setup){if(i<2)cl.push('past');if(i===2)cl.push('today');}if(i===o.d1)cl.push('d1');if((o.sel||[]).includes(i))cl.push('sel');
+    return `<div class="${cl.join(' ')}">${(o.sw||[]).includes(i)?'<span class="sw">⇄</span>':''}<span class="w">${W[i]}</span>${o.setup?'':`<span class="n">${D[i]}</span>`}<span class="bar"><i class="t${t}" style="height:${T[t][2]}%"></i></span><b>${NM[t]}</b><small>${T[t][0]} g</small><small>${T[t][1].toLocaleString()}</small></div>`}).join('');
+  const avg=Math.round(o.days.reduce((s,t)=>s+T[t][1],0)/7).toLocaleString();
+  return `<div><div class="ph"><div class="sh"><div class="hdl"></div>
+  <div class="st"><span class="x">✕</span><h2>Mode</h2><span class="i">i</span></div>
+  <div class="for">FROM TODAY</div>
+  <div class="g"><span>Muscle build</span><b>1,780 kcal</b></div>
+  <div class="g"><span>Maintain</span><b>1,620 kcal</b></div>
+  <div class="gon"><div class="gt"><span>Fat loss</span><b>1,300 kcal</b></div>
+   <div class="pl">PROTEIN</div><div class="pls"><span class="dis"><b>85 g</b>Easier</span><span class="on"><b>106 g</b>Balanced</span><span><b>117 g</b>High</span></div>
+   <div class="cr"><b>Carb cycling</b><span class="tog"></span></div>
+   <div class="wk">${o.setup?'Weekly schedule':'Mon 7 – Sun 13 Dec'}</div>
+   <div class="${o.setup?'setup':''}"><div class="strip">${cols}${o.setup&&o.days[0]==='H'?'<span class="fing"></span>':''}</div></div>
+   ${o.setup?'<div class="ctl"><span class="nb">‹</span><span class="pill">Done</span><span class="nb">›</span></div>':`<div class="act">${o.act||''}</div>`}
+   ${o.setup?'':`<div class="avg">Week average <b>${avg} kcal</b></div>`}
+  </div>
+  ${o.toast?`<div class="toast"><span>${o.toast}</span><b>Undo</b></div>`:''}
+  </div></div><div class="cap">${o.cap}</div></div>`}
+const P='HMLHMLM'.split('');
+document.write(phone({setup:1,days:P,cap:'1 · Turn carb cycling on → slide to match your week<br>(or ‹ ›). Done'}));
+document.write(phone({days:P,d1:-1,act:'<span class="sm">Change weekly schedule</span>',cap:'2 · At rest: this week + one link.<br>Every week repeats your schedule'}));
+document.write(phone({days:P,d1:-1,sel:[3,5],act:'<span class="pill">⇄ Swap</span>',cap:'3 · Tap 2 upcoming days → “⇄ Swap”.<br>Past days can’t be picked'}));
+document.write(phone({days:'HMLLMHM'.split(''),d1:-1,sw:[3,5],act:'<span class="sm">Reset swap</span><span class="sm" style="color:var(--line)">·</span><span class="sm">Change weekly schedule</span>',toast:'Thu ⇄ Sat',cap:'4 · This week only. “Reset swap” shows only now.<br>Next Monday: your schedule again'}));
+</script></body></html>
