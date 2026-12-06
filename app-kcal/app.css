@@ -552,3 +552,18 @@ button.cd2.today { background: var(--accent-soft); }
 .simil .tg { display: flex; gap: 6px; flex: none; }
 .simil .tg button { border: 0; border-radius: 99px; padding: 7px 11px; font-weight: 650; font-size: .8rem; background: var(--card); box-shadow: var(--shadow); color: var(--muted); }
 .simil .tg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+
+/* ---------- 2.5.45: item rows swipe on the meal page; item editor ---------- */
+.mits { padding: 0; }
+.mits .swr { border-bottom: 1px solid var(--line); } .mits .swr:last-child { border-bottom: 0; }
+.mits .mrow.mit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; padding: 11px 14px; border-bottom: 0; min-height: 0; }
+.mits .mrow.mit .n { white-space: normal; }
+.itamt { display: flex; flex-direction: column; gap: 14px; padding: 18px 12px; }
+.itrow { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.itf { width: 100%; }
+.itamt .stepper.sm { grid-template-columns: 44px minmax(0, 1fr) 44px; width: 100%; }
+.itamt .stepper.sm .step { width: 44px; height: 44px; }
+.itamt .bignum.sm input { font-size: 1.7rem; width: 4.5ch; }
+.itamt.two .itf + .itf { border-top: 1px solid var(--line); padding-top: 10px; }
+.fold { display: flex; justify-content: space-between; align-items: center; border: 0; background: none; color: var(--accent); font-weight: 650; padding: 2px 4px; width: 100%; }
+.fold span { transition: transform .2s; } .fold[aria-expanded="true"] span { transform: rotate(90deg); }

@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.45
+agent: Claude
+change: Per-item actions on a logged meal — open a meal, swipe an item left: ☆ save that item to My foods, ✏️ edit its amount, 🗑 remove it (Undo; removing the last item removes the meal). Item editor: weight in g/ml with −/+ (plus a linked “pcs” field when the AI counted pieces); every number scales and the meal total updates; “Numbers” opens the six values to fix one by hand. Saves on close, Undo on the toast. Meal ✏️ is name-only when the meal has items. AI now returns a piece count for countable food (prompt kcal-3.4).
+
 version: v2.5.44
 agent: Claude
 change: Faster, leaner AI (prompt kcal-3.3) — the AI now gets only the saved/default foods whose names match the typed text (max 10; none for photo-only), no past meals, instead of the whole library + 40 meals (~35k → ~3k characters). Gemini thinking set to low (retries without it if a model refuses). Each model gets 25 s, not 60 s, before the next one is tried. Profile → “Where you usually eat” (optional) tells the AI local recipes/portions/drink habits; a restaurant named in the text wins. Amounts marked as guesses (“about”, “say”, “~”) are checked against the photo; firm ones (“2 prawns”, “ate half”) still win.

@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.44';
+  const VERSION = '2.5.45';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -385,12 +385,9 @@
     const na = new Set(e.na || []); const est = new Set(e.est || []);
     const v = (o, k) => na.has(k) ? '–' : r1(o[k]) + (est.has(k) ? '<sup>*</sup>' : '');
     const chips = [['p', 'Protein'], ['f', 'Fat'], ['c', 'Carbs'], ['su', 'Sugar'], ['fb', 'Fibre']].map(([k, l]) => `<div><b>${v(t, k)}</b>${l}</div>`).join('');
-    const items = (e.items || []).map((it) => {
-      const amt = it.amount ? `${r1(it.amount)} ${it.unit || 'g'}` : '';
-      const nm = esc(String(it.item || '').replace(/^\[lib\]\s*/i, ''));
-      return `<div class="mit"><span class="n">${nm}${amt && !nm.includes(String(r1(it.amount))) ? ` <span class="a">${amt}</span>` : ''}</span><b>${Math.round(num(it.kcal))}</b>
-        <span class="m">P ${r1(it.p)} · F ${r1(it.f)} · C ${r1(it.c)}${na.size ? '' : ` · Su ${v(it, 'su')} · Fb ${v(it, 'fb')}`}</span></div>`;
-    }).join('');
+    const items = (e.items || []).map((it, i) => `<div class="swr" data-i="${i}"><div class="swa">${['save', 'edit', 'del'].map((a) => `<button type="button" class="${a}" data-act="${a}" aria-label="${{ save: 'Save', edit: 'Edit', del: 'Delete' }[a]}">${IC[a]}</button>`).join('')}</div>
+        <button class="mrow mit" type="button"><span class="n">${esc(cleanName(it.item))}${amtLabel(it) ? ` <span class="a">${amtLabel(it)}</span>` : ''}</span><b>${Math.round(num(it.kcal))}</b>
+        <span class="m">P ${r1(it.p)} · F ${r1(it.f)} · C ${r1(it.c)}${na.size ? '' : ` · Su ${v(it, 'su')} · Fb ${v(it, 'fb')}`}</span></button></div>`).join('');
     const notes = [...(e.notes || []), ...(e.input ? [`You wrote: “${e.input}”`] : [])];
     $('#mealBody').innerHTML = `<div class="mh"><h3>${esc(e.name)}</h3><div class="sub">${day} · ${timeOf(e)}</div>
         <div class="kc">${Math.round(num(t.kcal)).toLocaleString()} <small>kcal</small></div></div>
@@ -401,6 +398,19 @@
     document.querySelectorAll('.sheet-bg').forEach((x) => { x.hidden = true; });
     $('#mealSheet').hidden = false;
   }
+  const amtLabel = (it) => (num(it.amount) ? `${num(it.count) ? `${r1(it.count)} ${num(it.count) === 1 ? 'pc' : 'pcs'} · ` : ''}${r1(it.amount)} ${it.unit || 'g'}` : '');
+  const sumItems = (items) => { const t = {}; KEYS.forEach((k) => { t[k] = k === 'kcal' ? items.reduce((s, it) => s + Math.round(num(it.kcal)), 0) : r1(items.reduce((s, it) => s + num(it[k]), 0)); }); return t; };
+  bindSwipe($('#mealBody'), (act, r) => itemAction(act, +r.dataset.i), (r) => openItem(+r.dataset.i));
+  function itemAction(act, i) {
+    const m = mealOpen; const fm = m && findMeal(m.id); if (!fm || !fm.e.items[i]) return;
+    if (act === 'edit') { openItem(i); return; }
+    if (act === 'save') { backTo = { meal: m.id, hist: m.hist }; openSave(fm.e, fm.e.items.length > 1 ? i + 1 : 0); return; }
+    const e = fm.e; const it = e.items[i]; const before = e.total;
+    if (e.items.length === 1) { closeMeal(); mealAction('del', m.id, m.hist); return; }
+    e.items.splice(i, 1); e.total = sumItems(e.items); e.edited = true; save('log'); renderAll(); if (m.hist) renderHist(); openMeal(m.id, m.hist);
+    toast(`Removed ${cleanName(it.item)}`, 5000, { label: 'Undo', fn: () => {
+      e.items.splice(i, 0, it); e.total = before; save('log'); renderAll(); if (mealOpen && mealOpen.id === m.id) openMeal(m.id, m.hist); } });
+  }
   function closeMeal() { const m = mealOpen; mealOpen = null; closeSheets(); if (m && m.hist) { renderHist(); $('#histSheet').hidden = false; } }
   $('#mealClose').addEventListener('click', closeMeal);
   $('#mealSheet').addEventListener('click', (e) => { if (e.target.id === 'mealSheet') closeMeal(); });
@@ -410,6 +420,58 @@
     if (findMeal(b.meal || b.id)) openMeal(b.meal || b.id, b.hist);
     else if (b.hist) { renderHist(); $('#histSheet').hidden = false; }
   }
+
+  // ---------- item editor: weight (and pieces, when the AI counted them) scale every number ----------
+  let itEd = null; // { id, hist, i, orig, per (values per g|ml), perPc (g|ml per piece) }
+  const IF = () => [...document.querySelectorAll('#itNums input')];
+  function openItem(i) {
+    const m = mealOpen; const fm = m && findMeal(m.id); const it = fm && fm.e.items[i]; if (!it) return;
+    const amt = num(it.amount); const cnt = num(it.count);
+    itEd = { id: m.id, hist: m.hist, i, orig: JSON.parse(JSON.stringify(it)), per: amt ? scale(V(it), 1 / amt, true) : null, perPc: cnt && amt ? amt / cnt : null };
+    $('#itName').textContent = cleanName(it.item);
+    $('#itAmt').hidden = !amt; $('#itCountF').hidden = !itEd.perPc; $('#itAmt').classList.toggle('two', !!itEd.perPc);
+    $('#itUnit').textContent = it.unit || 'g';
+    $('#itW').value = amt ? r1(amt) : ''; $('#itC').value = cnt ? r1(cnt) : '';
+    IF().forEach((x) => { x.value = x.dataset.k === 'kcal' ? Math.round(num(it.kcal)) : r1(it[x.dataset.k]); });
+    $('#itWas').textContent = `Logged: ${amtLabel(it) ? amtLabel(it) + ' · ' : ''}${Math.round(num(it.kcal))} kcal`;
+    $('#itNums').hidden = !!amt; $('#itFold').hidden = !amt; $('#itFold').setAttribute('aria-expanded', 'false');
+    renderItOut(); closeSheets(); $('#itSheet').hidden = false;
+  }
+  const itVals = () => { const o = {}; IF().forEach((x) => { o[x.dataset.k] = x.dataset.k === 'kcal' ? Math.round(num(x.value)) : r1(x.value); }); return o; };
+  function renderItOut() { const v = itVals(); $('#itOut').innerHTML = `<b>${v.kcal} kcal</b><div>P ${v.p} · F ${v.f} · C ${v.c} · Su ${v.su} · Fb ${v.fb}</div>`; }
+  function itScale() { // weight changed → every number follows
+    const w = num($('#itW').value); if (!itEd.per) return;
+    const v = scale(itEd.per, w); IF().forEach((x) => { x.value = v[x.dataset.k]; }); renderItOut();
+  }
+  $('#itW').addEventListener('input', () => { if (itEd.perPc) $('#itC').value = r1(num($('#itW').value) / itEd.perPc); itScale(); });
+  $('#itC').addEventListener('input', () => { $('#itW').value = r1(num($('#itC').value) * itEd.perPc); itScale(); });
+  $('#itAmt').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-st]'); if (!b || !itEd) return;
+    const d = +b.dataset.d;
+    if (b.dataset.st === 'c') { $('#itC').value = Math.max(0.5, r1(num($('#itC').value) + d)); $('#itC').dispatchEvent(new Event('input')); }
+    else { const st = (itEd.orig.unit === 'ml' ? 25 : 10) * d; $('#itW').value = Math.max(0, Math.round((num($('#itW').value) + st) / Math.abs(st)) * Math.abs(st)); $('#itW').dispatchEvent(new Event('input')); }
+  });
+  // A number typed by hand becomes the new base for later weight changes.
+  $('#itNums').addEventListener('input', () => { const w = num($('#itW').value); if (w && itEd.per) itEd.per = scale(itVals(), 1 / w, true); renderItOut(); });
+  $('#itFold').addEventListener('click', () => { const open = $('#itNums').hidden; $('#itNums').hidden = !open; $('#itFold').setAttribute('aria-expanded', String(open)); });
+  function itDone() {
+    if (!itEd) return; const ed = itEd; itEd = null;
+    const fm = findMeal(ed.id); const e = fm && fm.e;
+    if (e && e.items[ed.i]) {
+      const w = num($('#itW').value);
+      const upd = { ...ed.orig, ...itVals() }; delete upd.kcalAI;
+      if (num(ed.orig.amount) && w) upd.amount = r1(w);
+      if (ed.perPc) upd.count = r1(num($('#itC').value));
+      if (JSON.stringify(upd) !== JSON.stringify(ed.orig)) {
+        const before = e.total; e.items[ed.i] = upd; e.total = sumItems(e.items); e.edited = true; save('log'); renderAll(); if (ed.hist) renderHist();
+        toast(`${cleanName(upd.item)}${amtLabel(upd) ? ' · ' + amtLabel(upd) : ''}`, 5000, { label: 'Undo', fn: () => {
+          e.items[ed.i] = ed.orig; e.total = before; save('log'); renderAll(); if (mealOpen && mealOpen.id === ed.id) openMeal(ed.id, ed.hist); } });
+      }
+    }
+    $('#itSheet').hidden = true; openMeal(ed.id, ed.hist);
+  }
+  $('#itClose').addEventListener('click', itDone);
+  $('#itSheet').addEventListener('click', (e) => { if (e.target.id === 'itSheet') itDone(); });
 
   // ---------- water: cup buttons add; ↶ undoes the last add ----------
   const waterGoal = () => { const w = +profile.weight; return w ? Math.max(1500, Math.round(w * 35 / 250) * 250) : 2000; };
@@ -552,6 +614,7 @@
   function toEntry(res, text) {
     const items = res.items.map((it) => {
       const o = { item: String(it.item || 'Item'), amount: num(it.amount) || null, unit: it.unit === 'ml' ? 'ml' : (num(it.amount) ? 'g' : null) };
+      if (num(it.count) > 0 && o.amount) o.count = r1(it.count);
       KEYS.forEach((k) => { o[k] = k === 'kcal' ? Math.round(num(it[k])) : r1(it[k]); });
       // kcal must agree with the macros (Atwater: 4 P, 4 C − 2 per g fibre, 9 F, 7 alcohol).
       // More than 15% apart → the macros win; a read nutrition label is always within that.
@@ -654,7 +717,7 @@
     closeSheets();
     creating = true;
     editing = { id: newId(), name, input: '', items: [], notes: [], total: { kcal: 0, p: 0, f: 0, c: 0, su: 0, fb: 0 }, confidence: 'high', model: 'manual' };
-    $('#eName').value = name;
+    $('#eName').value = name; $('#eNums').hidden = false;
     Object.values(EF).forEach((s) => { $(s).value = ''; });
     formBase = null;
     $('#entryAdd').hidden = false;
@@ -670,7 +733,7 @@
     creating = false;
     $('#entryAdd').hidden = true;
     $('#entryTitle').textContent = 'Meal';
-    $('#eName').value = editing.name;
+    $('#eName').value = editing.name; $('#eNums').hidden = !!(editing.items || []).length;
     Object.entries(EF).forEach(([k, s]) => { $(s).value = editing.total?.[k] ?? 0; });
     captureForm();
     $('#entrySheet').hidden = false;
@@ -1025,7 +1088,7 @@
 
   // Save sheet
   let sf = null; // { cands, i, basis }
-  function openSave(entry) {
+  function openSave(entry, pick = 0) {
     const items = entry.items || [];
     const amts = items.map(amountOf);
     const sameUnit = amts.length && amts.every((a) => a.amt && a.unit === amts[0].unit);
@@ -1035,7 +1098,7 @@
     if (items.length > 1) items.forEach((it, k) => cands.push({ label: cleanName(it.item), name: cleanName(it.item), v: V(it), amt: amts[k].amt, unit: amts[k].unit }));
     sf = { cands, i: 0, basis: null, repOn: true };
     $('#sfPick').innerHTML = cands.length > 1 ? cands.map((c, k) => `<button class="chip" type="button" data-k="${k}">${esc(c.label)}</button>`).join('') : '';
-    pickCand(0); closeSheets(); $('#foodSheet').hidden = false;
+    pickCand(Math.min(pick, cands.length - 1)); closeSheets(); $('#foodSheet').hidden = false;
   }
   function pickCand(k) {
     sf.i = k; const c = sf.cands[k];
