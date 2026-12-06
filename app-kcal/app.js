@@ -219,11 +219,26 @@
   const CYCLE = ['H', 'M', 'L', 'H', 'M', 'L', 'M'];
   const DAYTYPE = { H: 'High', M: 'Medium', L: 'Low' };
   const cycAllowed = (prot) => (prot === 'B' || prot === 'H') && String(profile.act || '1.2') !== '1.2';
-  const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
-  function cycleDay(plan, key) {
-    if (!plan || !plan.cyc || !plan.day1 || !cycAllowed(plan.prot) || key < plan.day1) return null;
-    return CYCLE[((daysBetween(plan.day1, key) % 7) + 7) % 7];
+  // Weekly schedule: plan.wk = 7 letters, Mon…Sun. Older plans kept a Day 1 date (day1) or weekday (dow).
+  const DEF_WK = 'HMLHMLM';
+  const wkOk = (w) => typeof w === 'string' && /^[HML]{7}$/.test(w);
+  function weekOf(plan) {
+    if (wkOk(plan?.wk)) return plan.wk;
+    const dow = plan?.day1 ? new Date(plan.day1 + 'T12:00:00').getDay() : plan?.dow;
+    if (dow == null) return DEF_WK;
+    return [1, 2, 3, 4, 5, 6, 0].map((d) => CYCLE[(d - dow + 7) % 7]).join('');
   }
+  const monIdx = (key) => (new Date(key + 'T12:00:00').getDay() + 6) % 7;
+  const addDays = (key, n) => { const d = new Date(key + 'T12:00:00'); d.setDate(d.getDate() + n); return keyOf(d); };
+  const weekKeys = (key) => { const m = addDays(key, -monIdx(key)); return [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(m, i)); };
+  const schedDay = (plan, key) => weekOf(plan)[monIdx(key)];
+  // profile.cycDay = { 'YYYY-MM-DD': 'H'|'M'|'L' } — swapped days (this week only; past ones stay as history).
+  function cycleDay(plan, key) {
+    if (!plan || !plan.cyc || !cycAllowed(plan.prot)) return null;
+    if (!wkOk(plan.wk) && plan.day1 && key < plan.day1) return null;
+    return profile.cycDay?.[key] || schedDay(plan, key);
+  }
+  const swapped = (key) => { const p = planOn(key); const c = profile.cycDay?.[key]; return !!(c && p?.cyc && c !== schedDay(p, key)); };
   function applyCycle(t, type) {
     if (!type || type === 'M') return { ...t, dayType: type || null };
     let c = Math.round(t.c * (type === 'H' ? 1.15 : 0.85));
@@ -252,15 +267,13 @@
       plan = { ...plan, cyc: false, day1: null };
     } else {
       profile.goal = plan.goal;
-      profile.prefs = { ...(profile.prefs || {}), [plan.goal]: { prot: plan.prot, cyc: plan.cyc, dow: plan.dow ?? (profile.prefs?.[plan.goal]?.dow ?? 1) } };
+      profile.prefs = { ...(profile.prefs || {}), [plan.goal]: { prot: plan.prot, cyc: plan.cyc, wk: plan.cyc ? weekOf(plan) : weekOf(profile.prefs?.[plan.goal]) } };
     }
-    pl[key] = { goal: plan.goal, prot: plan.prot, cyc: !!plan.cyc, day1: plan.cyc ? plan.day1 : null };
+    pl[key] = { goal: plan.goal, prot: plan.prot, cyc: !!plan.cyc, ...(plan.cyc ? { wk: weekOf(plan) } : {}) };
     profile.planLog = pl;
     save('profile'); renderAll();
   }
   const setGoal = (g, key) => { const pr = profile.prefs?.[g] || {}; setPlan({ goal: g, prot: pr.prot || 'B', cyc: false, day1: null }, key); };
-  // First date on/after `from` that falls on weekday `dow` (0 = Sun … 6 = Sat).
-  function nextDow(from, dow) { const d = new Date(from + 'T12:00:00'); while (d.getDay() !== dow) d.setDate(d.getDate() + 1); return keyOf(d); }
 
   // ---------- day (local calendar date, not UTC) ----------
   let dayOffset = 0;
@@ -1362,10 +1375,62 @@
   }
 
   // ---------- mode sheet: goal → protein level → carb cycling ----------
+  // ---------- carb cycling week: weekly schedule (slide) + this-week swaps ----------
+  let cycSetup = false; let cycPick = [];
+  const rotWk = (wk, n) => { n = ((n % 7) + 7) % 7; return wk.slice(7 - n) + wk.slice(0, 7 - n); };
+  const wdShort = (k) => fmtDay(k, { weekday: 'short' });
+  // A new schedule applies from today; swaps on today and later days are dropped (they were for the old one).
+  function setSchedule(wk) {
+    const today = keyOf(new Date()); const plan = planOn(modeKey);
+    const cd = { ...(profile.cycDay || {}) }; Object.keys(cd).forEach((k) => { if (k >= today) delete cd[k]; });
+    profile.cycDay = cd;
+    setPlan({ ...plan, cyc: true, wk }, modeKey);
+  }
+  function setCycDay(prev) { profile.cycDay = prev; save('profile'); renderAll(); if (!$('#modeSheet').hidden) renderMode(); }
+  function swapDays(a, b) {
+    const prev = { ...(profile.cycDay || {}) }; const cd = { ...prev };
+    const ta = cycleDay(planOn(a), a); const tb = cycleDay(planOn(b), b);
+    const put = (k, t) => { if (t === schedDay(planOn(k), k)) delete cd[k]; else cd[k] = t; };
+    put(a, tb); put(b, ta); cycPick = [];
+    setCycDay(cd);
+    const [x, y] = [a, b].sort();
+    toast(`${wdShort(x)} ⇄ ${wdShort(y)}`, 2800, { label: 'Undo', fn: () => setCycDay(prev) });
+  }
+  function resetSwaps() {
+    const today = keyOf(new Date()); const prev = { ...(profile.cycDay || {}) }; const cd = { ...prev };
+    weekKeys(today).forEach((k) => { if (k >= today) delete cd[k]; });
+    cycPick = []; setCycDay(cd);
+    toast('Swap reset', 2800, { label: 'Undo', fn: () => setCycDay(prev) });
+  }
+  function cycWeekHtml(g, plan) {
+    const bar = (type, c, mx) => `<span class="bar"><i class="t${type || 'M'}" style="height:${(c / mx) * 100}%"></i></span>`;
+    const label = (type) => (type ? DAYTYPE[type].replace('Medium', 'Med') : '—');
+    if (cycSetup) {
+      const wk = weekOf(plan); const cols = [...wk].map((type) => ({ type, t: applyCycle(g, type) }));
+      const mx = Math.max(...cols.map((x) => x.t.c));
+      return `<div class="lb2">Weekly schedule</div>
+        <div class="strip setup" id="cycStrip">${cols.map((x, i) => `<div class="cd2"><span class="w2">${'MTWTFSS'[i]}</span>${bar(x.type, x.t.c, mx)}<b>${label(x.type)}</b><small>${x.t.c} g</small><small>${x.t.kcal.toLocaleString()}</small></div>`).join('')}</div>
+        <div class="cact"><button type="button" class="nb" data-sh="-1" aria-label="Earlier">‹</button><button type="button" class="cpill" id="cycDone">Done</button><button type="button" class="nb" data-sh="1" aria-label="Later">›</button></div>`;
+    }
+    const today = keyOf(new Date()); const ks = weekKeys(today);
+    const cols = ks.map((k) => { const t = k >= today ? applyCycle(g, cycleDay(plan, k)) : targetOn(k); return { k, t, type: t?.dayType || null }; });
+    const mx = Math.max(...cols.map((x) => x.t?.c || 0), 1);
+    cycPick = cycPick.filter((k) => k >= today && ks.includes(k));
+    const anySw = ks.some((k) => k >= today && swapped(k));
+    const sum = cols.reduce((x, c) => x + (c.t?.kcal || 0), 0);
+    const acts = cycPick.length === 2
+      ? '<button type="button" class="cpill" id="cycSwap">⇄ Swap</button>'
+      : `${anySw ? '<button type="button" class="clink" id="cycReset">Reset swap</button><span class="cdot">·</span>' : ''}<button type="button" class="clink" id="cycEdit">Change weekly schedule</button>`;
+    return `<div class="lb2">${wdShort(ks[0])} ${+ks[0].slice(8)}${ks[0].slice(5, 7) !== ks[6].slice(5, 7) ? ' ' + fmtDay(ks[0], { month: 'short' }) : ''} – ${wdShort(ks[6])} ${+ks[6].slice(8)} ${fmtDay(ks[6], { month: 'short' })}</div>
+      <div class="strip" id="cycStrip">${cols.map((x, i) => `<button type="button" class="cd2${x.k === today ? ' today' : ''}${x.k < today ? ' past' : ''}${cycPick.includes(x.k) ? ' pick' : ''}" data-day="${x.k}"${x.k < today ? ' disabled' : ''}>
+        ${swapped(x.k) ? '<span class="sw">⇄</span>' : ''}<span class="w2">${'MTWTFSS'[i]}</span><span class="dn">${+x.k.slice(8)}</span>${bar(x.type, x.t?.c || 0, mx)}<b>${label(x.type)}</b><small>${x.t?.c ?? '–'} g</small><small>${x.t ? x.t.kcal.toLocaleString() : '–'}</small></button>`).join('')}</div>
+      <div class="cact">${acts}</div>
+      <div class="avg">Week average <b>${Math.round(sum / 7).toLocaleString()} kcal</b></div>`;
+  }
   let modeKey = null;
   function openMode(key = dayKey()) {
     if (!targetsFor(profile)) { openProfile(); return; }
-    modeKey = key; renderMode(); closeSheets(); $('#modeSheet').hidden = false;
+    modeKey = key; cycSetup = false; cycPick = []; renderMode(); closeSheets(); $('#modeSheet').hidden = false;
   }
   function renderMode() {
     const key = modeKey; const today = keyOf(new Date()); const past = key < today;
@@ -1384,18 +1449,7 @@
       if (!past) {
         const allowed = cycAllowed(plan.prot); const on = plan.cyc && allowed;
         cyc = `<div class="cycrow${allowed ? '' : ' off'}"><span>Carb cycling</span><button type="button" class="tog${on ? ' on' : ''}" id="cycTog" role="switch" aria-checked="${on}"${allowed ? '' : ' disabled'}></button></div>`;
-        if (on) {
-          // One row: fixed weekday columns (Mon…Sun). Tap a day's letter to make it Day 1; the pattern turns with it.
-          const dow1 = new Date(plan.day1 + 'T12:00:00').getDay(); const todayDow = new Date().getDay();
-          const cols = [1, 2, 3, 4, 5, 6, 0].map((d) => { const type = CYCLE[(d - dow1 + 7) % 7]; return { d, type, t: applyCycle(g, type) }; });
-          const sum = cols.reduce((x, c) => x + c.t.kcal, 0);
-          const mx = Math.max(...cols.map((x) => x.t.c));
-          cyc += `<div class="lb2">Tap a day to make it Day 1<span>Starts ${fmtDay(plan.day1, { weekday: 'short', day: 'numeric', month: 'short' })}</span></div>
-            <div class="strip">${cols.map((x) => `<button type="button" class="cd2${x.d === todayDow ? ' today' : ''}" data-dow="${x.d}" aria-pressed="${x.d === dow1}">
-              <span class="w2">${'SMTWTFS'[x.d]}</span>
-              <span class="bar"><i class="t${x.type}" style="height:${(x.t.c / mx) * 100}%"></i></span><b>${DAYTYPE[x.type].replace('Medium', 'Med')}</b><small>${x.t.c} g</small><small>${x.t.kcal.toLocaleString()}</small></button>`).join('')}</div>
-            <div class="avg">Week average <b>${Math.round(sum / 7).toLocaleString()} kcal</b></div>`;
-        }
+        if (on) cyc += cycWeekHtml(g, plan);
       }
       return `<div class="gcard on"><div class="gtop"><span>${g.name}</span><b>${g.kcal.toLocaleString()} kcal</b></div>
         <div class="plab">Protein</div><div class="pls">${levels}</div>${cyc}</div>`;
@@ -1407,16 +1461,46 @@
     const gb = e.target.closest('[data-g]');
     if (gb) { const pr = profile.prefs?.[gb.dataset.g] || {}; const g = gb.dataset.g;
       const prot = pr.prot || 'B'; const cyc = !!pr.cyc && cycAllowed(prot) && key >= keyOf(new Date());
-      setPlan({ goal: g, prot, cyc, day1: cyc ? nextDow(keyOf(new Date()), pr.dow ?? 1) : null, dow: pr.dow }, key); renderMode(); return; }
+      setPlan({ goal: g, prot, cyc, wk: weekOf(pr) }, key); renderMode(); return; }
     const pb = e.target.closest('[data-p]');
     if (pb && !pb.disabled) { const prot = pb.dataset.p; setPlan({ ...plan, prot, cyc: plan.cyc && cycAllowed(prot) }, key); renderMode(); return; }
     if (e.target.closest('#cycTog') && !e.target.closest('#cycTog').disabled) {
-      const dow = profile.prefs?.[plan.goal]?.dow ?? 1;
-      setPlan(plan.cyc ? { ...plan, cyc: false, day1: null } : { ...plan, cyc: true, dow, day1: nextDow(keyOf(new Date()), dow) }, key); renderMode(); return;
+      cycPick = [];
+      if (plan.cyc) { cycSetup = false; setPlan({ ...plan, cyc: false }, key); } else { cycSetup = true; setSchedule(weekOf(profile.prefs?.[plan.goal])); }
+      renderMode(); return;
     }
-    const db = e.target.closest('[data-dow]');
-    if (db) { const dow = +db.dataset.dow; setPlan({ ...plan, cyc: true, dow, day1: nextDow(keyOf(new Date()), dow) }, key); renderMode(); }
+    const sh = e.target.closest('[data-sh]');
+    if (sh) { setSchedule(rotWk(weekOf(planOn(key)), +sh.dataset.sh)); renderMode(); return; }
+    if (e.target.closest('#cycDone')) { cycSetup = false; renderMode(); return; }
+    if (e.target.closest('#cycEdit')) { cycSetup = true; cycPick = []; renderMode(); return; }
+    if (e.target.closest('#cycSwap') && cycPick.length === 2) { swapDays(...cycPick); return; }
+    if (e.target.closest('#cycReset')) { resetSwaps(); return; }
+    const db = e.target.closest('[data-day]');
+    if (db && !db.disabled) {
+      const k = db.dataset.day;
+      cycPick = cycPick.includes(k) ? cycPick.filter((x) => x !== k) : [...cycPick, k].slice(-2);
+      renderMode();
+    }
   });
+  // Slide the weekly schedule: drag the strip sideways, it snaps to whole days and wraps.
+  let cycDrag = null;
+  $('#modeOpts').addEventListener('pointerdown', (e) => {
+    const st = e.target.closest('#cycStrip.setup'); if (!st) return;
+    cycDrag = { x: e.clientX, w: st.offsetWidth / 7, st, dx: 0 };
+  });
+  $('#modeOpts').addEventListener('pointermove', (e) => {
+    if (!cycDrag) return;
+    cycDrag.dx = e.clientX - cycDrag.x;
+    cycDrag.st.querySelectorAll('.cd2').forEach((c) => { c.style.transform = `translateX(${cycDrag.dx}px)`; });
+  });
+  const cycDragEnd = () => {
+    if (!cycDrag) return; const d = cycDrag; cycDrag = null;
+    const n = Math.round(d.dx / d.w);
+    d.st.querySelectorAll('.cd2').forEach((c) => { c.style.transform = ''; });
+    if (n) { setSchedule(rotWk(weekOf(planOn(modeKey)), n)); renderMode(); }
+  };
+  $('#modeOpts').addEventListener('pointerup', cycDragEnd);
+  $('#modeOpts').addEventListener('pointercancel', cycDragEnd);
 
   // ---------- info card: how your goal is made → your choices → safety ----------
   function openInfo(key = modeKey || keyOf(new Date())) {
@@ -1451,7 +1535,7 @@
           <div class="wl">${CYCLE.map((c) => `<span>${c}</span>`).join('')}</div>
           <div class="need">High +15% · Low −15% carbs · needs <b>Balanced or High</b> protein and not Sedentary</div>
           <ul class="cyc"><li><b>Short or over? Let it go.</b> Don't carry it to tomorrow; the week evens out.</li>
-            <li><b>Exercise is expected on High days.</b> Pick Day 1 so High lands on training days.</li></ul>
+            <li><b>Exercise is expected on High days.</b> Set your weekly schedule so High lands on training days.</li></ul>
           <div class="cyct"><span class="h">Day</span><span class="h">Training</span><span class="h">Active kcal</span>
             <b class="tH">High</b><span>Hardest session: weights or intervals</span><span>300–500</span>
             <b class="tM">Med</b><span>Light session or steady cardio</span><span>200–300</span>
