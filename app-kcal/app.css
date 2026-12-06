@@ -567,3 +567,12 @@ button.cd2.today { background: var(--accent-soft); }
 .itamt.two .itf + .itf { border-top: 1px solid var(--line); padding-top: 10px; }
 .fold { display: flex; justify-content: space-between; align-items: center; border: 0; background: none; color: var(--accent); font-weight: 650; padding: 2px 4px; width: 100%; }
 .fold span { transition: transform .2s; } .fold[aria-expanded="true"] span { transform: rotate(90deg); }
+
+/* ---------- 2.5.49: carb cycling — let it go, exercise on High days, training table ---------- */
+.cyc { margin: 10px 0 0; padding-left: 18px; font-size: .8rem; display: grid; gap: 4px; }
+.cyc b { font-weight: 700; }
+.cyct { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; margin-top: 10px; font-size: .78rem; }
+.cyct .h { color: var(--muted); font-weight: 700; font-size: .68rem; letter-spacing: .05em; text-transform: uppercase; }
+.cyct b { border-radius: 99px; padding: 2px 9px; font-size: .74rem; text-align: center; color: var(--ink); }
+.cyct b.tH { color: #fff; }
+.cyct span:nth-child(3n) { text-align: right; font-variant-numeric: tabular-nums; }

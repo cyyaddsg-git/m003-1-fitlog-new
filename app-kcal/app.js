@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.48';
+  const VERSION = '2.5.49';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1449,7 +1449,13 @@
         <div class="choice"><div class="ch"><b>Carb cycling</b><span>same week total</span></div>
           <div class="wk">${wk.map((x, i) => `<i class="t${CYCLE[i]}" style="height:${(x.c / mx) * 100}%"></i>`).join('')}</div>
           <div class="wl">${CYCLE.map((c) => `<span>${c}</span>`).join('')}</div>
-          <div class="need">High +15% · Low −15% carbs · needs <b>Balanced or High</b> protein and not Sedentary</div></div>
+          <div class="need">High +15% · Low −15% carbs · needs <b>Balanced or High</b> protein and not Sedentary</div>
+          <ul class="cyc"><li><b>Short or over? Let it go.</b> Don't carry it to tomorrow; the week evens out.</li>
+            <li><b>Exercise is expected on High days.</b> Pick Day 1 so High lands on training days.</li></ul>
+          <div class="cyct"><span class="h">Day</span><span class="h">Training</span><span class="h">Active kcal</span>
+            <b class="tH">High</b><span>Hardest session: weights or intervals</span><span>300–500</span>
+            <b class="tM">Med</b><span>Light session or steady cardio</span><span>200–300</span>
+            <b class="tL">Low</b><span>Rest or a walk</span><span>under 150</span></div></div>
       </div>
       <div class="card safe"><span class="ic">✓</span><span>Never below <b>${t.bmr.toLocaleString()} kcal</b> or <b>100 g</b> carbs<small>on any day, in any mode</small></span></div>`;
     $('#infoSheet').hidden = false;
