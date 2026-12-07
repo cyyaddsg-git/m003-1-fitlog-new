@@ -644,3 +644,10 @@ button.cd2.pick { box-shadow: inset 0 0 0 2px #d99a00; background: #fff8e6; }
 .ideasub { display: flex; gap: 8px; }
 .ideasub input { flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 12px; padding: 0 12px; min-height: 46px; font-size: 16px; background: var(--bg); text-transform: uppercase; letter-spacing: .06em; }
 .ideasub .btn { min-height: 46px; }
+
+/* 2.5.55 · McDonald's cart: − qty +, totals on white tiles */
+.mcline { gap: 10px; }
+.mcq { display: flex; align-items: center; gap: 8px; flex: none; }
+.mcq button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font: inherit; font-weight: 800; font-size: 1.05rem; }
+.mcq b { min-width: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+.mctot span { background: var(--card); box-shadow: var(--shadow); }

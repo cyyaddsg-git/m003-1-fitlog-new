@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.54';
+  const VERSION = '2.5.55';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1617,7 +1617,8 @@
   });
   $('#restList').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b) RESTAURANTS.find((r) => r.id === b.dataset.r)?.open(); });
   $('#restBack').addEventListener('click', () => { $('#restSheet').hidden = true; $('#logSheet').hidden = false; });
-  // ---------- McDonald's (Singapore): category → short rows, versions / sizes as chips → one tray ----------
+  // ---------- McDonald's (Singapore): category → short rows, versions / sizes as chips → cart ----------
+  // 2.5.55: tapping an item adds 1 to the cart and returns to the menu; "View cart" → − / + → Add to log.
   // Numbers: lib/food_library.csv "McDonald's - …" (mcdonalds.com.sg item pages, current as of Dec 2023).
   // Sugar isn't published: drinks use carbs − fibre (estimate), food shows "–". Sets/Happy Meals left out.
   // Row = [title, 'Label:Item|Label:Item'] (Item without "McDonald's "); one item without a label = a plain row.
@@ -1691,13 +1692,13 @@
   }
   function renderMC() {
     const cat = MC.find((c) => c.id === mcView);
-    $('#mcTitle').textContent = mcView === 'review' ? "Your McDonald's" : cat ? (cat.short || cat.name) : "McDonald's";
+    $('#mcTitle').textContent = mcView === 'review' ? 'Your cart' : cat ? (cat.short || cat.name) : "McDonald's";
     const { t, n } = mcTotal();
     let h = '';
     if (mcView === 'review') {
       h = `<div class="card flist">${mcItems().map((k) => { const e = MCF[k]; const q = mcPick[k];
-        return `<div class="frow"><span><b>${esc(k)}${q > 1 ? ` ×${q}` : ''}</b><small>P ${r1(e.p * q)} · F ${r1(e.f * q)} · C ${r1(e.c * q)}</small></span><span class="mcr"><b>${Math.round(e.kcal * q)} kcal</b><button type="button" class="mcx" data-mcx="${esc(k)}" aria-label="Remove">✕</button></span></div>`; }).join('')
-        || '<div class="frow"><span class="muted">Nothing picked yet</span></div>'}</div>
+        return `<div class="frow mcline"><span><b>${esc(k)}</b><small>${Math.round(e.kcal * q)} kcal · P ${r1(e.p * q)} · F ${r1(e.f * q)} · C ${r1(e.c * q)}</small></span><span class="mcq"><button type="button" data-mcq="-1" data-k="${esc(k)}" aria-label="One less">${q > 1 ? '−' : '✕'}</button><b>${q}</b><button type="button" data-mcq="1" data-k="${esc(k)}" aria-label="One more">+</button></span></div>`; }).join('')
+        || '<div class="frow"><span class="muted">Your cart is empty</span></div>'}</div>
         <div class="naim mctot"><span>kcal<b>${Math.round(t.kcal)}</b></span><span>Protein<b>${r1(t.p)} g</b></span><span>Fat<b>${r1(t.f)} g</b></span><span>Carbs<b>${r1(t.c)} g</b></span></div>`;
     } else if (cat) {
       h = cat.groups.map(([g, rows]) => (g ? `<div class="eyebrow">${esc(g)}</div>` : '') + rows.map(mcRow).join('')).join('');
@@ -1718,16 +1719,20 @@
       const tmp = document.createElement('div'); tmp.innerHTML = h; $('#mcRes').replaceWith(tmp.querySelector('#mcRes'));
     } else $('#mcBody').innerHTML = h;
     $('#mcTray').innerHTML = mcView === 'review'
-      ? `<button class="btn primary big" type="button" id="mcAdd"${n ? '' : ' disabled'}>Add · ${Math.round(t.kcal).toLocaleString()} kcal</button>`
-      : n ? `<button type="button" class="mctray" id="mcOpen"><span><b>${n} item${n > 1 ? 's' : ''} · ${Math.round(t.kcal).toLocaleString()} kcal</b><small>P ${r1(t.p)} · F ${r1(t.f)} · C ${r1(t.c)} · tap to review</small></span><span class="mcgo">Add</span></button>`
-        : '<div class="mctray empty">Tap an item to add it · tap again for ×2</div>';
+      ? `<button class="btn primary big" type="button" id="mcAdd"${n ? '' : ' disabled'}>Add to log · ${Math.round(t.kcal).toLocaleString()} kcal</button>`
+      : n ? `<button type="button" class="mctray" id="mcOpen"><span><b>${n} item${n > 1 ? 's' : ''} · ${Math.round(t.kcal).toLocaleString()} kcal</b><small>P ${r1(t.p)} · F ${r1(t.f)} · C ${r1(t.c)}</small></span><span class="mcgo">View cart ›</span></button>`
+        : '<div class="mctray empty">Tap an item to add it to your cart</div>';
   }
   function openMC(from = 'log') { mcFrom = from; mcView = 'cats'; mcPick = {}; mcQ = ''; renderMC(); closeSheets(); $('#mcSheet').hidden = false; }
   $('#mcBody').addEventListener('click', (e) => {
     const c = e.target.closest('[data-mccat]'); if (c) { mcView = c.dataset.mccat; renderMC(); $('#mcSheet .sheet').scrollTop = 0; return; }
-    const x = e.target.closest('[data-mcx]'); if (x) { delete mcPick[x.dataset.mcx]; renderMC(); return; }
+    const x = e.target.closest('[data-mcq]'); // cart: − / +, − on the last one removes it
+    if (x) { const k = x.dataset.k; mcPick[k] = Math.min(9, (mcPick[k] || 0) + Number(x.dataset.mcq)); if (mcPick[k] <= 0) delete mcPick[k]; renderMC(); return; }
     const b = e.target.closest('[data-mc]'); if (!b) return;
-    const k = b.dataset.mc; mcPick[k] = ((mcPick[k] || 0) + 1) % 3; if (!mcPick[k]) delete mcPick[k]; renderMC();
+    // Tap an item = 1 more in the cart, then back to the McDonald's menu (like the McDonald's app).
+    const k = b.dataset.mc; mcPick[k] = Math.min(9, (mcPick[k] || 0) + 1);
+    mcView = 'cats'; mcQ = ''; renderMC(); $('#mcSheet .sheet').scrollTop = 0;
+    toast(`Added ${k}${mcPick[k] > 1 ? ` · ×${mcPick[k]}` : ''}`, 1600);
   });
   $('#mcBody').addEventListener('input', (e) => { if (e.target.id === 'mcQ') { mcQ = e.target.value; renderMC(); } });
   $('#mcTray').addEventListener('click', (e) => {
@@ -1747,7 +1752,7 @@
     closeSheets(); addEntry(entry, dayKey(), `${name} · ${total.kcal} kcal`);
   });
   $('#mcBack').addEventListener('click', () => {
-    if (mcView === 'review') { mcView = mcPrev; renderMC(); return; }
+    if (mcView === 'review') { mcView = mcPrev === 'review' ? 'cats' : mcPrev; renderMC(); return; }
     if (mcView !== 'cats') { mcView = 'cats'; renderMC(); return; }
     $('#mcSheet').hidden = true; $(mcFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false;
   });
