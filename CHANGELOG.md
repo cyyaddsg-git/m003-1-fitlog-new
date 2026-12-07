@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.51
+agent: Claude
+change: Carb cycling weekly schedule — the day letters (M…S) stay still and only the High/Med/Low bars slide, endlessly in either direction (‹ › still move one day). Changes are now a draft: Done saves (no change → nothing saved, swaps kept), Cancel or ✕ discards and keeps the old schedule. Turning cycling on and pressing Cancel leaves it off.
+
 version: v2.5.50
 agent: Claude
 change: Profile — removed "Where you usually eat". The AI no longer gets a user region; it uses typical recipes for the dish, or the restaurant/place named in the text (prompt kcal-3.5).

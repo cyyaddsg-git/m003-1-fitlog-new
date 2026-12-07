@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.50';
+  const VERSION = '2.5.51';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1375,7 +1375,8 @@
 
   // ---------- mode sheet: goal → protein level → carb cycling ----------
   // ---------- carb cycling week: weekly schedule (slide) + this-week swaps ----------
-  let cycSetup = false; let cycPick = [];
+  // Setup edits a draft (cycDraft); nothing is saved until Done. Cancel (or ✕) leaves the saved plan as it was.
+  let cycSetup = false; let cycPick = []; let cycDraft = null; let cycG = null;
   const rotWk = (wk, n) => { n = ((n % 7) + 7) % 7; return wk.slice(7 - n) + wk.slice(0, 7 - n); };
   const wdShort = (k) => fmtDay(k, { weekday: 'short' });
   // A new schedule applies from today; swaps on today and later days are dropped (they were for the old one).
@@ -1401,15 +1402,23 @@
     cycPick = []; setCycDay(cd);
     toast('Swap reset', 2800, { label: 'Undo', fn: () => setCycDay(prev) });
   }
+  // The pattern band: the draft week three times in a row; the middle copy sits under M…S, so a drag
+  // either way always shows bars (endless). The day letters above it never move.
+  function cycTrackHtml() {
+    const cols = [...cycDraft].map((type) => ({ type, t: applyCycle(cycG, type) }));
+    const mx = Math.max(...cols.map((x) => x.t.c), 1);
+    const cell = (x) => `<div class="cd2"><span class="bar"><i class="t${x.type}" style="height:${(x.t.c / mx) * 100}%"></i></span><b>${DAYTYPE[x.type].replace('Medium', 'Med')}</b><small>${x.t.c} g</small><small>${x.t.kcal.toLocaleString()}</small></div>`;
+    return [...cols, ...cols, ...cols].map(cell).join('');
+  }
   function cycWeekHtml(g, plan) {
     const bar = (type, c, mx) => `<span class="bar"><i class="t${type || 'M'}" style="height:${(c / mx) * 100}%"></i></span>`;
     const label = (type) => (type ? DAYTYPE[type].replace('Medium', 'Med') : '—');
     if (cycSetup) {
-      const wk = weekOf(plan); const cols = [...wk].map((type) => ({ type, t: applyCycle(g, type) }));
-      const mx = Math.max(...cols.map((x) => x.t.c));
+      cycG = g; if (!wkOk(cycDraft)) cycDraft = weekOf(plan);
       return `<div class="lb2">Weekly schedule</div>
-        <div class="strip setup" id="cycStrip">${cols.map((x, i) => `<div class="cd2"><span class="w2">${'MTWTFSS'[i]}</span>${bar(x.type, x.t.c, mx)}<b>${label(x.type)}</b><small>${x.t.c} g</small><small>${x.t.kcal.toLocaleString()}</small></div>`).join('')}</div>
-        <div class="cact"><button type="button" class="nb" data-sh="-1" aria-label="Earlier">‹</button><button type="button" class="cpill" id="cycDone">Done</button><button type="button" class="nb" data-sh="1" aria-label="Later">›</button></div>`;
+        <div class="csetup"><div class="chead">${[...'MTWTFSS'].map((d) => `<span>${d}</span>`).join('')}</div>
+        <div class="cband" id="cycBand"><div class="ctrack" id="cycTrack">${cycTrackHtml()}</div></div></div>
+        <div class="cact"><button type="button" class="nb" data-sh="-1" aria-label="Move pattern left">‹</button><button type="button" class="clink" id="cycCancel">Cancel</button><button type="button" class="cpill" id="cycDone">Done</button><button type="button" class="nb" data-sh="1" aria-label="Move pattern right">›</button></div>`;
     }
     const today = keyOf(new Date()); const ks = weekKeys(today);
     const cols = ks.map((k) => { const t = k >= today ? applyCycle(g, cycleDay(plan, k)) : targetOn(k); return { k, t, type: t?.dayType || null }; });
@@ -1429,7 +1438,7 @@
   let modeKey = null;
   function openMode(key = dayKey()) {
     if (!targetsFor(profile)) { openProfile(); return; }
-    modeKey = key; cycSetup = false; cycPick = []; renderMode(); closeSheets(); $('#modeSheet').hidden = false;
+    modeKey = key; cycSetup = false; cycDraft = null; cycPick = []; renderMode(); closeSheets(); $('#modeSheet').hidden = false;
   }
   function renderMode() {
     const key = modeKey; const today = keyOf(new Date()); const past = key < today;
@@ -1441,12 +1450,12 @@
       if (g.id !== plan.goal) return `<button class="gcard" type="button" data-g="${g.id}"><span>${g.name}</span><b>${g.kcal.toLocaleString()} kcal</b></button>`;
       const levels = ['E', 'B', 'H'].map((L) => {
         const tg = targetsFor({ ...profile, weight: weightOn(key) || profile.weight }, { [g.id]: L }).find((x) => x.id === g.id);
-        const dis = plan.cyc && cycAllowed(plan.prot) && !past && L === 'E';
+        const dis = (plan.cyc || cycSetup) && cycAllowed(plan.prot) && !past && L === 'E';
         return `<button type="button" class="pl${L === plan.prot ? ' on' : ''}" data-p="${L}"${dis ? ' disabled' : ''}><b>${tg.p} g</b>${PROT_NAME[L]}</button>`;
       }).join('');
       let cyc = '';
       if (!past) {
-        const allowed = cycAllowed(plan.prot); const on = plan.cyc && allowed;
+        const allowed = cycAllowed(plan.prot); const on = (plan.cyc || cycSetup) && allowed;
         cyc = `<div class="cycrow${allowed ? '' : ' off'}"><span>Carb cycling</span><button type="button" class="tog${on ? ' on' : ''}" id="cycTog" role="switch" aria-checked="${on}"${allowed ? '' : ' disabled'}></button></div>`;
         if (on) cyc += cycWeekHtml(g, plan);
       }
@@ -1460,18 +1469,27 @@
     const gb = e.target.closest('[data-g]');
     if (gb) { const pr = profile.prefs?.[gb.dataset.g] || {}; const g = gb.dataset.g;
       const prot = pr.prot || 'B'; const cyc = !!pr.cyc && cycAllowed(prot) && key >= keyOf(new Date());
+      cycSetup = false; cycDraft = null;
       setPlan({ goal: g, prot, cyc, wk: weekOf(pr) }, key); renderMode(); return; }
     const pb = e.target.closest('[data-p]');
     if (pb && !pb.disabled) { const prot = pb.dataset.p; setPlan({ ...plan, prot, cyc: plan.cyc && cycAllowed(prot) }, key); renderMode(); return; }
     if (e.target.closest('#cycTog') && !e.target.closest('#cycTog').disabled) {
       cycPick = [];
-      if (plan.cyc) { cycSetup = false; setPlan({ ...plan, cyc: false }, key); } else { cycSetup = true; setSchedule(weekOf(profile.prefs?.[plan.goal])); }
+      if (cycSetup && !plan.cyc) { cycSetup = false; cycDraft = null; } // switched on, then off again before Done
+      else if (plan.cyc) { cycSetup = false; cycDraft = null; setPlan({ ...plan, cyc: false }, key); }
+      else { cycSetup = true; cycDraft = weekOf(profile.prefs?.[plan.goal]); } // saved only on Done
       renderMode(); return;
     }
     const sh = e.target.closest('[data-sh]');
-    if (sh) { setSchedule(rotWk(weekOf(planOn(key)), +sh.dataset.sh)); renderMode(); return; }
-    if (e.target.closest('#cycDone')) { cycSetup = false; renderMode(); return; }
-    if (e.target.closest('#cycEdit')) { cycSetup = true; cycPick = []; renderMode(); return; }
+    if (sh) { cycSlide(+sh.dataset.sh); return; }
+    if (e.target.closest('#cycCancel')) { cycSetup = false; cycDraft = null; renderMode(); return; }
+    if (e.target.closest('#cycDone')) {
+      const wk = cycDraft; cycSetup = false; cycDraft = null;
+      const changed = !plan.cyc || wk !== weekOf(plan);
+      if (changed) { setSchedule(wk); toast('Weekly schedule saved'); }
+      renderMode(); return;
+    }
+    if (e.target.closest('#cycEdit')) { cycSetup = true; cycDraft = weekOf(plan); cycPick = []; renderMode(); return; }
     if (e.target.closest('#cycSwap') && cycPick.length === 2) { swapDays(...cycPick); return; }
     if (e.target.closest('#cycReset')) { resetSwaps(); return; }
     const db = e.target.closest('[data-day]');
@@ -1481,22 +1499,33 @@
       renderMode();
     }
   });
-  // Slide the weekly schedule: drag the strip sideways, it snaps to whole days and wraps.
-  let cycDrag = null;
+  // Slide the weekly schedule: only the bar band moves; it snaps to whole days and wraps without end.
+  // Moving by whole days while the finger is still down re-centres the band, so the drag never runs out.
+  let cycDrag = null; let cycBusy = false;
+  const cycMove = (px, anim) => { const tr = $('#cycTrack'); if (!tr) return; tr.classList.toggle('anim', !!anim); tr.style.transform = `translateX(calc(-100% / 3 + ${px}px))`; };
+  const cycShift = (n) => { if (!n) return; cycDraft = rotWk(cycDraft, n); $('#cycTrack').innerHTML = cycTrackHtml(); };
+  function cycSlide(n) { // ‹ › buttons: glide one day, then settle
+    if (cycBusy || !$('#cycTrack')) return; cycBusy = true;
+    const w = $('#cycBand').offsetWidth / 7; cycMove(n * w, true);
+    setTimeout(() => { cycShift(n); cycMove(0, false); cycBusy = false; }, 160);
+  }
   $('#modeOpts').addEventListener('pointerdown', (e) => {
-    const st = e.target.closest('#cycStrip.setup'); if (!st) return;
-    cycDrag = { x: e.clientX, w: st.offsetWidth / 7, st, dx: 0 };
+    const band = e.target.closest('#cycBand'); if (!band || cycBusy) return;
+    try { band.setPointerCapture(e.pointerId); } catch { /* old Safari */ }
+    cycDrag = { x: e.clientX, w: band.offsetWidth / 7, dx: 0 };
   });
   $('#modeOpts').addEventListener('pointermove', (e) => {
-    if (!cycDrag) return;
-    cycDrag.dx = e.clientX - cycDrag.x;
-    cycDrag.st.querySelectorAll('.cd2').forEach((c) => { c.style.transform = `translateX(${cycDrag.dx}px)`; });
+    if (!cycDrag) return; const d = cycDrag;
+    d.dx = e.clientX - d.x;
+    const k = Math.trunc(d.dx / d.w);
+    if (k) { cycShift(k); d.x += k * d.w; d.dx -= k * d.w; }
+    cycMove(d.dx, false);
   });
   const cycDragEnd = () => {
     if (!cycDrag) return; const d = cycDrag; cycDrag = null;
     const n = Math.round(d.dx / d.w);
-    d.st.querySelectorAll('.cd2').forEach((c) => { c.style.transform = ''; });
-    if (n) { setSchedule(rotWk(weekOf(planOn(modeKey)), n)); renderMode(); }
+    cycBusy = true; cycMove(n * d.w, true);
+    setTimeout(() => { cycShift(n); cycMove(0, false); cycBusy = false; }, 160);
   };
   $('#modeOpts').addEventListener('pointerup', cycDragEnd);
   $('#modeOpts').addEventListener('pointercancel', cycDragEnd);
