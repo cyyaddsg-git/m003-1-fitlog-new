@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.54
+agent: Claude
+change: What to eat next is now a subscription. Profile → Meal ideas: enter the code → Subscribe; after that a switch turns it on/off (saved in the profile, follows the account). Without it the Today-card hint is hidden. cyy.add@gmail.com is included without a code. Only the code's SHA-256 is in the app.
+
 version: v2.5.53
 agent: Claude
 change: McDonald's (Singapore) — Restaurants → McDonald's (or type "mcd"): 9 categories → short rows, each item's versions/sizes as chips (McSpicy Regular/Cheese/B.L.T/Double…, Fries S/M/L, Coke S/M/L). Tap = 1, again ×2, again off; one tray collects picks from every category → review (✕ to drop) → Add logs one meal, no AI. 99 à la carte items (sets and Happy Meals left out) with McDonald's SG published values (Dec 2023) in the default library, so "big mac" etc. also show in type-ahead. Sugar isn't published: drinks use carbs − fibre (estimate); food sugar shows "–". McDonald's mains also appear in What to eat next → Eating out. Chilli Lime items not added (no published values).

@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.53';
+  const VERSION = '2.5.54';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1886,6 +1886,7 @@
     $('#goalOpts').innerHTML = !targetsFor(profile) ? '<p class="muted">Fill in age, height and weight.</p>'
       : `<button class="gopt planrow" type="button" id="planRow"><span>${tt ? tt.name : 'Choose a goal'}${pl ? ` · ${PROT_NAME[pl.prot]}${pl.cyc && cycAllowed(pl.prot) ? ' · Carb cycling' : ''}` : ''}</span><b>${tt ? tt.kcal.toLocaleString() + ' kcal' : ''} ›</b></button>`;
     $('#verLine').textContent = `Kcal v${VERSION} · ${PROMPT_VERSION}`;
+    renderIdeaCard();
   }
   function openProfile() {
     Object.entries(PF).forEach(([k, s]) => { $(s).value = profile[k] ?? ''; });
@@ -1915,8 +1916,38 @@
   ];
   const LIB_CATS = ['Protein Whey', 'Dairy', 'Ready-to-Eat', 'Superfoods'];
   const MC_OUT = /^McDonald's - (Beef|Chicken|Nuggets|Wraps)/; // breakfast items are morning-only
+  // Subscription (2.5.54): unlocked with a code in Profile (only its SHA-256 is here), then a switch turns it on/off.
+  // Kept in the profile, so it follows the account. Some accounts are included without a code.
+  const IDEA_CODE = '3e57126d5ea44862158f32c94f1c47b9fcbfd76356a8e0c30e188c666ea1f184';
+  const IDEA_FREE = ['cyy.add@gmail.com'];
+  const ideaFree = () => !!(user && IDEA_FREE.includes(String(user.email || '').toLowerCase()));
+  const ideaSubbed = () => ideaFree() || !!profile.ideaSub;
+  const ideasOn = () => !!user && ideaSubbed() && profile.ideaOn !== false;
+  async function sha256(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
+  function renderIdeaCard() {
+    const el = $('#ideaCard'); if (!el) return;
+    if (!user) { el.innerHTML = '<p class="muted small">Sign in to subscribe.</p>'; return; }
+    if (ideaSubbed()) {
+      const on = profile.ideaOn !== false;
+      el.innerHTML = `<div class="cycrow ideatop"><span>What to eat next<small>${ideaFree() ? 'Included with your account' : 'Subscribed'} · a hint on the Today card</small></span><button type="button" class="tog${on ? ' on' : ''}" id="ideaTog" role="switch" aria-checked="${on}"></button></div>`;
+    } else {
+      el.innerHTML = `<p class="small ideatxt">Ideas for your next meal, sized to the kcal and protein you have left.</p>
+        <div class="ideasub"><input id="ideaCode" type="text" placeholder="Code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn primary" type="button" id="ideaGo">Subscribe</button></div>`;
+    }
+  }
+  async function ideaSubscribe() {
+    const v = ($('#ideaCode')?.value || '').trim().toUpperCase(); if (!v) { toast('Enter your code'); return; }
+    if (await sha256(v) !== IDEA_CODE) { toast('That code is not valid'); return; }
+    profile.ideaSub = { at: new Date().toISOString() }; profile.ideaOn = true; save('profile');
+    renderIdeaCard(); renderNudge(); toast('Subscribed · What to eat next is on');
+  }
+  $('#ideaCard').addEventListener('click', (e) => {
+    if (e.target.closest('#ideaGo')) { ideaSubscribe(); return; }
+    if (e.target.closest('#ideaTog')) { profile.ideaOn = profile.ideaOn === false; save('profile'); renderIdeaCard(); renderNudge(); }
+  });
+  $('#ideaCard').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'ideaCode') ideaSubscribe(); });
   function nextPlan() {
-    const t = currentTarget(); if (!user || !t || dayOffset !== 0) return null;
+    const t = currentTarget(); if (!user || !t || dayOffset !== 0 || !ideasOn()) return null;
     const e = dayTotals(); const now = new Date(); const h = hourOf(now);
     const R = {}; KEYS.forEach((k) => { R[k] = t[k] - e[k]; });
     let si = slotOf(h);
