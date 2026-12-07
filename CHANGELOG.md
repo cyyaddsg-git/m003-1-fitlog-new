@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.56
+agent: Claude
+change: "What to eat next" renamed "Koala suggestion". Between meals (before 11:30 / 17:30) it now holds the next meals' kcal back (dinner: 30% of the day's target, at least 400) and only offers a snack from what's spare (max 200), or says to save it all for dinner. Meal ideas are real meals (≥ 45% of the meal's kcal), not snacks; when protein is behind, low-protein dishes are left out and small protein items show as "Add to dinner" or as the snack.
+
 version: v2.5.55
 agent: Claude
 change: McDonald's works like a cart — tapping an item adds it and goes back to the McDonald's menu (toast "Added …"); the bottom bar reads "View cart ›". Cart: − / + per line (− on the last one removes it), totals, "Add to log". Search clears after a pick.

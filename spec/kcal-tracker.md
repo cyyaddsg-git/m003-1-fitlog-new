@@ -98,7 +98,7 @@ so a public web app needs limits before it is shared.
   If later wrapped for the App Store, digital subscriptions must use Apple in-app purchase.
 - Needed before going public: privacy policy page, terms, abuse/rate limits on `/api/gemini`.
 
-## What to eat next (2.5.52)
+## Koala suggestion (2.5.52; renamed and between-meal rule 2.5.56)
 
 Script only, no AI call (free, instant, offline). Today only; hidden on past days.
 
@@ -125,3 +125,10 @@ Script only, no AI call (free, instant, offline). Today only; hidden on past day
 - Sugar isn't published. Drinks: sugar = carbs − fibre, marked estimated. Food: blank (shown "–").
 - Layout (which items share a row, chip labels) lives in `MC` in `app-kcal/app.js`; numbers stay in the CSV.
 - Limited-time items without published values (e.g. Chilli Lime, Oct 2026) are left out.
+
+### Between meals (2.5.56)
+
+- Meals start 6:00 / 11:30 / 17:30. Before the next meal starts (its previous one logged) = between meals.
+- Keep back for the next meals: breakfast→ 85% of target (≥ 1100), lunch → 60% (≥ 800), dinner → 30% (≥ 400), capped at what's left.
+  Snack allowance = what's left − kept, max 200; under 80 → "save it for dinner".
+- Meal ideas ≥ 45% of the meal's kcal (≥ 150); with protein behind also ≥ 20% of kcal from protein.
