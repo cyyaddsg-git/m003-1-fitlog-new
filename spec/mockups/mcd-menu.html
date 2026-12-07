@@ -1,0 +1,126 @@
+<!doctype html><html><head><meta charset="utf-8"><title>McDonald's menu mockup</title><style>
+/* McDonald's (Singapore) tap menu — mockup, not built. Numbers: mcdonalds.com.sg item pages (current as of Dec 2023).
+   Restaurants → McDonald's → category → short rows; an item's variants / sizes are chips on one row.
+   Tap a chip = 1, again = ×2, again = off (same as Starbucks). Picks from every category collect in one tray. */
+:root{--bg:#f1f8f7;--card:#fff;--ink:#0f2524;--mut:#5f7574;--line:#dcebe9;--ac:#0a9c97;--acs:#dcf4f2;--sh:0 1px 2px rgba(15,37,36,.05),0 4px 14px rgba(15,37,36,.06)}
+*{box-sizing:border-box}body{margin:0;background:#cfdcdb;font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--ink);display:grid;grid-template-columns:repeat(3,393px);gap:34px 28px;padding:28px;width:max-content}
+.fr{display:flex;flex-direction:column;align-items:center}
+.ph{width:393px;height:852px;border-radius:48px;overflow:hidden;position:relative;background:var(--bg);box-shadow:0 0 0 10px #0f2524;display:flex;flex-direction:column}
+.cap{font:600 13px system-ui;text-align:center;margin-top:16px;width:393px;color:#203837}
+.top{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;padding:58px 16px 10px}
+.top h2{margin:0;text-align:center;font-size:19px}
+.x{width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;font-size:20px;font-weight:600;color:var(--ink)}
+.body{flex:1;overflow:hidden;padding:2px 16px 12px;display:flex;flex-direction:column;gap:10px}
+.srch{background:#fff;border-radius:12px;box-shadow:var(--sh);padding:11px 14px;color:#9aaead}
+.card{background:#fff;border-radius:16px;box-shadow:var(--sh)}
+.cats{padding:0 14px}
+.cat{display:grid;grid-template-columns:34px 1fr auto 14px;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.cat:last-child{border:0}.cat .e{font-size:22px;text-align:center}
+.cat b{display:block;font-size:15px}.cat small{color:var(--mut);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.cat .n{background:var(--ac);color:#fff;border-radius:99px;font-size:11px;font-weight:800;padding:1px 7px}.cat .c{color:var(--mut)}
+.eb{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);padding:4px 4px 0}
+.it{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:10px 12px;display:flex;flex-direction:column;gap:7px}
+.it.one{flex-direction:row;justify-content:space-between;align-items:center;border:1.5px solid transparent}
+.it.one.on{border-color:var(--ac);background:var(--acs)}
+.ih{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ih b{font-size:14.5px}.ih span{color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+.it.one b{font-size:14.5px}.it.one span{color:var(--mut);font-size:12.5px;font-variant-numeric:tabular-nums}.it.one.on span{color:var(--ac);font-weight:650}
+.ch{display:flex;flex-wrap:wrap;gap:6px}
+.chip{position:relative;border:1.5px solid var(--line);border-radius:99px;padding:5px 10px;font-size:13px;font-weight:600;background:#fff}
+.chip small{color:var(--mut);font-weight:500;margin-left:4px;font-variant-numeric:tabular-nums}
+.chip.on{border-color:var(--ac);background:var(--acs);color:var(--ac)}.chip.on small{color:var(--ac)}
+.chip i,.it.one i{position:absolute;top:-7px;right:-6px;font-style:normal;background:var(--ac);color:#fff;border-radius:99px;font-size:10.5px;font-weight:800;padding:1px 6px}
+.it.one{position:relative}
+.mac{font-size:12px;color:var(--ac);font-weight:600}
+.tray{margin:0 12px 30px;background:#fff;border-radius:18px;box-shadow:0 -2px 18px rgba(15,37,36,.12);padding:12px 12px 12px 16px;display:flex;align-items:center;gap:12px}
+.tray .t{flex:1;min-width:0}.tray .t b{font-size:15px}.tray .t small{display:block;color:var(--mut);font-size:12px}
+.tray .up{color:var(--mut);font-size:12px;margin-left:4px}
+.add{background:var(--ac);color:#fff;border-radius:99px;padding:11px 18px;font-weight:700;font-size:15px;white-space:nowrap}
+.tray.empty{justify-content:center;color:var(--mut);font-size:13px;padding:16px}
+.dim{position:absolute;inset:0;background:rgba(16,24,40,.42)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:24px 24px 0 0;padding:8px 16px 30px;display:flex;flex-direction:column;gap:12px}
+.hdl{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center}
+.st{display:grid;grid-template-columns:40px 1fr 40px;align-items:center}.st h2{margin:0;text-align:center;font-size:18px}
+.rows{padding:0 14px}
+.r{display:grid;grid-template-columns:1fr auto 28px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.r:last-child{border:0}
+.r small{display:block;color:var(--mut);font-size:12px}.r .k{font-variant-numeric:tabular-nums;font-weight:650}
+.r .q{display:flex;align-items:center;gap:6px}.r .q span{width:24px;height:24px;border-radius:50%;background:var(--bg);display:grid;place-items:center;color:var(--mut);font-weight:700}
+.tot{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.tot span{background:#fff;border-radius:12px;box-shadow:var(--sh);padding:8px 4px;text-align:center;font-size:11.5px;color:var(--mut);font-weight:600}.tot b{display:block;font-size:16px;color:var(--ink)}
+.note{color:var(--mut);font-size:11.5px;text-align:center}
+.big{background:var(--ac);color:#fff;border-radius:16px;padding:15px;text-align:center;font-weight:700;font-size:16px}
+</style></head><body>
+<script>
+// [name, kcal, P, F, C]
+const D = {
+  beef: { e: '🍔', name: 'Beef burgers', sub: 'Big Mac, Quarter Pounder, Cheeseburger', rows: [
+    ['Hamburger', [['', 253, 14, 8, 31]]],
+    ['Cheeseburger', [['Single', 303, 16, 12, 32], ['Double', 443, 27, 22, 34], ['Triple', 580, 38, 32, 34]]],
+    ['Big Mac®', [['', 558, 28, 28, 48]]],
+    ['Quarter Pounder® with Cheese', [['Single', 507, 32, 25, 38], ['Double', 717, 50, 40, 39]]]] },
+  chick: { e: '🐔', name: 'Chicken & fish burgers', sub: 'McChicken, McSpicy, Filet-O-Fish', rows: [
+    ['McChicken®', [['Regular', 391, 15, 18, 42], ['Cheese', 441, 18, 22, 43], ['B.L.T', 530, 26, 25, 51]]],
+    ['McSpicy®', [['Regular', 541, 23, 28, 50], ['Cheese', 591, 26, 32, 51], ['B.L.T', 674, 36, 34, 58], ['Double', 833, 38, 46, 66], ['Double cheese', 883, 41, 50, 67]]],
+    ['Buttermilk Crispy Chicken', [['', 739, 26, 42, 64]]],
+    ['Filet-O-Fish®', [['Single', 332, 15, 13, 38], ['Double', 466, 24, 20, 48]]]] },
+  pieces: { e: '🍗', name: 'Nuggets, wings & McCrispy', sub: 'McNuggets, McWings, McCrispy fried chicken', rows: [] },
+  wrap: { e: '🌯', name: 'Wraps & salads', sub: 'McWrap, Buttermilk Chicken Salad', rows: [] },
+  bf: { e: '🍳', name: 'Breakfast', sub: 'McMuffins, hotcakes, Big Breakfast', rows: [] },
+  sides: { e: '🍟', name: 'Sides', sub: 'Fries, corn, hash brown, side salad', rows: [
+    ['French Fries', [['S', 315, 4, 17, 37], ['M', 384, 5, 20, 46], ['L', 512, 6, 27, 61]]],
+    ['Corn', [['Jr', 66, 2, 1, 12], ['Regular', 100, 4, 1, 18]]],
+    ['Hash Brown', [['', 149, 1, 8, 17]]],
+    ['Garden Side Salad', [['', 17, 1, 0, 4]]]] },
+  drinks: { e: '🥤', name: 'Drinks', sub: 'Coke, Sprite, tea, MILO, McCafé', groups: [
+    ['Soft drinks & tea', [
+      ['Coca-Cola® Less Sugar', [['S', 109, 0, 0, 27], ['M', 152, 0, 0, 38], ['L', 221, 0, 0, 55]]],
+      ['Coca-Cola® Zero Sugar', [['S', 0, 0, 0, 0], ['M', 0, 0, 0, 0], ['L', 0, 0, 0, 0]]],
+      ['Sprite®', [['S', 80, 0, 0, 20], ['M', 112, 0, 0, 27], ['L', 163, 0, 0, 40]]],
+      ['Iced Lemon Tea', [['S', 66, 0, 0, 16], ['M', 91, 0, 0, 22]]],
+      ['Jasmine Green Tea', [['S', 62, 0, 0, 15], ['M', 86, 0, 0, 21]]],
+      ['Iced MILO®', [['S', 227, 7, 6, 36], ['M', 322, 10, 9, 51]]]]],
+    ['McCafé & hot', [
+      ['Latte', [['Hot', 97, 10, 3, 8], ['Iced', 77, 6, 2, 9]]],
+      ['Coffee', [['Premium roast', 4, 0, 0, 1], ['Americano', 1, 0, 0, 0], ['Iced Am.', 1, 0, 0, 0]]]]]] },
+  dess: { e: '🍦', name: 'Desserts', sub: 'Cones, sundaes, McFlurry, apple pie', rows: [] },
+  sauce: { e: '🥫', name: 'Sauces & extras', sub: 'BBQ, curry, honey mustard, syrup, butter', rows: [] },
+};
+const ORDER = ['beef', 'chick', 'pieces', 'wrap', 'bf', 'sides', 'drinks', 'dess', 'sauce'];
+const PICK = { 'Big Mac®|': 1, 'French Fries|M': 1, 'Coca-Cola® Zero Sugar|M': 1 };
+const CATN = { beef: 1, sides: 1, drinks: 1 };
+const tot = () => { const t = [0, 0, 0, 0]; let n = 0;
+  const all = []; Object.values(D).forEach((c) => (c.rows || []).concat(...(c.groups || []).map((g) => g[1])).forEach(([nm, vs]) => vs.forEach((v) => { const q = PICK[nm + '|' + v[0]]; if (q) { n += q; all.push([nm, v, q]); for (let i = 0; i < 4; i++) t[i] += v[i + 1] * q; } })));
+  return { t, n, all }; };
+const tray = (empty) => { if (empty) return '<div class="tray empty">Tap an item to add it · tap again for ×2</div>';
+  const { t, n } = tot(); return `<div class="tray"><div class="t"><b>${n} items · ${t[0].toLocaleString()} kcal</b><small>P ${t[1]} · F ${t[2]} · C ${t[3]}<span class="up">· tap to review ˄</span></small></div><span class="add">Add</span></div>`; };
+const range = (vs) => { const k = vs.map((v) => v[1]); const a = Math.min(...k), b = Math.max(...k); return a === b ? `${a} kcal` : `${a}–${b} kcal`; };
+function row([nm, vs]) {
+  if (vs.length === 1 && !vs[0][0]) { const v = vs[0]; const q = PICK[nm + '|'];
+    return `<div class="it one${q ? ' on' : ''}"><div><b>${nm}</b>${q ? `<div class="mac">P ${v[2]} · F ${v[3]} · C ${v[4]}</div>` : ''}</div><span>${v[1]} kcal</span>${q > 1 ? `<i>×${q}</i>` : ''}</div>`; }
+  const on = vs.find((v) => PICK[nm + '|' + v[0]]);
+  return `<div class="it"><div class="ih"><b>${nm}</b><span>${range(vs)}</span></div><div class="ch">${vs.map((v) => { const q = PICK[nm + '|' + v[0]];
+    return `<span class="chip${q ? ' on' : ''}">${v[0]}<small>${v[1]}</small>${q > 1 ? `<i>×${q}</i>` : ''}</span>`; }).join('')}</div>${on ? `<div class="mac">${on[0]} · P ${on[2]} · F ${on[3]} · C ${on[4]}</div>` : ''}</div>`;
+}
+const phone = (title, body, foot, cap, back = '‹') => `<div class="fr"><div class="ph"><div class="top"><span class="x">${back}</span><h2>${title}</h2><span></span></div><div class="body">${body}</div>${foot}</div><div class="cap">${cap}</div></div>`;
+let H = '';
+// 1 · categories
+H += phone("McDonald's", `<div class="srch">🔍 Search McDonald's…</div><div class="card cats">${ORDER.map((k) => { const c = D[k];
+  return `<div class="cat"><span class="e">${c.e}</span><span><b>${c.name}</b><small>${c.sub}</small></span>${CATN[k] ? `<span class="n">${CATN[k]}</span>` : '<span></span>'}<span class="c">›</span></div>`; }).join('')}</div>
+  <div class="note">Published by McDonald's Singapore (Dec 2023) · sugar not published</div>`, tray(), "1 · Restaurants → McDonald's: 9 categories, picks show as a count");
+// 2 · beef
+H += phone('Beef burgers', D.beef.rows.map(row).join(''), tray(), '2 · Beef burgers: 4 rows, versions as chips (Big Mac picked)');
+// 3 · chicken & fish
+H += phone('Chicken & fish', D.chick.rows.map(row).join(''), tray(), '3 · Chicken & fish: McSpicy’s 5 versions on one row');
+// 4 · sides
+H += phone('Sides', D.sides.rows.map(row).join(''), tray(), '4 · Sides: Fries S / M / L (M picked)');
+// 5 · drinks
+H += phone('Drinks', D.drinks.groups.map(([g, rows]) => `<div class="eb">${g}</div>` + rows.map(row).join('')).join(''), tray(), '5 · Drinks: sizes as chips; only sizes McDonald’s sells');
+// 6 · tray review
+const { t, all } = tot();
+H += `<div class="fr"><div class="ph"><div class="top"><span class="x">‹</span><h2>Drinks</h2><span></span></div><div class="body" style="opacity:.5">${D.drinks.groups[0][1].slice(0, 4).map(row).join('')}</div>
+  <div class="dim"></div><div class="sheet"><div class="hdl"></div><div class="st"><span class="x">✕</span><h2>Your McDonald's</h2><span></span></div>
+  <div class="card rows">${all.map(([nm, v, q]) => `<div class="r"><span>${nm}${v[0] ? ` (${v[0]})` : ''}<small>P ${v[2]} · F ${v[3]} · C ${v[4]}</small></span><span class="k">${v[1]} kcal</span><span class="q"><span>✕</span></span></div>`).join('')}</div>
+  <div class="tot"><span><b>${t[0]}</b>kcal</span><span><b>${t[1]} g</b>Protein</span><span><b>${t[2]} g</b>Fat</span><span><b>${t[3]} g</b>Carbs</span></div>
+  <div class="note">Logged as one meal: “McDonald's Big Mac + French Fries (M) + Coke Zero (M)” · no AI</div>
+  <div class="big">Add · ${t[0]} kcal</div></div></div><div class="cap">6 · Tap the tray: review, ✕ to drop, Add logs one meal</div></div>`;
+document.body.innerHTML = H;
+</script>
+</body></html>
