@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.55
+agent: Claude
+change: McDonald's works like a cart — tapping an item adds it and goes back to the McDonald's menu (toast "Added …"); the bottom bar reads "View cart ›". Cart: − / + per line (− on the last one removes it), totals, "Add to log". Search clears after a pick.
+
 version: v2.5.54
 agent: Claude
 change: What to eat next is now a subscription. Profile → Meal ideas: enter the code → Subscribe; after that a switch turns it on/off (saved in the profile, follows the account). Without it the Today-card hint is hidden. cyy.add@gmail.com is included without a code. Only the code's SHA-256 is in the app.
