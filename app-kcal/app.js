@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.51';
+  const VERSION = '2.5.52';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -323,6 +323,7 @@
       const pct = goal ? Math.min(100, (v / goal) * 100) : 0;
       return `<div class="mac ${cls}"><span class="k">${label}</span><span class="v"><b class="x">${v}</b><small>${goal != null ? '/' + goal : ''}g</small></span><span class="track"><span class="fill" style="width:${pct}%"></span></span></div>`;
     }).join('');
+    renderNudge();
   }
   let pending = null; // { key, label } while Gemini works
   const findMeal = (id) => { for (const k of Object.keys(log)) { const e = (log[k] || []).find((x) => x.id === id); if (e) return { k, e }; } return null; };
@@ -1752,6 +1753,132 @@
     renderProfile(); $('#profileSheet').hidden = false;
   }
   $('#profileBtn').addEventListener('click', openProfile);
+  // ---------- What to eat next (2.5.52): worked out here from what's left, no AI call ----------
+  // One line on the hero (today only) whose tone follows the day; tap → ideas sized for the next meal.
+  // Ideas = your logged meals + My foods, typical eat-out meals (Koala estimates) and protein top-ups
+  // from the default library. Tapping one puts it in the Log basket; nothing is logged until Add.
+  const MEALS = [{ name: 'Breakfast', until: 10.5, share: 0.3 }, { name: 'Lunch', until: 15, share: 0.5 },
+    { name: 'Dinner', until: 21, share: 1 }, { name: 'Snack', until: 24, share: 1, cap: 250 }];
+  const PACE = [[6, 0], [10, 0.25], [14, 0.6], [17, 0.7], [20.5, 1]]; // share of the day usually eaten by then
+  const paceAt = (h) => { if (h <= PACE[0][0]) return 0; for (let i = 1; i < PACE.length; i++) { const [h0, v0] = PACE[i - 1]; const [h1, v1] = PACE[i]; if (h <= h1) return v0 + (v1 - v0) * (h - h0) / (h1 - h0); } return 1; };
+  const hourOf = (d) => d.getHours() + d.getMinutes() / 60;
+  const slotOf = (h) => MEALS.findIndex((m) => h < m.until);
+  // [name, kcal, P, F, C, Su, Fb] — typical hawker / eat-out portions, Koala estimates.
+  const EAT_OUT = [
+    ['Sliced fish soup (no rice)', 230, 30, 6, 12, 2, 2], ['Sliced fish soup + rice', 480, 33, 7, 70, 2, 2],
+    ['Yong tau foo soup, 6 pcs, no noodles', 300, 22, 12, 25, 4, 4], ['Steamed chicken rice, skin off, less rice', 450, 32, 11, 55, 1, 1],
+    ['Economy rice: 1 meat + 2 veg, half rice', 500, 26, 20, 55, 4, 5], ['Economy rice: 2 meat + 1 veg, no rice', 380, 32, 22, 12, 4, 3],
+    ['Herbal chicken soup (no rice)', 300, 32, 14, 8, 2, 1], ['Grilled chicken salad, dressing on the side', 380, 38, 18, 15, 5, 5],
+    ['Salmon sashimi, 8 pcs', 240, 26, 15, 0, 0, 0], ['Chicken satay ×10, no peanut sauce', 420, 36, 22, 16, 8, 0],
+    ['Teriyaki chicken don, half rice', 520, 32, 12, 68, 10, 2], ['Ban mian soup, less noodles', 430, 24, 14, 50, 2, 3],
+    ['Fish bee hoon soup (no milk)', 380, 24, 8, 52, 2, 2], ['Thunder tea rice (lei cha)', 550, 18, 20, 75, 3, 9],
+    ['Hard-boiled eggs ×2', 150, 13, 10, 1, 1, 0], ['Unsweetened soy milk, 1 bottle', 110, 9, 5, 6, 1, 2],
+  ];
+  const LIB_CATS = ['Protein Whey', 'Dairy', 'Ready-to-Eat', 'Superfoods'];
+  function nextPlan() {
+    const t = currentTarget(); if (!user || !t || dayOffset !== 0) return null;
+    const e = dayTotals(); const now = new Date(); const h = hourOf(now);
+    const R = {}; KEYS.forEach((k) => { R[k] = t[k] - e[k]; });
+    let si = slotOf(h);
+    const done = new Set((log[dayKey()] || []).filter((x) => x.at).map((x) => slotOf(hourOf(new Date(x.at)))));
+    if (done.has(si) && si < MEALS.length - 1) si++;
+    const m = MEALS[si];
+    const frac = (k) => (t[k] ? e[k] / t[k] : 0);
+    const ahead = Math.max(frac('c'), frac('f'));
+    let state = 'good';
+    if (!e.kcal) state = 'empty';
+    else if (R.kcal < 0) state = 'over';
+    else if (h < 20.5 && frac('kcal') > 0.4 && frac('kcal') > paceAt(h) + 0.15) state = 'fast';
+    else if (frac('kcal') >= 0.25 && ahead - frac('p') >= 0.25 && R.p > 15) state = 'protein';
+    const lowP = frac('kcal') >= 0.25 && ahead - frac('p') >= 0.25 && R.p > 15;
+    let kc = Math.max(0, R.kcal * m.share); if (m.cap) kc = Math.min(kc, m.cap);
+    if (state === 'over') kc = 150;
+    const kcal = Math.round(kc / 10) * 10;
+    const pAim = Math.round(Math.min(Math.max(R.p, 0) * (lowP ? Math.min(1, m.share * 1.5) : m.share), kcal * 0.45 / 4, 60)); // one meal: ≤ 45% of its kcal from protein, ≤ 60 g
+    const b = { kcal, p: pAim, f: Math.max(0, Math.round(R.f * m.share)), c: Math.max(0, Math.round(R.c * m.share)) };
+    if (state === 'over') { b.f = 6; b.c = 10; }
+    // Went over on how many of the last 7 days (days with a log only).
+    let overDays = 0; let logged = 0;
+    for (let i = 1; i <= 7; i++) { const k = addDays(dayKey(), -i); if (!(log[k] || []).length) continue; const tk = targetOn(k); if (!tk) continue; logged++; if (dayTotals(k).kcal > tk.kcal + 50) overDays++; }
+    return { t, e, R, m, b, state, lowP, h, overDays, logged, frac };
+  }
+  const NUDGE = {
+    empty: (x) => `🍽️ ${x.m.name} ideas · about ${x.b.kcal.toLocaleString()} kcal`,
+    good: (x) => `👍 On track · ${x.m.name} about ${x.b.kcal.toLocaleString()} kcal`,
+    protein: (x) => `💪 Protein ${Math.round(x.e.p)}/${x.t.p} g · go lean next`,
+    fast: (x) => `⏱️ ${Math.round(x.frac('kcal') * 100)}% used · keep ${x.m.name.toLowerCase()} ~${x.b.kcal.toLocaleString()} kcal`,
+    over: (x) => `🌱 Over by ${Math.round(-x.R.kcal).toLocaleString()} · that's OK`,
+  };
+  function renderNudge() {
+    const x = nextPlan(); const el = $('#nudge');
+    if (!x) { el.hidden = true; return; }
+    el.hidden = false; el.className = 'nudge ' + x.state;
+    el.innerHTML = `<span>${esc(NUDGE[x.state](x))}</span><b>›</b>`;
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) renderNudge(); });
+  function ideaPool() {
+    const out = []; const seen = new Set();
+    const add = (o) => { const k = o.name.trim().toLowerCase(); if (seen.has(k) || !(o.v.kcal > 0)) return; seen.add(k); out.push(o); };
+    recentMeals(30).forEach((m) => add({ src: 'mine', name: m.name, label: '', v: V(m.total), pick: () => toBasket(mealChip(m)) }));
+    myFoods.map(normFood).reverse().forEach((f) => { const v = f.perP || (f.perG ? scale(f.perG, 100, true) : f.v); add({ src: 'mine', name: f.name, label: f.pName ? `1 ${f.pName}` : f.perG ? `100 ${f.unit}` : '', v, food: f }); });
+    EAT_OUT.forEach(([name, kcal, p, f, c, su, fb]) => { const v = { kcal, p, f, c, su, fb };
+      add({ src: 'out', name, label: '', v, pick: () => toBasket({ name, label: 'est.', items: [{ item: name, ...v }], total: { ...v }, est: ['kcal', 'p', 'f', 'c', 'su', 'fb'] }) }); });
+    HOST_FOODS.forEach((e, i) => {
+      const src = e.cat === 'Starbucks - Breakfast' ? 'out' : LIB_CATS.includes(e.cat) ? 'lib' : null; if (!src) return;
+      const f = normFood(e, i); const v = f.perP || (f.perG ? scale(f.perG, 100, true) : f.v);
+      add({ src, name: f.name, label: f.pName ? `1 ${f.pName}` : f.perG ? `100 ${f.unit}` : '', v, food: f, cat: e.cat });
+    });
+    return out;
+  }
+  const dens = (v) => (v.kcal ? (v.p * 4) / v.kcal : 0); // share of kcal from protein
+  function fitScore(v, x) {
+    const b = x.b;
+    if (v.kcal < 30 || v.kcal > b.kcal * 1.1 + 20) return -Infinity;
+    let s = 2 * Math.min(v.p, b.p) / Math.max(b.p, 10);
+    s += (x.lowP || x.state === 'empty' ? 3 : 1.5) * dens(v);
+    s -= 1.5 * Math.max(0, v.f - b.f) / Math.max(b.f, 8);
+    s -= 1.5 * Math.max(0, v.c - b.c) / Math.max(b.c, 15);
+    s -= 0.6 * Math.abs(v.kcal - b.kcal * 0.85) / Math.max(b.kcal, 100);
+    return s;
+  }
+  let ideaView = [];
+  function nextNote(x) {
+    const pct = (k) => Math.round(x.frac(k) * 100);
+    const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const notes = [];
+    if (x.state === 'over') notes.push(`Over by <b>${Math.round(-x.R.kcal).toLocaleString()} kcal</b> today. That's OK. Don't cut tomorrow; let it go and carry on with your plan. Still hungry? These are light.`);
+    if (x.state === 'fast') notes.push(`<b>${Math.round(x.e.kcal).toLocaleString()} of ${x.t.kcal.toLocaleString()} kcal</b> by ${time}. A ${x.m.name.toLowerCase()} of about <b>${x.b.kcal.toLocaleString()} kcal</b> still lands you on target.`);
+    if (x.lowP && x.state !== 'over') notes.push(`Protein is behind: <b>${pct('p')}%</b> of target, while ${x.frac('c') >= x.frac('f') ? 'carbs are' : 'fat is'} at <b>${Math.max(pct('c'), pct('f'))}%</b>. Make protein the main thing on the plate next${x.R.p > x.b.p + 10 ? `; you won't close all ${Math.round(x.R.p)} g today, and that's fine` : ''}.`);
+    if (x.state === 'good') notes.push(`Nicely on pace. <b>${Math.round(x.R.kcal).toLocaleString()} kcal</b> left today.`);
+    if (x.state === 'empty') notes.push(`Nothing logged yet. A protein-first ${x.m.name.toLowerCase()} makes the rest of the day easier.`);
+    if (x.overDays >= 3 && (x.state === 'good' || x.state === 'empty') && x.h < 18) notes.push(`Over on <b>${x.overDays} of the last ${x.logged}</b> days. Keeping ~200 kcal spare for the evening helps.`);
+    return notes.map((n) => `<p>${n}</p>`).join('');
+  }
+  function openNext() {
+    const x = nextPlan(); if (!x) return;
+    const pool = ideaPool().map((o) => ({ ...o, s: fitScore(o.v, x) })).filter((o) => o.s > 0).sort((a, b) => b.s - a.s);
+    const used = new Set(); const take = (list, n) => { const r = []; for (const o of list) { if (r.length >= n) break; if (used.has(o)) continue; used.add(o); r.push(o); } return r; };
+    const groups = [['From your meals & foods', take(pool.filter((o) => o.src === 'mine'), 4)], ['Eating out', take(pool.filter((o) => o.src === 'out'), 4)]];
+    if (x.lowP || x.b.p >= 20 || x.state === 'over') {
+      const cats = new Set(); const top = pool.filter((o) => o.v.kcal <= Math.min(250, Math.max(x.b.kcal, 150)) && dens(o.v) >= 0.35 && !used.has(o))
+        .sort((a, b) => dens(b.v) - dens(a.v) || b.v.p - a.v.p).filter((o) => { const c = o.cat || o.name; if (cats.has(c)) return false; cats.add(c); return true; });
+      groups.push([x.state === 'over' ? 'Light & filling' : 'Protein top-ups', take(top, 3)]);
+    }
+    ideaView = [];
+    const cap = (v) => (v <= 3 ? 'keep low' : `≤ ${v} g`);
+    const aim = x.state === 'over' ? '' : `<div class="naim"><span>Protein<b>≥ ${x.b.p} g</b></span><span>Fat<b>${cap(x.b.f)}</b></span><span>Carbs<b>${cap(x.b.c)}</b></span></div>`;
+    $('#nextBody').innerHTML = `<div class="card nhead"><div class="nmeal">${x.state === 'over' ? 'If you eat again' : `${x.m.name} · about <b>${x.b.kcal.toLocaleString()} kcal</b>`}</div>${aim}<div class="nnote">${nextNote(x)}</div></div>`
+      + groups.filter(([, l]) => l.length).map(([title, l]) => `<div class="eyebrow">${title}</div><div class="card flist">${l.map((o) => { ideaView.push(o); const v = o.v;
+        return `<button class="frow" type="button" data-idea="${ideaView.length - 1}"><span><b>${esc(o.name)}</b><small>${o.label ? esc(o.label) + ' · ' : ''}${Math.round(v.kcal)} kcal · P ${Math.round(v.p)} · F ${Math.round(v.f)} · C ${Math.round(v.c)}</small></span><span class="plus1">＋</span></button>`; }).join('')}</div>`).join('')
+      + `<div class="nfoot">Eating-out numbers are Koala estimates for a typical portion. Tap an idea to put it in Log meal; nothing is logged until you add it.</div>`;
+    closeSheets(); $('#nextSheet').hidden = false;
+  }
+  $('#nudge').addEventListener('click', openNext);
+  $('#nextBody').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-idea]'); if (!b) return; const o = ideaView[+b.dataset.idea]; if (!o) return;
+    if (o.food) { openAmount(o.food); return; } // amount sheet → basket → Log meal
+    o.pick(); closeSheets(); renderAgain(); $('#suggest').hidden = true; $('#logSheet').hidden = false;
+  });
   $('#setTargetBtn').addEventListener('click', openProfile);
   Object.entries(PF).forEach(([k, s]) => $(s).addEventListener('input', () => {
     profile[k] = $(s).value; save('profile'); renderProfile(); renderTarget(); renderWater(); renderWeight();

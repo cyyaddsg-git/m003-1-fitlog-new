@@ -97,3 +97,23 @@ so a public web app needs limits before it is shared.
 - Web: Stripe Checkout + a `plan` field on the user doc, checked by `/api/gemini`.
   If later wrapped for the App Store, digital subscriptions must use Apple in-app purchase.
 - Needed before going public: privacy policy page, terms, abuse/rate limits on `/api/gemini`.
+
+## What to eat next (2.5.52)
+
+Script only, no AI call (free, instant, offline). Today only; hidden on past days.
+
+- **Next meal** by the clock: Breakfast < 10:30 · Lunch < 15:00 · Dinner < 21:00 · Snack after. If that meal is
+  already logged, the next one. Its kcal = what's left × 30% / 50% / 100% / 100% (snack ≤ 250).
+- **Aim**: protein = left × the same share (× 1.5 when protein is behind), capped at 45% of the meal's kcal and 60 g;
+  fat and carbs = left × share.
+- **State** (first match): empty (nothing logged) → over (kcal left < 0) → fast (before 20:30, > 40% eaten and
+  more than 15 points ahead of the usual pace 6:00 0 · 10:00 25% · 14:00 60% · 17:00 70% · 20:30 100%) →
+  protein (≥ 25% eaten and carbs or fat 25+ points ahead of protein, > 15 g protein left) → good.
+  Protein-behind also adds its note to fast.
+- **History note**: over on ≥ 3 of the last 7 logged days → "keep ~200 kcal spare for the evening" (good/empty states, before 18:00).
+- **Ideas**: your last 30 distinct meals + My foods, 16 typical eat-out meals (Koala estimates) + Starbucks
+  breakfast sets, and protein top-ups (whey, dairy, ready-to-eat from the default library, one per category).
+  Score = protein filled + protein density − fat/carb over the aim − distance from 85% of the meal kcal;
+  only ideas within 110% of the meal kcal and with a positive score are shown.
+- Tap → amount sheet (foods) or straight into the Log basket (meals, eat-out); the user still presses Add.
+- Later, optional: "Ask Koala" free-text (e.g. "I'm at a hawker centre") via Gemini, as a paid feature.

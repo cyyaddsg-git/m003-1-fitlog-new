@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.52
+agent: Claude
+change: What to eat next — a hint line on the Today card (today only) that follows the day: 🍽️ ideas before the first meal, 👍 on track, 💪 protein behind (carbs/fat 25+ points ahead of protein), ⏱️ eating faster than usual for the time of day (with the kcal that keeps dinner on target), 🌱 over (that's OK, let it go). Tap → "What to eat next": the next meal's kcal and protein/fat/carb aim, a short friendly note (plus "over on N of the last 7 days" on normal days), and ideas from your meals & My foods, typical eat-out meals (Koala estimates) and protein top-ups from the default library. Tapping an idea puts it in Log meal; nothing is logged until Add. Worked out in the app, no AI call.
+
 version: v2.5.51
 agent: Claude
 change: Carb cycling weekly schedule — the day letters (M…S) stay still and only the High/Med/Low bars slide, endlessly in either direction (‹ › still move one day). Changes are now a draft: Done saves (no change → nothing saved, swaps kept), Cancel or ✕ discards and keeps the old schedule. Turning cycling on and pressing Cancel leaves it off.
