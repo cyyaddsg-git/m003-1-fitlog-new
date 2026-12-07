@@ -590,3 +590,49 @@ button.cd2.pick { box-shadow: inset 0 0 0 2px #d99a00; background: #fff8e6; }
 .clink { border: 0; background: none; padding: 6px 2px; color: var(--accent); font: inherit; font-weight: 650; font-size: .85rem; }
 .cdot { color: var(--line); }
 .cact .nb { width: 36px; height: 36px; border: 0; border-radius: 50%; background: #fff; box-shadow: var(--shadow, 0 2px 8px rgba(15, 37, 36, .1)); color: var(--accent); font: inherit; font-weight: 800; font-size: 1.1rem; }
+
+/* 2.5.51 · weekly schedule setup: day letters stay put, only the bar band slides (endless); Cancel/Done */
+.csetup { background: var(--bg); border-radius: 14px; padding: 6px 0 4px; margin-top: 12px; user-select: none; -webkit-user-select: none; }
+.chead { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: .72rem; font-weight: 700; color: var(--ink); padding-bottom: 2px; }
+.cband { overflow: hidden; touch-action: none; cursor: grab; }
+.ctrack { display: flex; width: 300%; transform: translateX(calc(-100% / 3)); will-change: transform; }
+.ctrack.anim { transition: transform .15s ease-out; }
+.ctrack .cd2 { flex: 0 0 calc(100% / 21); padding: 2px 0; }
+@media (prefers-reduced-motion: reduce) { .ctrack.anim { transition: none; } }
+
+/* 2.5.52 · what to eat next: hint line on the hero + ideas sheet */
+.nudge { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 14px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .16); color: #fff; padding: 9px 12px; font-size: .84rem; font-weight: 650; text-align: left; }
+.nudge b { margin-left: auto; opacity: .75; font-size: 1rem; }
+.nudge.protein, .nudge.fast { background: #fff; color: var(--hero-a); }
+.nbody { display: flex; flex-direction: column; gap: 8px; }
+.nhead { display: flex; flex-direction: column; gap: 10px; }
+.nmeal { font-size: 1.05rem; } .nmeal b { font-variant-numeric: tabular-nums; }
+.naim { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.naim span { background: var(--bg); border-radius: 10px; padding: 6px 4px; text-align: center; font-size: .72rem; color: var(--muted); font-weight: 600; }
+.naim b { display: block; font-size: .95rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+.nnote p { margin: 0 0 6px; font-size: .86rem; line-height: 1.4; } .nnote p:last-child { margin-bottom: 0; }
+.nfoot { color: var(--muted); font-size: .74rem; text-align: center; padding: 4px 8px 0; }
+
+/* 2.5.53 · McDonald's: categories → rows (versions / sizes as chips) → tray */
+.mcbody { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.mccat { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 12px; gap: 10px; }
+.mce { font-size: 1.35rem; text-align: center; }
+.mcn { min-width: 0; } .mcn small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mcb { background: var(--accent); color: #fff; border-radius: 99px; font-size: .7rem; font-weight: 800; padding: 1px 7px; }
+.mccat .chev { color: var(--muted); }
+.mci { position: relative; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; border: 1.5px solid transparent; text-align: left; width: 100%; font: inherit; color: inherit; }
+.mci.one { flex-direction: row; justify-content: space-between; align-items: center; }
+.mci.one.on { border-color: var(--accent); background: var(--accent-soft); }
+.mci b { font-size: .92rem; } .mci em { font-style: normal; color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; flex: none; }
+.mci.one.on em { color: var(--accent); font-weight: 650; }
+.mci.one small, .mcm { display: block; color: var(--accent); font-size: .76rem; font-weight: 600; }
+.mci > i { position: absolute; top: -7px; right: -6px; font-style: normal; background: var(--accent); color: #fff; border-radius: 99px; font-size: .68rem; font-weight: 800; padding: 1px 6px; }
+.mch { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.mci .gcc { padding: 5px 10px; font-size: .82rem; }
+.mctray { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: var(--card); box-shadow: var(--shadow); border-radius: 16px; padding: 10px 10px 10px 14px; text-align: left; font: inherit; color: inherit; }
+.mctray span:first-child { flex: 1; min-width: 0; } .mctray small { display: block; color: var(--muted); font-size: .76rem; }
+.mcgo { background: var(--accent); color: #fff; border-radius: 99px; padding: 10px 18px; font-weight: 700; }
+.mctray.empty { justify-content: center; color: var(--muted); font-size: .84rem; padding: 14px; }
+.mcr { display: flex; align-items: center; gap: 10px; flex: none; } .mcr b { font-size: .9rem; font-variant-numeric: tabular-nums; }
+.mcx { width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--bg); color: var(--muted); font-weight: 700; }
+.mctot { grid-template-columns: repeat(4, 1fr); }

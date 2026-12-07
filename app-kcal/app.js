@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.50';
+  const VERSION = '2.5.53';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -323,6 +323,7 @@
       const pct = goal ? Math.min(100, (v / goal) * 100) : 0;
       return `<div class="mac ${cls}"><span class="k">${label}</span><span class="v"><b class="x">${v}</b><small>${goal != null ? '/' + goal : ''}g</small></span><span class="track"><span class="fill" style="width:${pct}%"></span></span></div>`;
     }).join('');
+    renderNudge();
   }
   let pending = null; // { key, label } while Gemini works
   const findMeal = (id) => { for (const k of Object.keys(log)) { const e = (log[k] || []).find((x) => x.id === id); if (e) return { k, e }; } return null; };
@@ -1199,7 +1200,8 @@
       // "grains" / "g&c" → the bowl form; "subway" → the sub builder (not their single components)
       const RX = [{ kind: 'gc', only: /^(g\s*&\s*c|gnc|grains?( (&|and|n) ?(co)?)?)\.?$/, word: 'grains & co', pre: /^Grains & Co / },
         { kind: 'sw', only: /^subway$/, word: 'subway', pre: /^Subway / },
-        { kind: 'sb', only: /^(starbucks|sbux)$/, word: 'starbucks', pre: /^Starbucks / }];
+        { kind: 'sb', only: /^(starbucks|sbux)$/, word: 'starbucks', pre: /^Starbucks / },
+        { kind: 'mc', only: /^(mcd|macs?|mcdonald'?s?|mcdonalds)$/, word: "mcdonald's", pre: /^McDonald's / }];
       const only = RX.find((r) => r.only.test(q));
       const also = only ? [] : RX.filter((r) => q.length >= 3 && r.word.startsWith(q));
       sugView = only ? [{ kind: only.kind }]
@@ -1211,6 +1213,8 @@
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🥖 Subway</b><small>Build your sub</small></span><span class="plus1">›</span></button>`
       : x.kind === 'sb'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>☕ Starbucks</b><small>Breakfast</small></span><span class="plus1">›</span></button>`
+      : x.kind === 'mc'
+      ? `<button class="frow" type="button" data-s="${i}"><span><b>🍟 McDonald's</b><small>Burgers, fries, drinks</small></span><span class="plus1">›</span></button>`
       : `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.f.name)}</b><small>${x.f.label} · ${x.f.labelKcal} kcal</small></span><span class="plus1">›</span></button>`).join('');
     $('#suggest').hidden = !sugView.length || document.activeElement !== $('#mealText');
   }
@@ -1236,6 +1240,7 @@
     if (x.kind === 'gc') { openGC(); return; }
     if (x.kind === 'sw') { openSW(); return; }
     if (x.kind === 'sb') { openMenu('sb'); return; }
+    if (x.kind === 'mc') { openMC(); return; }
     openAmount(x.f);
   }
 
@@ -1375,7 +1380,8 @@
 
   // ---------- mode sheet: goal → protein level → carb cycling ----------
   // ---------- carb cycling week: weekly schedule (slide) + this-week swaps ----------
-  let cycSetup = false; let cycPick = [];
+  // Setup edits a draft (cycDraft); nothing is saved until Done. Cancel (or ✕) leaves the saved plan as it was.
+  let cycSetup = false; let cycPick = []; let cycDraft = null; let cycG = null;
   const rotWk = (wk, n) => { n = ((n % 7) + 7) % 7; return wk.slice(7 - n) + wk.slice(0, 7 - n); };
   const wdShort = (k) => fmtDay(k, { weekday: 'short' });
   // A new schedule applies from today; swaps on today and later days are dropped (they were for the old one).
@@ -1401,15 +1407,23 @@
     cycPick = []; setCycDay(cd);
     toast('Swap reset', 2800, { label: 'Undo', fn: () => setCycDay(prev) });
   }
+  // The pattern band: the draft week three times in a row; the middle copy sits under M…S, so a drag
+  // either way always shows bars (endless). The day letters above it never move.
+  function cycTrackHtml() {
+    const cols = [...cycDraft].map((type) => ({ type, t: applyCycle(cycG, type) }));
+    const mx = Math.max(...cols.map((x) => x.t.c), 1);
+    const cell = (x) => `<div class="cd2"><span class="bar"><i class="t${x.type}" style="height:${(x.t.c / mx) * 100}%"></i></span><b>${DAYTYPE[x.type].replace('Medium', 'Med')}</b><small>${x.t.c} g</small><small>${x.t.kcal.toLocaleString()}</small></div>`;
+    return [...cols, ...cols, ...cols].map(cell).join('');
+  }
   function cycWeekHtml(g, plan) {
     const bar = (type, c, mx) => `<span class="bar"><i class="t${type || 'M'}" style="height:${(c / mx) * 100}%"></i></span>`;
     const label = (type) => (type ? DAYTYPE[type].replace('Medium', 'Med') : '—');
     if (cycSetup) {
-      const wk = weekOf(plan); const cols = [...wk].map((type) => ({ type, t: applyCycle(g, type) }));
-      const mx = Math.max(...cols.map((x) => x.t.c));
+      cycG = g; if (!wkOk(cycDraft)) cycDraft = weekOf(plan);
       return `<div class="lb2">Weekly schedule</div>
-        <div class="strip setup" id="cycStrip">${cols.map((x, i) => `<div class="cd2"><span class="w2">${'MTWTFSS'[i]}</span>${bar(x.type, x.t.c, mx)}<b>${label(x.type)}</b><small>${x.t.c} g</small><small>${x.t.kcal.toLocaleString()}</small></div>`).join('')}</div>
-        <div class="cact"><button type="button" class="nb" data-sh="-1" aria-label="Earlier">‹</button><button type="button" class="cpill" id="cycDone">Done</button><button type="button" class="nb" data-sh="1" aria-label="Later">›</button></div>`;
+        <div class="csetup"><div class="chead">${[...'MTWTFSS'].map((d) => `<span>${d}</span>`).join('')}</div>
+        <div class="cband" id="cycBand"><div class="ctrack" id="cycTrack">${cycTrackHtml()}</div></div></div>
+        <div class="cact"><button type="button" class="nb" data-sh="-1" aria-label="Move pattern left">‹</button><button type="button" class="clink" id="cycCancel">Cancel</button><button type="button" class="cpill" id="cycDone">Done</button><button type="button" class="nb" data-sh="1" aria-label="Move pattern right">›</button></div>`;
     }
     const today = keyOf(new Date()); const ks = weekKeys(today);
     const cols = ks.map((k) => { const t = k >= today ? applyCycle(g, cycleDay(plan, k)) : targetOn(k); return { k, t, type: t?.dayType || null }; });
@@ -1429,7 +1443,7 @@
   let modeKey = null;
   function openMode(key = dayKey()) {
     if (!targetsFor(profile)) { openProfile(); return; }
-    modeKey = key; cycSetup = false; cycPick = []; renderMode(); closeSheets(); $('#modeSheet').hidden = false;
+    modeKey = key; cycSetup = false; cycDraft = null; cycPick = []; renderMode(); closeSheets(); $('#modeSheet').hidden = false;
   }
   function renderMode() {
     const key = modeKey; const today = keyOf(new Date()); const past = key < today;
@@ -1441,12 +1455,12 @@
       if (g.id !== plan.goal) return `<button class="gcard" type="button" data-g="${g.id}"><span>${g.name}</span><b>${g.kcal.toLocaleString()} kcal</b></button>`;
       const levels = ['E', 'B', 'H'].map((L) => {
         const tg = targetsFor({ ...profile, weight: weightOn(key) || profile.weight }, { [g.id]: L }).find((x) => x.id === g.id);
-        const dis = plan.cyc && cycAllowed(plan.prot) && !past && L === 'E';
+        const dis = (plan.cyc || cycSetup) && cycAllowed(plan.prot) && !past && L === 'E';
         return `<button type="button" class="pl${L === plan.prot ? ' on' : ''}" data-p="${L}"${dis ? ' disabled' : ''}><b>${tg.p} g</b>${PROT_NAME[L]}</button>`;
       }).join('');
       let cyc = '';
       if (!past) {
-        const allowed = cycAllowed(plan.prot); const on = plan.cyc && allowed;
+        const allowed = cycAllowed(plan.prot); const on = (plan.cyc || cycSetup) && allowed;
         cyc = `<div class="cycrow${allowed ? '' : ' off'}"><span>Carb cycling</span><button type="button" class="tog${on ? ' on' : ''}" id="cycTog" role="switch" aria-checked="${on}"${allowed ? '' : ' disabled'}></button></div>`;
         if (on) cyc += cycWeekHtml(g, plan);
       }
@@ -1460,18 +1474,27 @@
     const gb = e.target.closest('[data-g]');
     if (gb) { const pr = profile.prefs?.[gb.dataset.g] || {}; const g = gb.dataset.g;
       const prot = pr.prot || 'B'; const cyc = !!pr.cyc && cycAllowed(prot) && key >= keyOf(new Date());
+      cycSetup = false; cycDraft = null;
       setPlan({ goal: g, prot, cyc, wk: weekOf(pr) }, key); renderMode(); return; }
     const pb = e.target.closest('[data-p]');
     if (pb && !pb.disabled) { const prot = pb.dataset.p; setPlan({ ...plan, prot, cyc: plan.cyc && cycAllowed(prot) }, key); renderMode(); return; }
     if (e.target.closest('#cycTog') && !e.target.closest('#cycTog').disabled) {
       cycPick = [];
-      if (plan.cyc) { cycSetup = false; setPlan({ ...plan, cyc: false }, key); } else { cycSetup = true; setSchedule(weekOf(profile.prefs?.[plan.goal])); }
+      if (cycSetup && !plan.cyc) { cycSetup = false; cycDraft = null; } // switched on, then off again before Done
+      else if (plan.cyc) { cycSetup = false; cycDraft = null; setPlan({ ...plan, cyc: false }, key); }
+      else { cycSetup = true; cycDraft = weekOf(profile.prefs?.[plan.goal]); } // saved only on Done
       renderMode(); return;
     }
     const sh = e.target.closest('[data-sh]');
-    if (sh) { setSchedule(rotWk(weekOf(planOn(key)), +sh.dataset.sh)); renderMode(); return; }
-    if (e.target.closest('#cycDone')) { cycSetup = false; renderMode(); return; }
-    if (e.target.closest('#cycEdit')) { cycSetup = true; cycPick = []; renderMode(); return; }
+    if (sh) { cycSlide(+sh.dataset.sh); return; }
+    if (e.target.closest('#cycCancel')) { cycSetup = false; cycDraft = null; renderMode(); return; }
+    if (e.target.closest('#cycDone')) {
+      const wk = cycDraft; cycSetup = false; cycDraft = null;
+      const changed = !plan.cyc || wk !== weekOf(plan);
+      if (changed) { setSchedule(wk); toast('Weekly schedule saved'); }
+      renderMode(); return;
+    }
+    if (e.target.closest('#cycEdit')) { cycSetup = true; cycDraft = weekOf(plan); cycPick = []; renderMode(); return; }
     if (e.target.closest('#cycSwap') && cycPick.length === 2) { swapDays(...cycPick); return; }
     if (e.target.closest('#cycReset')) { resetSwaps(); return; }
     const db = e.target.closest('[data-day]');
@@ -1481,22 +1504,33 @@
       renderMode();
     }
   });
-  // Slide the weekly schedule: drag the strip sideways, it snaps to whole days and wraps.
-  let cycDrag = null;
+  // Slide the weekly schedule: only the bar band moves; it snaps to whole days and wraps without end.
+  // Moving by whole days while the finger is still down re-centres the band, so the drag never runs out.
+  let cycDrag = null; let cycBusy = false;
+  const cycMove = (px, anim) => { const tr = $('#cycTrack'); if (!tr) return; tr.classList.toggle('anim', !!anim); tr.style.transform = `translateX(calc(-100% / 3 + ${px}px))`; };
+  const cycShift = (n) => { if (!n) return; cycDraft = rotWk(cycDraft, n); $('#cycTrack').innerHTML = cycTrackHtml(); };
+  function cycSlide(n) { // ‹ › buttons: glide one day, then settle
+    if (cycBusy || !$('#cycTrack')) return; cycBusy = true;
+    const w = $('#cycBand').offsetWidth / 7; cycMove(n * w, true);
+    setTimeout(() => { cycShift(n); cycMove(0, false); cycBusy = false; }, 160);
+  }
   $('#modeOpts').addEventListener('pointerdown', (e) => {
-    const st = e.target.closest('#cycStrip.setup'); if (!st) return;
-    cycDrag = { x: e.clientX, w: st.offsetWidth / 7, st, dx: 0 };
+    const band = e.target.closest('#cycBand'); if (!band || cycBusy) return;
+    try { band.setPointerCapture(e.pointerId); } catch { /* old Safari */ }
+    cycDrag = { x: e.clientX, w: band.offsetWidth / 7, dx: 0 };
   });
   $('#modeOpts').addEventListener('pointermove', (e) => {
-    if (!cycDrag) return;
-    cycDrag.dx = e.clientX - cycDrag.x;
-    cycDrag.st.querySelectorAll('.cd2').forEach((c) => { c.style.transform = `translateX(${cycDrag.dx}px)`; });
+    if (!cycDrag) return; const d = cycDrag;
+    d.dx = e.clientX - d.x;
+    const k = Math.trunc(d.dx / d.w);
+    if (k) { cycShift(k); d.x += k * d.w; d.dx -= k * d.w; }
+    cycMove(d.dx, false);
   });
   const cycDragEnd = () => {
     if (!cycDrag) return; const d = cycDrag; cycDrag = null;
     const n = Math.round(d.dx / d.w);
-    d.st.querySelectorAll('.cd2').forEach((c) => { c.style.transform = ''; });
-    if (n) { setSchedule(rotWk(weekOf(planOn(modeKey)), n)); renderMode(); }
+    cycBusy = true; cycMove(n * d.w, true);
+    setTimeout(() => { cycShift(n); cycMove(0, false); cycBusy = false; }, 160);
   };
   $('#modeOpts').addEventListener('pointerup', cycDragEnd);
   $('#modeOpts').addEventListener('pointercancel', cycDragEnd);
@@ -1575,13 +1609,148 @@
   // Restaurants: each one opens its own menu builder.
   const RESTAURANTS = [{ id: 'gc', name: 'Grains & Co', sub: 'Custom bowl', emoji: '🥗', open: () => openMenu('gc', 'rest') },
     { id: 'sw', name: 'Subway', sub: 'Subs, wraps · breakfast', emoji: '🥖', open: () => openSW('rest') },
-    { id: 'sb', name: 'Starbucks', sub: 'Breakfast', emoji: '☕', open: () => openMenu('sb', 'rest') }];
+    { id: 'sb', name: 'Starbucks', sub: 'Breakfast', emoji: '☕', open: () => openMenu('sb', 'rest') },
+    { id: 'mc', name: "McDonald's", sub: 'Burgers, fries, drinks · all day', emoji: '🍟', open: () => openMC('rest') }];
   $('#restBtn').addEventListener('click', () => {
     $('#restList').innerHTML = RESTAURANTS.map((r) => `<button class="frow" type="button" data-r="${r.id}"><span><b>${r.emoji} ${esc(r.name)}</b><small>${esc(r.sub)}</small></span><span class="plus1">›</span></button>`).join('');
     $('#logSheet').hidden = true; $('#restSheet').hidden = false;
   });
   $('#restList').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b) RESTAURANTS.find((r) => r.id === b.dataset.r)?.open(); });
   $('#restBack').addEventListener('click', () => { $('#restSheet').hidden = true; $('#logSheet').hidden = false; });
+  // ---------- McDonald's (Singapore): category → short rows, versions / sizes as chips → one tray ----------
+  // Numbers: lib/food_library.csv "McDonald's - …" (mcdonalds.com.sg item pages, current as of Dec 2023).
+  // Sugar isn't published: drinks use carbs − fibre (estimate), food shows "–". Sets/Happy Meals left out.
+  // Row = [title, 'Label:Item|Label:Item'] (Item without "McDonald's "); one item without a label = a plain row.
+  const MC = [
+    { id: 'beef', e: '🍔', name: 'Beef burgers', sub: 'Big Mac, Quarter Pounder, Cheeseburger', groups: [['', [
+      ['Hamburger', 'Hamburger'], ['Cheeseburger', 'Single:Cheeseburger|Double:Double Cheeseburger|Triple:Triple Cheeseburger'],
+      ['Big Mac', 'Big Mac'], ['Quarter Pounder with Cheese', 'Single:Quarter Pounder with Cheese|Double:Double Quarter Pounder with Cheese']]]] },
+    { id: 'chick', e: '🐔', name: 'Chicken & fish burgers', short: 'Chicken & fish', sub: 'McChicken, McSpicy, Filet-O-Fish', groups: [['', [
+      ['McChicken', 'Regular:McChicken|Cheese:McChicken with Cheese|B.L.T:McChicken BLT'],
+      ['McSpicy', 'Regular:McSpicy|Cheese:McSpicy with Cheese|B.L.T:McSpicy BLT|Double:Double McSpicy|Double cheese:Double McSpicy with Cheese'],
+      ['Buttermilk Crispy Chicken', 'Buttermilk Crispy Chicken'], ['Filet-O-Fish', 'Single:Filet-O-Fish|Double:Double Filet-O-Fish']]]] },
+    { id: 'pieces', e: '🍗', name: 'Nuggets, wings & McCrispy', short: 'Nuggets & McCrispy', sub: 'McNuggets, McWings, McCrispy fried chicken', groups: [['', [
+      ['Chicken McNuggets', '6 pc:Chicken McNuggets (6pc)|9 pc:Chicken McNuggets (9pc)|20 pc:Chicken McNuggets (20pc)'],
+      ['McWings 4 pc', 'McWings (4pc)'], ['McCrispy 2 pc', 'Signature:McCrispy Signature (2pc)|Spicy:McCrispy Spicy (2pc)'],
+      ['McCrispy 6 pc (sharing)', 'Signature:McCrispy Signature (6pc)|Spicy:McCrispy Spicy (6pc)|Mix:McCrispy Mix (6pc)']]]] },
+    { id: 'wrap', e: '🌯', name: 'Wraps & salads', sub: 'McWrap, Buttermilk Chicken Salad', groups: [['', [
+      ['McWrap', 'Spicy chicken:Spicy Chicken McWrap|Buttermilk:Buttermilk Chicken McWrap'], ['Buttermilk Chicken Salad', 'Buttermilk Chicken Salad']]]] },
+    { id: 'bf', e: '🍳', name: 'Breakfast', sub: 'McMuffins, hotcakes, Big Breakfast', groups: [['', [
+      ['Egg McMuffin', 'Egg McMuffin'],
+      ['Sausage McMuffin', 'Single:Sausage McMuffin|+ Egg:Sausage McMuffin with Egg|Double:Double Sausage McMuffin|Double + Egg:Double Sausage McMuffin with Egg'],
+      ['Chicken Muffin', 'Plain:Chicken Muffin|+ Egg:Chicken Muffin with Egg'],
+      ['Scrambled Egg Burger', 'Chicken:Scrambled Egg Burger with Chicken|Sausage:Scrambled Egg Burger with Sausage'],
+      ['Breakfast Wrap', 'Chicken ham:Breakfast Wrap Chicken Ham|Chicken sausage:Breakfast Wrap Chicken Sausage'],
+      ['Big Breakfast', 'Regular:Big Breakfast|Deluxe:Breakfast Deluxe'], ['Hotcakes', 'Plain:Hotcakes|+ Sausage:Hotcakes with Sausage']]]] },
+    { id: 'sides', e: '🍟', name: 'Sides', sub: 'Fries, corn, hash brown, side salad', groups: [['', [
+      ['French Fries', 'S:French Fries (Small)|M:French Fries (Medium)|L:French Fries (Large)'], ['Corn', 'Jr:Corn (Jr)|Regular:Corn (Regular)'],
+      ['Hash Brown', 'Hash Brown'], ['Garden Side Salad', 'Garden Side Salad']]]] },
+    { id: 'drinks', e: '🥤', name: 'Drinks', sub: 'Coke, Sprite, tea, MILO, McCafé', groups: [
+      ['Soft drinks & tea', [
+        ['Coca-Cola Less Sugar', 'S:Coca-Cola Less Sugar (Small)|M:Coca-Cola Less Sugar (Medium)|L:Coca-Cola Less Sugar (Large)'],
+        ['Coca-Cola Zero Sugar', 'S:Coca-Cola Zero Sugar (Small)|M:Coca-Cola Zero Sugar (Medium)|L:Coca-Cola Zero Sugar (Large)'],
+        ['Sprite', 'S:Sprite (Small)|M:Sprite (Medium)|L:Sprite (Large)'],
+        ['Iced Lemon Tea', 'S:Iced Lemon Tea (Small)|M:Iced Lemon Tea (Medium)'], ['Jasmine Green Tea', 'S:Jasmine Green Tea (Small)|M:Jasmine Green Tea (Medium)'],
+        ['Iced MILO', 'S:Iced MILO (Small)|M:Iced MILO (Medium)'], ['Kiyo Grape Juice', 'Kiyo Grape Juice'], ['Low-Fat Hi-Calcium Milk', 'Low-Fat Hi-Calcium Milk'],
+        ['Oatside oat milk', 'Original:Oatside Original Oat Milk|Chocolate:Oatside Chocolate Oat Milk'], ['Ice Mountain Water', 'Ice Mountain Water']]],
+      ['McCafé & hot', [
+        ['Coffee', 'Premium roast:Premium Roast Coffee|Americano:Americano|Iced Americano:Iced Americano'], ['Latte', 'Hot:Latte|Iced:Iced Latte'],
+        ['Cappuccino', 'Cappuccino'], ['Hot MILO', 'Hot MILO'], ['Hot Tea', 'Hot Tea'],
+        ['Frappé (medium)', 'Caramel:Caramel Frappe (Medium)|Mocha:Mocha Frappe (Medium)|Double choc:Double Chocolate Frappe (Medium)']]]] },
+    { id: 'dess', e: '🍦', name: 'Desserts', sub: 'Cones, sundaes, McFlurry, apple pie', groups: [['', [
+      ['Cone', 'Vanilla:Vanilla Cone|Strawberry:Strawberry Cone'], ['ChocoCone', 'Classic:ChocoCone|Strawberry:Strawberry ChocoCone'],
+      ['Sundae', 'Strawberry:Strawberry Sundae|Strawberry Bliss:Strawberry Bliss Sundae'], ['Hot Fudge Sundae', 'Classic:Hot Fudge Sundae|Strawberry:Strawberry Hot Fudge Sundae'],
+      ['McFlurry', 'OREO:OREO McFlurry|Strawberry OREO:Strawberry OREO McFlurry'], ['Apple Pie', 'Apple Pie']]]] },
+    { id: 'sauce', e: '🥫', name: 'Sauces & extras', sub: 'BBQ, curry, honey mustard, syrup, butter', groups: [['', [
+      ['Sauces & dressing', 'BBQ:Barbeque Sauce|Curry:Curry Sauce|Honey mustard:Honey Mustard Sauce|Sesame dressing:Roasted Sesame Dressing'],
+      ['Hotcake extras', 'Syrup:Hotcake Syrup|Butter:Whipped Butter']]]] },
+  ];
+  const MCF = {}; HOST_FOODS.filter((e) => /^McDonald's - /.test(e.cat || '')).forEach((e) => { MCF[e.item.replace(/^McDonald's /, '')] = e; });
+  const mcVars = (spec) => spec.split('|').map((x) => { const i = x.indexOf(':'); return i < 0 ? { label: '', item: x } : { label: x.slice(0, i), item: x.slice(i + 1) }; }).filter((v) => MCF[v.item]);
+  let mcView = 'cats'; let mcPrev = 'cats'; let mcPick = {}; let mcFrom = 'log'; let mcQ = '';
+  const mcItems = () => Object.keys(mcPick).filter((k) => mcPick[k] && MCF[k]);
+  function mcTotal() {
+    const t = { kcal: 0, p: 0, f: 0, c: 0, su: 0, fb: 0 }; let n = 0;
+    mcItems().forEach((k) => { const q = mcPick[k]; n += q; KEYS.forEach((x) => { t[x] += num(MCF[k][x]) * q; }); });
+    return { t, n };
+  }
+  const mcCount = (cat) => cat.groups.reduce((a, [, rows]) => a + rows.reduce((b, [, spec]) => b + mcVars(spec).reduce((c, v) => c + (mcPick[v.item] || 0), 0), 0), 0);
+  function mcRow([title, spec]) {
+    const vs = mcVars(spec); if (!vs.length) return '';
+    const m = (e) => `P ${r1(e.p)} · F ${r1(e.f)} · C ${r1(e.c)}`;
+    if (vs.length === 1 && !vs[0].label) {
+      const e = MCF[vs[0].item]; const q = mcPick[vs[0].item] || 0;
+      return `<button type="button" class="mci one${q ? ' on' : ''}" data-mc="${esc(vs[0].item)}"><span><b>${esc(title)}</b>${q ? `<small>${m(e)}</small>` : ''}</span><em>${Math.round(e.kcal)} kcal</em>${q > 1 ? `<i>×${q}</i>` : ''}</button>`;
+    }
+    const ks = vs.map((v) => Math.round(MCF[v.item].kcal)); const lo = Math.min(...ks); const hi = Math.max(...ks);
+    const on = vs.filter((v) => mcPick[v.item]);
+    return `<div class="mci"><div class="mch"><b>${esc(title)}</b><em>${lo === hi ? lo : lo + '–' + hi} kcal</em></div>
+      <div class="gcchips">${vs.map((v) => { const q = mcPick[v.item] || 0;
+        return `<button type="button" class="gcc${q ? ' on' : ''}" data-mc="${esc(v.item)}">${esc(v.label)}<small>${Math.round(MCF[v.item].kcal)}</small>${q > 1 ? `<i>×${q}</i>` : ''}</button>`; }).join('')}</div>
+      ${on.map((v) => `<small class="mcm">${esc(v.label)} · ${m(MCF[v.item])}</small>`).join('')}</div>`;
+  }
+  function renderMC() {
+    const cat = MC.find((c) => c.id === mcView);
+    $('#mcTitle').textContent = mcView === 'review' ? "Your McDonald's" : cat ? (cat.short || cat.name) : "McDonald's";
+    const { t, n } = mcTotal();
+    let h = '';
+    if (mcView === 'review') {
+      h = `<div class="card flist">${mcItems().map((k) => { const e = MCF[k]; const q = mcPick[k];
+        return `<div class="frow"><span><b>${esc(k)}${q > 1 ? ` ×${q}` : ''}</b><small>P ${r1(e.p * q)} · F ${r1(e.f * q)} · C ${r1(e.c * q)}</small></span><span class="mcr"><b>${Math.round(e.kcal * q)} kcal</b><button type="button" class="mcx" data-mcx="${esc(k)}" aria-label="Remove">✕</button></span></div>`; }).join('')
+        || '<div class="frow"><span class="muted">Nothing picked yet</span></div>'}</div>
+        <div class="naim mctot"><span>kcal<b>${Math.round(t.kcal)}</b></span><span>Protein<b>${r1(t.p)} g</b></span><span>Fat<b>${r1(t.f)} g</b></span><span>Carbs<b>${r1(t.c)} g</b></span></div>`;
+    } else if (cat) {
+      h = cat.groups.map(([g, rows]) => (g ? `<div class="eyebrow">${esc(g)}</div>` : '') + rows.map(mcRow).join('')).join('');
+    } else {
+      const q = mcQ.trim().toLowerCase();
+      h = `<label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="mcQ" type="search" placeholder="Search McDonald's" autocomplete="off" value="${esc(mcQ)}"></label>`;
+      if (q) {
+        const words = q.split(/\s+/);
+        const rows = MC.flatMap((c) => c.groups.flatMap(([, rs]) => rs)).filter(([title, spec]) => { const s = (title + ' ' + spec).toLowerCase(); return words.every((w) => s.includes(w)); });
+        h += `<div id="mcRes">${rows.map(mcRow).join('') || '<div class="muted small" style="text-align:center;padding:12px">No match</div>'}</div>`;
+      } else {
+        h += `<div id="mcRes"><div class="card flist">${MC.map((c) => { const k = mcCount(c);
+          return `<button class="frow mccat" type="button" data-mccat="${c.id}"><span class="mce">${c.e}</span><span class="mcn"><b>${esc(c.name)}</b><small>${esc(c.sub)}</small></span>${k ? `<span class="mcb">${k}</span>` : ''}<span class="chev">›</span></button>`; }).join('')}</div>
+          <div class="nfoot">McDonald's Singapore published values (Dec 2023). Sugar isn't published: drinks are estimated from carbs.</div></div>`;
+      }
+    }
+    if (mcView === 'cats' && $('#mcQ') && document.activeElement === $('#mcQ')) { // typing: keep the box (and keyboard), redraw the results only
+      const tmp = document.createElement('div'); tmp.innerHTML = h; $('#mcRes').replaceWith(tmp.querySelector('#mcRes'));
+    } else $('#mcBody').innerHTML = h;
+    $('#mcTray').innerHTML = mcView === 'review'
+      ? `<button class="btn primary big" type="button" id="mcAdd"${n ? '' : ' disabled'}>Add · ${Math.round(t.kcal).toLocaleString()} kcal</button>`
+      : n ? `<button type="button" class="mctray" id="mcOpen"><span><b>${n} item${n > 1 ? 's' : ''} · ${Math.round(t.kcal).toLocaleString()} kcal</b><small>P ${r1(t.p)} · F ${r1(t.f)} · C ${r1(t.c)} · tap to review</small></span><span class="mcgo">Add</span></button>`
+        : '<div class="mctray empty">Tap an item to add it · tap again for ×2</div>';
+  }
+  function openMC(from = 'log') { mcFrom = from; mcView = 'cats'; mcPick = {}; mcQ = ''; renderMC(); closeSheets(); $('#mcSheet').hidden = false; }
+  $('#mcBody').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-mccat]'); if (c) { mcView = c.dataset.mccat; renderMC(); $('#mcSheet .sheet').scrollTop = 0; return; }
+    const x = e.target.closest('[data-mcx]'); if (x) { delete mcPick[x.dataset.mcx]; renderMC(); return; }
+    const b = e.target.closest('[data-mc]'); if (!b) return;
+    const k = b.dataset.mc; mcPick[k] = ((mcPick[k] || 0) + 1) % 3; if (!mcPick[k]) delete mcPick[k]; renderMC();
+  });
+  $('#mcBody').addEventListener('input', (e) => { if (e.target.id === 'mcQ') { mcQ = e.target.value; renderMC(); } });
+  $('#mcTray').addEventListener('click', (e) => {
+    if (e.target.closest('#mcOpen')) { mcPrev = mcView; mcView = 'review'; renderMC(); return; }
+    if (!e.target.closest('#mcAdd')) return;
+    const keys = mcItems(); if (!keys.length) return;
+    const items = []; const total = { kcal: 0, p: 0, f: 0, c: 0, su: 0, fb: 0 };
+    keys.forEach((k) => { const e = MCF[k]; const q = mcPick[k]; const it = { item: k + (q > 1 ? ` ×${q}` : '') };
+      KEYS.forEach((x) => { it[x] = x === 'kcal' ? Math.round(e[x] * q) : r1(e[x] * q); total[x] += e[x] * q; }); items.push(it); });
+    KEYS.forEach((x) => { total[x] = x === 'kcal' ? Math.round(total[x]) : r1(total[x]); });
+    const drinks = keys.some((k) => MCF[k].cat === "McDonald's - Drinks"); const food = keys.some((k) => MCF[k].cat !== "McDonald's - Drinks");
+    const name = "McDonald's " + keys.map((k) => k + (mcPick[k] > 1 ? ` ×${mcPick[k]}` : '')).join(' + ');
+    const entry = { id: newId(), at: new Date().toISOString(), name, input: '', items, total, confidence: 'high', model: 'restaurant',
+      notes: ["McDonald's Singapore published values (Dec 2023). Sugar isn't published" + (drinks ? '; drink sugar is estimated from carbs.' : '.')] };
+    // Food sugar is unknown: show "–" unless a sweet drink gives an estimate (then it counts the drinks only).
+    if (drinks && total.su > 0) { entry.est = ['su']; if (food) entry.notes.push('Sugar counts the drinks only.'); } else entry.na = ['su'];
+    closeSheets(); addEntry(entry, dayKey(), `${name} · ${total.kcal} kcal`);
+  });
+  $('#mcBack').addEventListener('click', () => {
+    if (mcView === 'review') { mcView = mcPrev; renderMC(); return; }
+    if (mcView !== 'cats') { mcView = 'cats'; renderMC(); return; }
+    $('#mcSheet').hidden = true; $(mcFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false;
+  });
   $('#gcBody').addEventListener('click', (e) => { const b = e.target.closest('[data-gc]'); if (!b) return; const k = b.dataset.gc; menuPick[k] = ((menuPick[k] || 0) + 1) % 3; renderMenu(); });
   // Add: published numbers, added up here — logged straight away, no AI call.
   $('#gcUse').addEventListener('click', () => {
@@ -1723,6 +1892,133 @@
     renderProfile(); $('#profileSheet').hidden = false;
   }
   $('#profileBtn').addEventListener('click', openProfile);
+  // ---------- What to eat next (2.5.52): worked out here from what's left, no AI call ----------
+  // One line on the hero (today only) whose tone follows the day; tap → ideas sized for the next meal.
+  // Ideas = your logged meals + My foods, typical eat-out meals (Koala estimates) and protein top-ups
+  // from the default library. Tapping one puts it in the Log basket; nothing is logged until Add.
+  const MEALS = [{ name: 'Breakfast', until: 10.5, share: 0.3 }, { name: 'Lunch', until: 15, share: 0.5 },
+    { name: 'Dinner', until: 21, share: 1 }, { name: 'Snack', until: 24, share: 1, cap: 250 }];
+  const PACE = [[6, 0], [10, 0.25], [14, 0.6], [17, 0.7], [20.5, 1]]; // share of the day usually eaten by then
+  const paceAt = (h) => { if (h <= PACE[0][0]) return 0; for (let i = 1; i < PACE.length; i++) { const [h0, v0] = PACE[i - 1]; const [h1, v1] = PACE[i]; if (h <= h1) return v0 + (v1 - v0) * (h - h0) / (h1 - h0); } return 1; };
+  const hourOf = (d) => d.getHours() + d.getMinutes() / 60;
+  const slotOf = (h) => MEALS.findIndex((m) => h < m.until);
+  // [name, kcal, P, F, C, Su, Fb] — typical hawker / eat-out portions, Koala estimates.
+  const EAT_OUT = [
+    ['Sliced fish soup (no rice)', 230, 30, 6, 12, 2, 2], ['Sliced fish soup + rice', 480, 33, 7, 70, 2, 2],
+    ['Yong tau foo soup, 6 pcs, no noodles', 300, 22, 12, 25, 4, 4], ['Steamed chicken rice, skin off, less rice', 450, 32, 11, 55, 1, 1],
+    ['Economy rice: 1 meat + 2 veg, half rice', 500, 26, 20, 55, 4, 5], ['Economy rice: 2 meat + 1 veg, no rice', 380, 32, 22, 12, 4, 3],
+    ['Herbal chicken soup (no rice)', 300, 32, 14, 8, 2, 1], ['Grilled chicken salad, dressing on the side', 380, 38, 18, 15, 5, 5],
+    ['Salmon sashimi, 8 pcs', 240, 26, 15, 0, 0, 0], ['Chicken satay ×10, no peanut sauce', 420, 36, 22, 16, 8, 0],
+    ['Teriyaki chicken don, half rice', 520, 32, 12, 68, 10, 2], ['Ban mian soup, less noodles', 430, 24, 14, 50, 2, 3],
+    ['Fish bee hoon soup (no milk)', 380, 24, 8, 52, 2, 2], ['Thunder tea rice (lei cha)', 550, 18, 20, 75, 3, 9],
+    ['Hard-boiled eggs ×2', 150, 13, 10, 1, 1, 0], ['Unsweetened soy milk, 1 bottle', 110, 9, 5, 6, 1, 2],
+  ];
+  const LIB_CATS = ['Protein Whey', 'Dairy', 'Ready-to-Eat', 'Superfoods'];
+  const MC_OUT = /^McDonald's - (Beef|Chicken|Nuggets|Wraps)/; // breakfast items are morning-only
+  function nextPlan() {
+    const t = currentTarget(); if (!user || !t || dayOffset !== 0) return null;
+    const e = dayTotals(); const now = new Date(); const h = hourOf(now);
+    const R = {}; KEYS.forEach((k) => { R[k] = t[k] - e[k]; });
+    let si = slotOf(h);
+    const done = new Set((log[dayKey()] || []).filter((x) => x.at).map((x) => slotOf(hourOf(new Date(x.at)))));
+    if (done.has(si) && si < MEALS.length - 1) si++;
+    const m = MEALS[si];
+    const frac = (k) => (t[k] ? e[k] / t[k] : 0);
+    const ahead = Math.max(frac('c'), frac('f'));
+    let state = 'good';
+    if (!e.kcal) state = 'empty';
+    else if (R.kcal < 0) state = 'over';
+    else if (h < 20.5 && frac('kcal') > 0.4 && frac('kcal') > paceAt(h) + 0.15) state = 'fast';
+    else if (frac('kcal') >= 0.25 && ahead - frac('p') >= 0.25 && R.p > 15) state = 'protein';
+    const lowP = frac('kcal') >= 0.25 && ahead - frac('p') >= 0.25 && R.p > 15;
+    let kc = Math.max(0, R.kcal * m.share); if (m.cap) kc = Math.min(kc, m.cap);
+    if (state === 'over') kc = 150;
+    const kcal = Math.round(kc / 10) * 10;
+    const pAim = Math.round(Math.min(Math.max(R.p, 0) * (lowP ? Math.min(1, m.share * 1.5) : m.share), kcal * 0.45 / 4, 60)); // one meal: ≤ 45% of its kcal from protein, ≤ 60 g
+    const b = { kcal, p: pAim, f: Math.max(0, Math.round(R.f * m.share)), c: Math.max(0, Math.round(R.c * m.share)) };
+    if (state === 'over') { b.f = 6; b.c = 10; }
+    // Went over on how many of the last 7 days (days with a log only).
+    let overDays = 0; let logged = 0;
+    for (let i = 1; i <= 7; i++) { const k = addDays(dayKey(), -i); if (!(log[k] || []).length) continue; const tk = targetOn(k); if (!tk) continue; logged++; if (dayTotals(k).kcal > tk.kcal + 50) overDays++; }
+    return { t, e, R, m, b, state, lowP, h, overDays, logged, frac };
+  }
+  const NUDGE = {
+    empty: (x) => `🍽️ ${x.m.name} ideas · about ${x.b.kcal.toLocaleString()} kcal`,
+    good: (x) => `👍 On track · ${x.m.name} about ${x.b.kcal.toLocaleString()} kcal`,
+    protein: (x) => `💪 Protein ${Math.round(x.e.p)}/${x.t.p} g · go lean next`,
+    fast: (x) => `⏱️ ${Math.round(x.frac('kcal') * 100)}% used · keep ${x.m.name.toLowerCase()} ~${x.b.kcal.toLocaleString()} kcal`,
+    over: (x) => `🌱 Over by ${Math.round(-x.R.kcal).toLocaleString()} · that's OK`,
+  };
+  function renderNudge() {
+    const x = nextPlan(); const el = $('#nudge');
+    if (!x) { el.hidden = true; return; }
+    el.hidden = false; el.className = 'nudge ' + x.state;
+    el.innerHTML = `<span>${esc(NUDGE[x.state](x))}</span><b>›</b>`;
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) renderNudge(); });
+  function ideaPool() {
+    const out = []; const seen = new Set();
+    const add = (o) => { const k = o.name.trim().toLowerCase(); if (seen.has(k) || !(o.v.kcal > 0)) return; seen.add(k); out.push(o); };
+    recentMeals(30).forEach((m) => add({ src: 'mine', name: m.name, label: '', v: V(m.total), pick: () => toBasket(mealChip(m)) }));
+    myFoods.map(normFood).reverse().forEach((f) => { const v = f.perP || (f.perG ? scale(f.perG, 100, true) : f.v); add({ src: 'mine', name: f.name, label: f.pName ? `1 ${f.pName}` : f.perG ? `100 ${f.unit}` : '', v, food: f }); });
+    EAT_OUT.forEach(([name, kcal, p, f, c, su, fb]) => { const v = { kcal, p, f, c, su, fb };
+      add({ src: 'out', name, label: '', v, pick: () => toBasket({ name, label: 'est.', items: [{ item: name, ...v }], total: { ...v }, est: ['kcal', 'p', 'f', 'c', 'su', 'fb'] }) }); });
+    HOST_FOODS.forEach((e, i) => {
+      const src = e.cat === 'Starbucks - Breakfast' || MC_OUT.test(e.cat || '') ? 'out' : LIB_CATS.includes(e.cat) ? 'lib' : null; if (!src) return;
+      const f = normFood(e, i); const v = f.perP || (f.perG ? scale(f.perG, 100, true) : f.v);
+      add({ src, name: f.name, label: f.pName ? `1 ${f.pName}` : f.perG ? `100 ${f.unit}` : '', v, food: f, cat: e.cat });
+    });
+    return out;
+  }
+  const dens = (v) => (v.kcal ? (v.p * 4) / v.kcal : 0); // share of kcal from protein
+  function fitScore(v, x) {
+    const b = x.b;
+    if (v.kcal < 30 || v.kcal > b.kcal * 1.1 + 20) return -Infinity;
+    let s = 2 * Math.min(v.p, b.p) / Math.max(b.p, 10);
+    s += (x.lowP || x.state === 'empty' ? 3 : 1.5) * dens(v);
+    s -= 1.5 * Math.max(0, v.f - b.f) / Math.max(b.f, 8);
+    s -= 1.5 * Math.max(0, v.c - b.c) / Math.max(b.c, 15);
+    s -= 0.6 * Math.abs(v.kcal - b.kcal * 0.85) / Math.max(b.kcal, 100);
+    return s;
+  }
+  let ideaView = [];
+  function nextNote(x) {
+    const pct = (k) => Math.round(x.frac(k) * 100);
+    const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const notes = [];
+    if (x.state === 'over') notes.push(`Over by <b>${Math.round(-x.R.kcal).toLocaleString()} kcal</b> today. That's OK. Don't cut tomorrow; let it go and carry on with your plan. Still hungry? These are light.`);
+    if (x.state === 'fast') notes.push(`<b>${Math.round(x.e.kcal).toLocaleString()} of ${x.t.kcal.toLocaleString()} kcal</b> by ${time}. A ${x.m.name.toLowerCase()} of about <b>${x.b.kcal.toLocaleString()} kcal</b> still lands you on target.`);
+    if (x.lowP && x.state !== 'over') notes.push(`Protein is behind: <b>${pct('p')}%</b> of target, while ${x.frac('c') >= x.frac('f') ? 'carbs are' : 'fat is'} at <b>${Math.max(pct('c'), pct('f'))}%</b>. Make protein the main thing on the plate next${x.R.p > x.b.p + 10 ? `; you won't close all ${Math.round(x.R.p)} g today, and that's fine` : ''}.`);
+    if (x.state === 'good') notes.push(`Nicely on pace. <b>${Math.round(x.R.kcal).toLocaleString()} kcal</b> left today.`);
+    if (x.state === 'empty') notes.push(`Nothing logged yet. A protein-first ${x.m.name.toLowerCase()} makes the rest of the day easier.`);
+    if (x.overDays >= 3 && (x.state === 'good' || x.state === 'empty') && x.h < 18) notes.push(`Over on <b>${x.overDays} of the last ${x.logged}</b> days. Keeping ~200 kcal spare for the evening helps.`);
+    return notes.map((n) => `<p>${n}</p>`).join('');
+  }
+  function openNext() {
+    const x = nextPlan(); if (!x) return;
+    const pool = ideaPool().map((o) => ({ ...o, s: fitScore(o.v, x) })).filter((o) => o.s > 0).sort((a, b) => b.s - a.s);
+    const used = new Set(); const take = (list, n) => { const r = []; for (const o of list) { if (r.length >= n) break; if (used.has(o)) continue; used.add(o); r.push(o); } return r; };
+    const groups = [['From your meals & foods', take(pool.filter((o) => o.src === 'mine'), 4)], ['Eating out', take(pool.filter((o) => o.src === 'out'), 4)]];
+    if (x.lowP || x.b.p >= 20 || x.state === 'over') {
+      const cats = new Set(); const top = pool.filter((o) => o.v.kcal <= Math.min(250, Math.max(x.b.kcal, 150)) && dens(o.v) >= 0.35 && !used.has(o))
+        .sort((a, b) => dens(b.v) - dens(a.v) || b.v.p - a.v.p).filter((o) => { const c = o.cat || o.name; if (cats.has(c)) return false; cats.add(c); return true; });
+      groups.push([x.state === 'over' ? 'Light & filling' : 'Protein top-ups', take(top, 3)]);
+    }
+    ideaView = [];
+    const cap = (v) => (v <= 3 ? 'keep low' : `≤ ${v} g`);
+    const aim = x.state === 'over' ? '' : `<div class="naim"><span>Protein<b>≥ ${x.b.p} g</b></span><span>Fat<b>${cap(x.b.f)}</b></span><span>Carbs<b>${cap(x.b.c)}</b></span></div>`;
+    $('#nextBody').innerHTML = `<div class="card nhead"><div class="nmeal">${x.state === 'over' ? 'If you eat again' : `${x.m.name} · about <b>${x.b.kcal.toLocaleString()} kcal</b>`}</div>${aim}<div class="nnote">${nextNote(x)}</div></div>`
+      + groups.filter(([, l]) => l.length).map(([title, l]) => `<div class="eyebrow">${title}</div><div class="card flist">${l.map((o) => { ideaView.push(o); const v = o.v;
+        return `<button class="frow" type="button" data-idea="${ideaView.length - 1}"><span><b>${esc(o.name)}</b><small>${o.label ? esc(o.label) + ' · ' : ''}${Math.round(v.kcal)} kcal · P ${Math.round(v.p)} · F ${Math.round(v.f)} · C ${Math.round(v.c)}</small></span><span class="plus1">＋</span></button>`; }).join('')}</div>`).join('')
+      + `<div class="nfoot">Eating-out numbers are Koala estimates for a typical portion. Tap an idea to put it in Log meal; nothing is logged until you add it.</div>`;
+    closeSheets(); $('#nextSheet').hidden = false;
+  }
+  $('#nudge').addEventListener('click', openNext);
+  $('#nextBody').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-idea]'); if (!b) return; const o = ideaView[+b.dataset.idea]; if (!o) return;
+    if (o.food) { openAmount(o.food); return; } // amount sheet → basket → Log meal
+    o.pick(); closeSheets(); renderAgain(); $('#suggest').hidden = true; $('#logSheet').hidden = false;
+  });
   $('#setTargetBtn').addEventListener('click', openProfile);
   Object.entries(PF).forEach(([k, s]) => $(s).addEventListener('input', () => {
     profile[k] = $(s).value; save('profile'); renderProfile(); renderTarget(); renderWater(); renderWeight();
