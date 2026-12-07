@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.58
+agent: Claude
+change: Smart suggestion fix: a meal only counts as breakfast / lunch / dinner when logged in that meal's window (from 6:00 / 11:30 / 17:30). Before, a snack logged at 3:30 pm counted as dinner, so dinner dropped out of the plan. Tested that adding, editing and deleting entries and swapping today's carb day update the hint straight away.
+
 version: v2.5.57
 agent: Claude
 change: "Koala suggestion" renamed "Smart suggestion" and reworked. The hint now gives a status (On track / Lots of room / Tight / Over) plus macro flags (protein behind, fat or carbs nearly used), e.g. "Tight · dinner ~450 · no snack today". The sheet shows today's kcal against the usual pace, a "Rest of today" forecast (next meal kcal with protein / fat / carb aims, later meals, snack allowance only if hungry), and ideas. No snack room → water, plain tea / black coffee and zero-sugar drinks instead; snacks are lean protein when a macro is off. Lots of room: use it for protein if behind, otherwise no need to use it all. Over: done for today, don't cut tomorrow, drinks instead of food. Still scripted, no AI.

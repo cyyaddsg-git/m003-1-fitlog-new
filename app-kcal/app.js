@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.57';
+  const VERSION = '2.5.58';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1958,7 +1958,8 @@
     const e = dayTotals(); const now = new Date(); const h = hourOf(now);
     const R = {}; KEYS.forEach((k) => { R[k] = t[k] - e[k]; });
     let si = slotOf(h);
-    const done = new Set((log[dayKey()] || []).filter((x) => x.at).map((x) => slotOf(hourOf(new Date(x.at)))));
+    // A meal counts as done only when logged in its own window (a 3:30 pm snack isn't dinner).
+    const done = new Set((log[dayKey()] || []).filter((x) => x.at).map((x) => { const eh = hourOf(new Date(x.at)); const i = slotOf(eh); return eh >= MEALS[i].start ? i : -1; }));
     if (done.has(si) && si < MEALS.length - 1) si++;
     const m = MEALS[si]; const late = m.name === 'Snack'; // dinner done or after 9 pm: no main meal left
     const frac = (k) => (t[k] ? e[k] / t[k] : 0);

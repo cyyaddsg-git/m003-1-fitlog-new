@@ -103,7 +103,8 @@ so a public web app needs limits before it is shared.
 Script only, no AI call (free, instant, offline). Today only; hidden on past days. Unlocked by a code in Profile.
 
 - **Next meal** by the clock: Breakfast < 10:30 · Lunch < 15:00 · Dinner < 21:00 · after that (or dinner logged) no
-  main meal, snack only. Meals start 6:00 / 11:30 / 17:30.
+  main meal, snack only. Meals start 6:00 / 11:30 / 17:30; an entry counts as that meal only when logged from its start
+  (a 3:30 pm snack isn't dinner).
 - **Rest of today**: keep back for the next main meal(s) breakfast → 85% of target (≥ 1100), lunch → 60% (≥ 800),
   dinner → 30% (≥ 400), capped at what's left. Snack = left − kept, max 250 (after dinner: left, max 250).
   Next meal = (left − snack) × 30% / 50% / 100%; the rest is "Later meals".
