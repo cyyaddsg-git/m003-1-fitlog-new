@@ -1,0 +1,75 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Smart suggestion mockup</title><style>
+/* Smart suggestion v2 — mockup, not built. Status (on track / lots of room / tight / over) → forecast of the rest
+   of the day (main meal portion + snack allowance) → ideas, or "no snack: drinks" when there is no room. */
+:root{--bg:#f1f8f7;--card:#fff;--ink:#0f2524;--mut:#5f7574;--line:#dcebe9;--ac:#0a9c97;--acs:#dcf4f2;--sh:0 1px 2px rgba(15,37,36,.05),0 4px 14px rgba(15,37,36,.06)}
+*{box-sizing:border-box}body{margin:0;background:#cfdcdb;font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--ink);display:flex;gap:28px;padding:28px;width:max-content}
+.fr{display:flex;flex-direction:column;align-items:center}
+.ph{width:393px;height:852px;border-radius:48px;overflow:hidden;position:relative;background:var(--bg);box-shadow:0 0 0 10px #0f2524}
+.cap{font:600 13px system-ui;text-align:center;margin-top:16px;width:393px;color:#203837}
+.hero{margin:56px 16px 0;border-radius:22px;padding:14px 16px;color:#fff;background:linear-gradient(135deg,#08857f,#2fc4bc)}
+.hero .l{display:flex;justify-content:space-between;align-items:baseline}.hero .l b{font-size:26px}.hero .l span{opacity:.85;font-size:13px}
+.hint{margin-top:10px;border-radius:12px;background:#fff;color:#08857f;padding:9px 12px;font-size:13.5px;font-weight:650;display:flex;justify-content:space-between}
+.sh{position:absolute;left:0;right:0;bottom:0;top:196px;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -6px 24px rgba(15,37,36,.18);padding:8px 16px 20px;display:flex;flex-direction:column;gap:10px}
+.hdl{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center}
+.st{display:grid;grid-template-columns:36px 1fr 36px;align-items:center}.st h2{margin:0;text-align:center;font-size:18px}
+.x{width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;font-size:14px}
+.card{background:#fff;border-radius:16px;box-shadow:var(--sh);padding:12px 14px}
+.badge{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:750}
+.b-ok{background:#dcf4f2;color:#08857f}.b-room{background:#e3f6e9;color:#12804f}.b-tight{background:#fff1d6;color:#a86a00}.b-over{background:#fde8e8;color:#c2413b}
+.sum{font-size:13.5px;color:var(--mut);margin-top:6px}.sum b{color:var(--ink)}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:10px 0 6px;background:#e6efee}
+.bar i{display:block;height:100%}.e{background:#0f4f4c}.m{background:#0a9c97}.s{background:#8fd8d3}.o{background:#e5484d}
+.lg{display:flex;gap:12px;font-size:11.5px;color:var(--mut);flex-wrap:wrap}.lg span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;background:var(--c)}
+.plan{padding:4px 14px}
+.pr{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.pr:last-child{border:0}
+.pr .i{font-size:19px;text-align:center}.pr b{font-size:14.5px}.pr small{display:block;color:var(--mut);font-size:12px}.pr .k{font-weight:750;font-variant-numeric:tabular-nums;font-size:14.5px}
+.pr.no .k{color:var(--mut);font-weight:600}
+.eb{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);padding:2px 4px 0}
+.ideas{padding:2px 14px}
+.id{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}.id:last-child{border:0}
+.id small{display:block;color:var(--mut);font-size:11.5px}.id .p{width:26px;height:26px;border-radius:50%;background:var(--acs);color:var(--ac);display:grid;place-items:center;font-weight:800;flex:none}
+.note{font-size:12.5px;color:var(--mut);text-align:center;padding:0 6px}
+</style></head><body>
+<script>
+const T = 1750;
+const S = [
+  { cap: '1 · On track (3 pm, 1,100 eaten)', left: 650, by: '3:00 PM', eaten: 1100, badge: ['b-ok', 'On track'],
+    hint: '👍 On track · dinner ~530 · snack ≤ 120', line: 'Right on pace for 3 pm.', meal: 530, snack: 120,
+    mp: 'protein ≥ 40 g', mealIdeas: [['Steamed chicken rice, skin off, less rice', '450 kcal · P 32'], ['Grilled chicken salad', '380 kcal · P 38'], ['Sliced fish soup + half rice', '400 kcal · P 32']],
+    snackIdeas: [['Greek yogurt (light), 1 cup', '84 kcal · P 14'], ['Hard-boiled egg ×1', '75 kcal · P 6']] },
+  { cap: '2 · Lots of room (3 pm, 700 eaten)', left: 1050, by: '3:00 PM', eaten: 700, badge: ['b-room', 'Lots of room'],
+    hint: '🟢 Lots of room · dinner ~800 · snack ≤ 250', line: '1,050 kcal left; you don’t have to use it all.', meal: 800, snack: 250,
+    mp: 'protein ≥ 50 g', mealIdeas: [['Teriyaki chicken don', '650 kcal · P 38'], ['Economy rice: 2 meat + 1 veg + rice', '700 kcal · P 40'], ['Filet-O-Fish + Fries (S) + Coke Zero', '647 kcal · P 19']],
+    snackIdeas: [['Whey shake (1 scoop)', '90 kcal · P 22'], ['Banana + soy milk', '210 kcal · P 10']] },
+  { cap: '3 · Tight (4 pm, 1,300 eaten)', left: 450, by: '4:00 PM', eaten: 1300, badge: ['b-tight', 'Tight'],
+    hint: '⚠️ Tight · dinner ~450 · no snack today', line: 'A bit ahead of pace; keep it all for dinner.', meal: 450, snack: 0,
+    mp: 'protein ≥ 35 g · fat low', mealIdeas: [['Sliced fish soup (no rice)', '230 kcal · P 30'], ['Yong tau foo soup, 6 pcs', '300 kcal · P 22'], ['Herbal chicken soup (no rice)', '300 kcal · P 32']],
+    drinks: [['💧 Water', 'aim 500 ml more before dinner'], ['🍵 Green tea / black coffee', '0–5 kcal'], ['🥤 Coke Zero / zero-sugar soda', '0 kcal']] },
+  { cap: '4 · Over (9 pm, 2,050 eaten)', left: -300, by: '9:00 PM', eaten: 2050, badge: ['b-over', 'Over by 300'],
+    hint: '🌱 Over by 300 · done for today', line: 'That’s OK. Don’t cut tomorrow; one day evens out over the week.', meal: 0, snack: 0,
+    drinks: [['💧 Water', 'if you feel hungry, drink first'], ['🍵 Warm tea, no sugar', '0 kcal'], ['🥤 Coke Zero', '0 kcal']] },
+];
+const pct = (k) => (k / T) * 100;
+document.body.innerHTML = S.map((x) => {
+  const over = x.left < 0; const spare = Math.max(0, x.left - x.meal - x.snack);
+  const bar = over ? `<i class="e" style="width:${pct(T)}%"></i><i class="o" style="width:${pct(-x.left) * .6}%"></i>`
+    : `<i class="e" style="width:${pct(x.eaten)}%"></i><i class="m" style="width:${pct(x.meal)}%"></i><i class="s" style="width:${pct(x.snack)}%"></i>`;
+  const lg = over ? '<span style="--c:#0f4f4c">Target</span><span style="--c:#e5484d">Over</span>'
+    : `<span style="--c:#0f4f4c">Eaten ${x.eaten.toLocaleString()}</span><span style="--c:#0a9c97">Dinner ~${x.meal}</span>${x.snack ? `<span style="--c:#8fd8d3">Snack ≤ ${x.snack}</span>` : ''}${spare ? `<span style="--c:#e6efee">Spare ${spare}</span>` : ''}`;
+  const plan = over ? `<div class="pr no"><span class="i">🍽️</span><span><b>No more meals needed</b><small>tomorrow starts fresh</small></span><span class="k">—</span></div>`
+    : `<div class="pr"><span class="i">🍽️</span><span><b>Dinner</b><small>${x.mp}</small></span><span class="k">~${x.meal} kcal</span></div>`
+      + (x.snack ? `<div class="pr"><span class="i">🍎</span><span><b>Snack</b><small>only if hungry</small></span><span class="k">≤ ${x.snack} kcal</span></div>`
+        : `<div class="pr no"><span class="i">🚫</span><span><b>No snack today</b><small>drinks below instead</small></span><span class="k">0 kcal</span></div>`);
+  const list = (t, a, plus = true) => `<div class="eb">${t}</div><div class="card ideas">${a.map(([n, s]) => `<div class="id"><span>${n}<small>${s}</small></span>${plus ? '<span class="p">＋</span>' : ''}</div>`).join('')}</div>`;
+  return `<div class="fr"><div class="ph">
+    <div class="hero"><div class="l"><b>${over ? Math.abs(x.left) : x.left}</b><span>${over ? 'kcal over' : 'kcal left'} · goal ${T.toLocaleString()}</span></div><div class="hint"><span>${x.hint}</span><span>›</span></div></div>
+    <div class="sh"><div class="hdl"></div><div class="st"><span class="x">✕</span><h2>Smart suggestion</h2><span></span></div>
+      <div class="card"><span class="badge ${x.badge[0]}">${x.badge[1]}</span><div class="sum"><b>${x.eaten.toLocaleString()} of ${T.toLocaleString()} kcal</b> by ${x.by}. ${x.line}</div>
+        <div class="bar">${bar}</div><div class="lg">${lg}</div></div>
+      <div class="eb">Rest of today</div><div class="card plan">${plan}</div>
+      ${x.mealIdeas ? list('Dinner ideas · ~' + x.meal + ' kcal', x.mealIdeas) : ''}
+      ${x.snackIdeas ? list('Snack ideas · ≤ ' + x.snack + ' kcal', x.snackIdeas) : ''}
+      ${x.drinks ? list(over ? 'Instead of food' : 'Instead of a snack', x.drinks, false) : ''}
+    </div></div><div class="cap">${x.cap}</div></div>`;
+}).join('');
+</script></body></html>
