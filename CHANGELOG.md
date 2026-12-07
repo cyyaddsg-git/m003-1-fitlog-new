@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.53
+agent: Claude
+change: McDonald's (Singapore) — Restaurants → McDonald's (or type "mcd"): 9 categories → short rows, each item's versions/sizes as chips (McSpicy Regular/Cheese/B.L.T/Double…, Fries S/M/L, Coke S/M/L). Tap = 1, again ×2, again off; one tray collects picks from every category → review (✕ to drop) → Add logs one meal, no AI. 99 à la carte items (sets and Happy Meals left out) with McDonald's SG published values (Dec 2023) in the default library, so "big mac" etc. also show in type-ahead. Sugar isn't published: drinks use carbs − fibre (estimate); food sugar shows "–". McDonald's mains also appear in What to eat next → Eating out. Chilli Lime items not added (no published values).
+
 version: v2.5.52
 agent: Claude
 change: What to eat next — a hint line on the Today card (today only) that follows the day: 🍽️ ideas before the first meal, 👍 on track, 💪 protein behind (carbs/fat 25+ points ahead of protein), ⏱️ eating faster than usual for the time of day (with the kcal that keeps dinner on target), 🌱 over (that's OK, let it go). Tap → "What to eat next": the next meal's kcal and protein/fat/carb aim, a short friendly note (plus "over on N of the last 7 days" on normal days), and ideas from your meals & My foods, typical eat-out meals (Koala estimates) and protein top-ups from the default library. Tapping an idea puts it in Log meal; nothing is logged until Add. Worked out in the app, no AI call.

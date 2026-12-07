@@ -117,3 +117,11 @@ Script only, no AI call (free, instant, offline). Today only; hidden on past day
   only ideas within 110% of the meal kcal and with a positive score are shown.
 - Tap → amount sheet (foods) or straight into the Log basket (meals, eat-out); the user still presses Add.
 - Later, optional: "Ask Koala" free-text (e.g. "I'm at a hawker centre") via Gemini, as a paid feature.
+
+## McDonald's (2.5.53)
+
+- Data: `lib/food_library.csv`, categories `McDonald's - …`, one row per à la carte item and size, values from the
+  mcdonalds.com.sg item pages ("current as of Dec 2023"). No sets / Happy Meals / sharing boxes / bundles.
+- Sugar isn't published. Drinks: sugar = carbs − fibre, marked estimated. Food: blank (shown "–").
+- Layout (which items share a row, chip labels) lives in `MC` in `app-kcal/app.js`; numbers stay in the CSV.
+- Limited-time items without published values (e.g. Chilli Lime, Oct 2026) are left out.

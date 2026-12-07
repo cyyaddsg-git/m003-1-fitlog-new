@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.52';
+  const VERSION = '2.5.53';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1200,7 +1200,8 @@
       // "grains" / "g&c" → the bowl form; "subway" → the sub builder (not their single components)
       const RX = [{ kind: 'gc', only: /^(g\s*&\s*c|gnc|grains?( (&|and|n) ?(co)?)?)\.?$/, word: 'grains & co', pre: /^Grains & Co / },
         { kind: 'sw', only: /^subway$/, word: 'subway', pre: /^Subway / },
-        { kind: 'sb', only: /^(starbucks|sbux)$/, word: 'starbucks', pre: /^Starbucks / }];
+        { kind: 'sb', only: /^(starbucks|sbux)$/, word: 'starbucks', pre: /^Starbucks / },
+        { kind: 'mc', only: /^(mcd|macs?|mcdonald'?s?|mcdonalds)$/, word: "mcdonald's", pre: /^McDonald's / }];
       const only = RX.find((r) => r.only.test(q));
       const also = only ? [] : RX.filter((r) => q.length >= 3 && r.word.startsWith(q));
       sugView = only ? [{ kind: only.kind }]
@@ -1212,6 +1213,8 @@
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🥖 Subway</b><small>Build your sub</small></span><span class="plus1">›</span></button>`
       : x.kind === 'sb'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>☕ Starbucks</b><small>Breakfast</small></span><span class="plus1">›</span></button>`
+      : x.kind === 'mc'
+      ? `<button class="frow" type="button" data-s="${i}"><span><b>🍟 McDonald's</b><small>Burgers, fries, drinks</small></span><span class="plus1">›</span></button>`
       : `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.f.name)}</b><small>${x.f.label} · ${x.f.labelKcal} kcal</small></span><span class="plus1">›</span></button>`).join('');
     $('#suggest').hidden = !sugView.length || document.activeElement !== $('#mealText');
   }
@@ -1237,6 +1240,7 @@
     if (x.kind === 'gc') { openGC(); return; }
     if (x.kind === 'sw') { openSW(); return; }
     if (x.kind === 'sb') { openMenu('sb'); return; }
+    if (x.kind === 'mc') { openMC(); return; }
     openAmount(x.f);
   }
 
@@ -1605,13 +1609,148 @@
   // Restaurants: each one opens its own menu builder.
   const RESTAURANTS = [{ id: 'gc', name: 'Grains & Co', sub: 'Custom bowl', emoji: '🥗', open: () => openMenu('gc', 'rest') },
     { id: 'sw', name: 'Subway', sub: 'Subs, wraps · breakfast', emoji: '🥖', open: () => openSW('rest') },
-    { id: 'sb', name: 'Starbucks', sub: 'Breakfast', emoji: '☕', open: () => openMenu('sb', 'rest') }];
+    { id: 'sb', name: 'Starbucks', sub: 'Breakfast', emoji: '☕', open: () => openMenu('sb', 'rest') },
+    { id: 'mc', name: "McDonald's", sub: 'Burgers, fries, drinks · all day', emoji: '🍟', open: () => openMC('rest') }];
   $('#restBtn').addEventListener('click', () => {
     $('#restList').innerHTML = RESTAURANTS.map((r) => `<button class="frow" type="button" data-r="${r.id}"><span><b>${r.emoji} ${esc(r.name)}</b><small>${esc(r.sub)}</small></span><span class="plus1">›</span></button>`).join('');
     $('#logSheet').hidden = true; $('#restSheet').hidden = false;
   });
   $('#restList').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b) RESTAURANTS.find((r) => r.id === b.dataset.r)?.open(); });
   $('#restBack').addEventListener('click', () => { $('#restSheet').hidden = true; $('#logSheet').hidden = false; });
+  // ---------- McDonald's (Singapore): category → short rows, versions / sizes as chips → one tray ----------
+  // Numbers: lib/food_library.csv "McDonald's - …" (mcdonalds.com.sg item pages, current as of Dec 2023).
+  // Sugar isn't published: drinks use carbs − fibre (estimate), food shows "–". Sets/Happy Meals left out.
+  // Row = [title, 'Label:Item|Label:Item'] (Item without "McDonald's "); one item without a label = a plain row.
+  const MC = [
+    { id: 'beef', e: '🍔', name: 'Beef burgers', sub: 'Big Mac, Quarter Pounder, Cheeseburger', groups: [['', [
+      ['Hamburger', 'Hamburger'], ['Cheeseburger', 'Single:Cheeseburger|Double:Double Cheeseburger|Triple:Triple Cheeseburger'],
+      ['Big Mac', 'Big Mac'], ['Quarter Pounder with Cheese', 'Single:Quarter Pounder with Cheese|Double:Double Quarter Pounder with Cheese']]]] },
+    { id: 'chick', e: '🐔', name: 'Chicken & fish burgers', short: 'Chicken & fish', sub: 'McChicken, McSpicy, Filet-O-Fish', groups: [['', [
+      ['McChicken', 'Regular:McChicken|Cheese:McChicken with Cheese|B.L.T:McChicken BLT'],
+      ['McSpicy', 'Regular:McSpicy|Cheese:McSpicy with Cheese|B.L.T:McSpicy BLT|Double:Double McSpicy|Double cheese:Double McSpicy with Cheese'],
+      ['Buttermilk Crispy Chicken', 'Buttermilk Crispy Chicken'], ['Filet-O-Fish', 'Single:Filet-O-Fish|Double:Double Filet-O-Fish']]]] },
+    { id: 'pieces', e: '🍗', name: 'Nuggets, wings & McCrispy', short: 'Nuggets & McCrispy', sub: 'McNuggets, McWings, McCrispy fried chicken', groups: [['', [
+      ['Chicken McNuggets', '6 pc:Chicken McNuggets (6pc)|9 pc:Chicken McNuggets (9pc)|20 pc:Chicken McNuggets (20pc)'],
+      ['McWings 4 pc', 'McWings (4pc)'], ['McCrispy 2 pc', 'Signature:McCrispy Signature (2pc)|Spicy:McCrispy Spicy (2pc)'],
+      ['McCrispy 6 pc (sharing)', 'Signature:McCrispy Signature (6pc)|Spicy:McCrispy Spicy (6pc)|Mix:McCrispy Mix (6pc)']]]] },
+    { id: 'wrap', e: '🌯', name: 'Wraps & salads', sub: 'McWrap, Buttermilk Chicken Salad', groups: [['', [
+      ['McWrap', 'Spicy chicken:Spicy Chicken McWrap|Buttermilk:Buttermilk Chicken McWrap'], ['Buttermilk Chicken Salad', 'Buttermilk Chicken Salad']]]] },
+    { id: 'bf', e: '🍳', name: 'Breakfast', sub: 'McMuffins, hotcakes, Big Breakfast', groups: [['', [
+      ['Egg McMuffin', 'Egg McMuffin'],
+      ['Sausage McMuffin', 'Single:Sausage McMuffin|+ Egg:Sausage McMuffin with Egg|Double:Double Sausage McMuffin|Double + Egg:Double Sausage McMuffin with Egg'],
+      ['Chicken Muffin', 'Plain:Chicken Muffin|+ Egg:Chicken Muffin with Egg'],
+      ['Scrambled Egg Burger', 'Chicken:Scrambled Egg Burger with Chicken|Sausage:Scrambled Egg Burger with Sausage'],
+      ['Breakfast Wrap', 'Chicken ham:Breakfast Wrap Chicken Ham|Chicken sausage:Breakfast Wrap Chicken Sausage'],
+      ['Big Breakfast', 'Regular:Big Breakfast|Deluxe:Breakfast Deluxe'], ['Hotcakes', 'Plain:Hotcakes|+ Sausage:Hotcakes with Sausage']]]] },
+    { id: 'sides', e: '🍟', name: 'Sides', sub: 'Fries, corn, hash brown, side salad', groups: [['', [
+      ['French Fries', 'S:French Fries (Small)|M:French Fries (Medium)|L:French Fries (Large)'], ['Corn', 'Jr:Corn (Jr)|Regular:Corn (Regular)'],
+      ['Hash Brown', 'Hash Brown'], ['Garden Side Salad', 'Garden Side Salad']]]] },
+    { id: 'drinks', e: '🥤', name: 'Drinks', sub: 'Coke, Sprite, tea, MILO, McCafé', groups: [
+      ['Soft drinks & tea', [
+        ['Coca-Cola Less Sugar', 'S:Coca-Cola Less Sugar (Small)|M:Coca-Cola Less Sugar (Medium)|L:Coca-Cola Less Sugar (Large)'],
+        ['Coca-Cola Zero Sugar', 'S:Coca-Cola Zero Sugar (Small)|M:Coca-Cola Zero Sugar (Medium)|L:Coca-Cola Zero Sugar (Large)'],
+        ['Sprite', 'S:Sprite (Small)|M:Sprite (Medium)|L:Sprite (Large)'],
+        ['Iced Lemon Tea', 'S:Iced Lemon Tea (Small)|M:Iced Lemon Tea (Medium)'], ['Jasmine Green Tea', 'S:Jasmine Green Tea (Small)|M:Jasmine Green Tea (Medium)'],
+        ['Iced MILO', 'S:Iced MILO (Small)|M:Iced MILO (Medium)'], ['Kiyo Grape Juice', 'Kiyo Grape Juice'], ['Low-Fat Hi-Calcium Milk', 'Low-Fat Hi-Calcium Milk'],
+        ['Oatside oat milk', 'Original:Oatside Original Oat Milk|Chocolate:Oatside Chocolate Oat Milk'], ['Ice Mountain Water', 'Ice Mountain Water']]],
+      ['McCafé & hot', [
+        ['Coffee', 'Premium roast:Premium Roast Coffee|Americano:Americano|Iced Americano:Iced Americano'], ['Latte', 'Hot:Latte|Iced:Iced Latte'],
+        ['Cappuccino', 'Cappuccino'], ['Hot MILO', 'Hot MILO'], ['Hot Tea', 'Hot Tea'],
+        ['Frappé (medium)', 'Caramel:Caramel Frappe (Medium)|Mocha:Mocha Frappe (Medium)|Double choc:Double Chocolate Frappe (Medium)']]]] },
+    { id: 'dess', e: '🍦', name: 'Desserts', sub: 'Cones, sundaes, McFlurry, apple pie', groups: [['', [
+      ['Cone', 'Vanilla:Vanilla Cone|Strawberry:Strawberry Cone'], ['ChocoCone', 'Classic:ChocoCone|Strawberry:Strawberry ChocoCone'],
+      ['Sundae', 'Strawberry:Strawberry Sundae|Strawberry Bliss:Strawberry Bliss Sundae'], ['Hot Fudge Sundae', 'Classic:Hot Fudge Sundae|Strawberry:Strawberry Hot Fudge Sundae'],
+      ['McFlurry', 'OREO:OREO McFlurry|Strawberry OREO:Strawberry OREO McFlurry'], ['Apple Pie', 'Apple Pie']]]] },
+    { id: 'sauce', e: '🥫', name: 'Sauces & extras', sub: 'BBQ, curry, honey mustard, syrup, butter', groups: [['', [
+      ['Sauces & dressing', 'BBQ:Barbeque Sauce|Curry:Curry Sauce|Honey mustard:Honey Mustard Sauce|Sesame dressing:Roasted Sesame Dressing'],
+      ['Hotcake extras', 'Syrup:Hotcake Syrup|Butter:Whipped Butter']]]] },
+  ];
+  const MCF = {}; HOST_FOODS.filter((e) => /^McDonald's - /.test(e.cat || '')).forEach((e) => { MCF[e.item.replace(/^McDonald's /, '')] = e; });
+  const mcVars = (spec) => spec.split('|').map((x) => { const i = x.indexOf(':'); return i < 0 ? { label: '', item: x } : { label: x.slice(0, i), item: x.slice(i + 1) }; }).filter((v) => MCF[v.item]);
+  let mcView = 'cats'; let mcPrev = 'cats'; let mcPick = {}; let mcFrom = 'log'; let mcQ = '';
+  const mcItems = () => Object.keys(mcPick).filter((k) => mcPick[k] && MCF[k]);
+  function mcTotal() {
+    const t = { kcal: 0, p: 0, f: 0, c: 0, su: 0, fb: 0 }; let n = 0;
+    mcItems().forEach((k) => { const q = mcPick[k]; n += q; KEYS.forEach((x) => { t[x] += num(MCF[k][x]) * q; }); });
+    return { t, n };
+  }
+  const mcCount = (cat) => cat.groups.reduce((a, [, rows]) => a + rows.reduce((b, [, spec]) => b + mcVars(spec).reduce((c, v) => c + (mcPick[v.item] || 0), 0), 0), 0);
+  function mcRow([title, spec]) {
+    const vs = mcVars(spec); if (!vs.length) return '';
+    const m = (e) => `P ${r1(e.p)} · F ${r1(e.f)} · C ${r1(e.c)}`;
+    if (vs.length === 1 && !vs[0].label) {
+      const e = MCF[vs[0].item]; const q = mcPick[vs[0].item] || 0;
+      return `<button type="button" class="mci one${q ? ' on' : ''}" data-mc="${esc(vs[0].item)}"><span><b>${esc(title)}</b>${q ? `<small>${m(e)}</small>` : ''}</span><em>${Math.round(e.kcal)} kcal</em>${q > 1 ? `<i>×${q}</i>` : ''}</button>`;
+    }
+    const ks = vs.map((v) => Math.round(MCF[v.item].kcal)); const lo = Math.min(...ks); const hi = Math.max(...ks);
+    const on = vs.filter((v) => mcPick[v.item]);
+    return `<div class="mci"><div class="mch"><b>${esc(title)}</b><em>${lo === hi ? lo : lo + '–' + hi} kcal</em></div>
+      <div class="gcchips">${vs.map((v) => { const q = mcPick[v.item] || 0;
+        return `<button type="button" class="gcc${q ? ' on' : ''}" data-mc="${esc(v.item)}">${esc(v.label)}<small>${Math.round(MCF[v.item].kcal)}</small>${q > 1 ? `<i>×${q}</i>` : ''}</button>`; }).join('')}</div>
+      ${on.map((v) => `<small class="mcm">${esc(v.label)} · ${m(MCF[v.item])}</small>`).join('')}</div>`;
+  }
+  function renderMC() {
+    const cat = MC.find((c) => c.id === mcView);
+    $('#mcTitle').textContent = mcView === 'review' ? "Your McDonald's" : cat ? (cat.short || cat.name) : "McDonald's";
+    const { t, n } = mcTotal();
+    let h = '';
+    if (mcView === 'review') {
+      h = `<div class="card flist">${mcItems().map((k) => { const e = MCF[k]; const q = mcPick[k];
+        return `<div class="frow"><span><b>${esc(k)}${q > 1 ? ` ×${q}` : ''}</b><small>P ${r1(e.p * q)} · F ${r1(e.f * q)} · C ${r1(e.c * q)}</small></span><span class="mcr"><b>${Math.round(e.kcal * q)} kcal</b><button type="button" class="mcx" data-mcx="${esc(k)}" aria-label="Remove">✕</button></span></div>`; }).join('')
+        || '<div class="frow"><span class="muted">Nothing picked yet</span></div>'}</div>
+        <div class="naim mctot"><span>kcal<b>${Math.round(t.kcal)}</b></span><span>Protein<b>${r1(t.p)} g</b></span><span>Fat<b>${r1(t.f)} g</b></span><span>Carbs<b>${r1(t.c)} g</b></span></div>`;
+    } else if (cat) {
+      h = cat.groups.map(([g, rows]) => (g ? `<div class="eyebrow">${esc(g)}</div>` : '') + rows.map(mcRow).join('')).join('');
+    } else {
+      const q = mcQ.trim().toLowerCase();
+      h = `<label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="mcQ" type="search" placeholder="Search McDonald's" autocomplete="off" value="${esc(mcQ)}"></label>`;
+      if (q) {
+        const words = q.split(/\s+/);
+        const rows = MC.flatMap((c) => c.groups.flatMap(([, rs]) => rs)).filter(([title, spec]) => { const s = (title + ' ' + spec).toLowerCase(); return words.every((w) => s.includes(w)); });
+        h += `<div id="mcRes">${rows.map(mcRow).join('') || '<div class="muted small" style="text-align:center;padding:12px">No match</div>'}</div>`;
+      } else {
+        h += `<div id="mcRes"><div class="card flist">${MC.map((c) => { const k = mcCount(c);
+          return `<button class="frow mccat" type="button" data-mccat="${c.id}"><span class="mce">${c.e}</span><span class="mcn"><b>${esc(c.name)}</b><small>${esc(c.sub)}</small></span>${k ? `<span class="mcb">${k}</span>` : ''}<span class="chev">›</span></button>`; }).join('')}</div>
+          <div class="nfoot">McDonald's Singapore published values (Dec 2023). Sugar isn't published: drinks are estimated from carbs.</div></div>`;
+      }
+    }
+    if (mcView === 'cats' && $('#mcQ') && document.activeElement === $('#mcQ')) { // typing: keep the box (and keyboard), redraw the results only
+      const tmp = document.createElement('div'); tmp.innerHTML = h; $('#mcRes').replaceWith(tmp.querySelector('#mcRes'));
+    } else $('#mcBody').innerHTML = h;
+    $('#mcTray').innerHTML = mcView === 'review'
+      ? `<button class="btn primary big" type="button" id="mcAdd"${n ? '' : ' disabled'}>Add · ${Math.round(t.kcal).toLocaleString()} kcal</button>`
+      : n ? `<button type="button" class="mctray" id="mcOpen"><span><b>${n} item${n > 1 ? 's' : ''} · ${Math.round(t.kcal).toLocaleString()} kcal</b><small>P ${r1(t.p)} · F ${r1(t.f)} · C ${r1(t.c)} · tap to review</small></span><span class="mcgo">Add</span></button>`
+        : '<div class="mctray empty">Tap an item to add it · tap again for ×2</div>';
+  }
+  function openMC(from = 'log') { mcFrom = from; mcView = 'cats'; mcPick = {}; mcQ = ''; renderMC(); closeSheets(); $('#mcSheet').hidden = false; }
+  $('#mcBody').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-mccat]'); if (c) { mcView = c.dataset.mccat; renderMC(); $('#mcSheet .sheet').scrollTop = 0; return; }
+    const x = e.target.closest('[data-mcx]'); if (x) { delete mcPick[x.dataset.mcx]; renderMC(); return; }
+    const b = e.target.closest('[data-mc]'); if (!b) return;
+    const k = b.dataset.mc; mcPick[k] = ((mcPick[k] || 0) + 1) % 3; if (!mcPick[k]) delete mcPick[k]; renderMC();
+  });
+  $('#mcBody').addEventListener('input', (e) => { if (e.target.id === 'mcQ') { mcQ = e.target.value; renderMC(); } });
+  $('#mcTray').addEventListener('click', (e) => {
+    if (e.target.closest('#mcOpen')) { mcPrev = mcView; mcView = 'review'; renderMC(); return; }
+    if (!e.target.closest('#mcAdd')) return;
+    const keys = mcItems(); if (!keys.length) return;
+    const items = []; const total = { kcal: 0, p: 0, f: 0, c: 0, su: 0, fb: 0 };
+    keys.forEach((k) => { const e = MCF[k]; const q = mcPick[k]; const it = { item: k + (q > 1 ? ` ×${q}` : '') };
+      KEYS.forEach((x) => { it[x] = x === 'kcal' ? Math.round(e[x] * q) : r1(e[x] * q); total[x] += e[x] * q; }); items.push(it); });
+    KEYS.forEach((x) => { total[x] = x === 'kcal' ? Math.round(total[x]) : r1(total[x]); });
+    const drinks = keys.some((k) => MCF[k].cat === "McDonald's - Drinks"); const food = keys.some((k) => MCF[k].cat !== "McDonald's - Drinks");
+    const name = "McDonald's " + keys.map((k) => k + (mcPick[k] > 1 ? ` ×${mcPick[k]}` : '')).join(' + ');
+    const entry = { id: newId(), at: new Date().toISOString(), name, input: '', items, total, confidence: 'high', model: 'restaurant',
+      notes: ["McDonald's Singapore published values (Dec 2023). Sugar isn't published" + (drinks ? '; drink sugar is estimated from carbs.' : '.')] };
+    // Food sugar is unknown: show "–" unless a sweet drink gives an estimate (then it counts the drinks only).
+    if (drinks && total.su > 0) { entry.est = ['su']; if (food) entry.notes.push('Sugar counts the drinks only.'); } else entry.na = ['su'];
+    closeSheets(); addEntry(entry, dayKey(), `${name} · ${total.kcal} kcal`);
+  });
+  $('#mcBack').addEventListener('click', () => {
+    if (mcView === 'review') { mcView = mcPrev; renderMC(); return; }
+    if (mcView !== 'cats') { mcView = 'cats'; renderMC(); return; }
+    $('#mcSheet').hidden = true; $(mcFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false;
+  });
   $('#gcBody').addEventListener('click', (e) => { const b = e.target.closest('[data-gc]'); if (!b) return; const k = b.dataset.gc; menuPick[k] = ((menuPick[k] || 0) + 1) % 3; renderMenu(); });
   // Add: published numbers, added up here — logged straight away, no AI call.
   $('#gcUse').addEventListener('click', () => {
@@ -1775,6 +1914,7 @@
     ['Hard-boiled eggs ×2', 150, 13, 10, 1, 1, 0], ['Unsweetened soy milk, 1 bottle', 110, 9, 5, 6, 1, 2],
   ];
   const LIB_CATS = ['Protein Whey', 'Dairy', 'Ready-to-Eat', 'Superfoods'];
+  const MC_OUT = /^McDonald's - (Beef|Chicken|Nuggets|Wraps)/; // breakfast items are morning-only
   function nextPlan() {
     const t = currentTarget(); if (!user || !t || dayOffset !== 0) return null;
     const e = dayTotals(); const now = new Date(); const h = hourOf(now);
@@ -1824,7 +1964,7 @@
     EAT_OUT.forEach(([name, kcal, p, f, c, su, fb]) => { const v = { kcal, p, f, c, su, fb };
       add({ src: 'out', name, label: '', v, pick: () => toBasket({ name, label: 'est.', items: [{ item: name, ...v }], total: { ...v }, est: ['kcal', 'p', 'f', 'c', 'su', 'fb'] }) }); });
     HOST_FOODS.forEach((e, i) => {
-      const src = e.cat === 'Starbucks - Breakfast' ? 'out' : LIB_CATS.includes(e.cat) ? 'lib' : null; if (!src) return;
+      const src = e.cat === 'Starbucks - Breakfast' || MC_OUT.test(e.cat || '') ? 'out' : LIB_CATS.includes(e.cat) ? 'lib' : null; if (!src) return;
       const f = normFood(e, i); const v = f.perP || (f.perG ? scale(f.perG, 100, true) : f.v);
       add({ src, name: f.name, label: f.pName ? `1 ${f.pName}` : f.perG ? `100 ${f.unit}` : '', v, food: f, cat: e.cat });
     });
