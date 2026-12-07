@@ -4,7 +4,7 @@
 // The chain must stay inside ALLOWED_MODELS in api/gemini.ts (the probe checks that too).
 (function () {
   const MODELS = ['gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
-  const PROMPT_VERSION = 'kcal-3.4';
+  const PROMPT_VERSION = 'kcal-3.5';
 
   const SYSTEM_PROMPT = `You estimate the nutrition of ONE meal for a personal calorie tracker.
 Input: up to 2 photos and/or a short text, in any language. Estimate what was actually eaten.
@@ -32,8 +32,7 @@ Text:
 - Only include items that are shown or described.
 
 Region:
-- If USER_REGION is given, the user usually eats there: use its typical recipes, portions and drink habits (e.g. stall fruit juice is often blended with water and ice; coffee and tea often come sweetened unless said otherwise). A restaurant or place named in the text overrides it.
-- Otherwise use your best knowledge, including typical recipes and portions for where the dish comes from.
+- Use typical recipes and portions for where the dish comes from, or for the restaurant or place named in the text.
 
 Library:
 - If LIBRARY_CONTEXT is given, it holds a few saved foods whose names match the text, with exact values. Use one only when the item really is that food; then scale it to the portion and start its label with "[lib] ".

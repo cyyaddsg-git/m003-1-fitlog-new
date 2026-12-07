@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.49';
+  const VERSION = '2.5.50';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -29,7 +29,7 @@
   };
 
   // ---------- state ----------
-  const DEFAULT_PROFILE = { sex: 'male', age: '', height: '', weight: '', goalWeight: '', act: '1.375', goal: null, region: '' };
+  const DEFAULT_PROFILE = { sex: 'male', age: '', height: '', weight: '', goalWeight: '', act: '1.375', goal: null };
   let user = null;
   let profile = { ...DEFAULT_PROFILE };
   let log = {};      // { 'YYYY-MM-DD': [entry] }
@@ -575,14 +575,13 @@
   // photo with no text). Picked foods are chips and never reach the AI, so this only covers foods typed by hand.
   const libWords = (t) => String(t || '').toLowerCase().split(/[^a-z0-9\u0E00-\u0E7F\u4E00-\u9FFF]+/).filter((w) => w.length > 2);
   function foodMemory(text) {
-    const words = new Set(libWords(text)); const region = String(profile.region || '').trim();
-    const head = region ? `\n\nUSER_REGION: ${region}` : '';
-    if (!words.size) return head;
+    const words = new Set(libWords(text));
+    if (!words.size) return '';
     const hits = [...myFoods.slice().reverse(), ...HOST_FOODS].map((e) => {
       const nw = libWords(`${e.brand || ''} ${e.item}`); const m = nw.filter((w) => words.has(w)).length;
       return { e, m, s: nw.length ? m / nw.length : 0 };
     }).filter((x) => x.m && x.s >= 0.5).sort((a, b) => b.s - a.s || b.m - a.m).slice(0, 10).map((x) => x.e);
-    return head + (hits.length ? '\n\nLIBRARY_CONTEXT (item | serving | values per that serving; ? = not published, estimate it):\n' + hits.map(fmtFood).join('\n') : '');
+    return (hits.length ? '\n\nLIBRARY_CONTEXT (item | serving | values per that serving; ? = not published, estimate it):\n' + hits.map(fmtFood).join('\n') : '');
   }
 
   // ---------- Gemini ----------
@@ -1705,7 +1704,7 @@
   $('#swBack').addEventListener('click', () => { $('#swSheet').hidden = true; $(swFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false; });
 
   // ---------- profile sheet ----------
-  const PF = { sex: '#pSex', age: '#pAge', height: '#pHeight', weight: '#pWeight', act: '#pAct', region: '#pRegion' };
+  const PF = { sex: '#pSex', age: '#pAge', height: '#pHeight', weight: '#pWeight', act: '#pAct' };
   function renderProfile() {
     $('#accName').textContent = user ? (user.displayName || 'Signed in') : 'Not signed in';
     $('#accSub').textContent = user ? user.email : '';

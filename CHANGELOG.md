@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.50
+agent: Claude
+change: Profile — removed "Where you usually eat". The AI no longer gets a user region; it uses typical recipes for the dish, or the restaurant/place named in the text (prompt kcal-3.5).
+
 version: v2.5.49
 agent: Claude
 change: Carb cycling — weekly schedule (Mon–Sun) replaces "Day 1". Turning cycling on opens "Weekly schedule": slide the pattern (or ‹ ›) to match your week, Done. Mode then shows this week with dates; tapping a day no longer changes the pattern. Tap two upcoming days → "⇄ Swap" (this week only, Undo; "Reset swap" back to the schedule). "Change weekly schedule" applies from today. Older Day 1 plans read as the same weekly schedule. Info card: carb cycling section adds "let it go" + exercise-per-day table.
