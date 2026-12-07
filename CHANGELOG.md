@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.57
+agent: Claude
+change: "Koala suggestion" renamed "Smart suggestion" and reworked. The hint now gives a status (On track / Lots of room / Tight / Over) plus macro flags (protein behind, fat or carbs nearly used), e.g. "Tight · dinner ~450 · no snack today". The sheet shows today's kcal against the usual pace, a "Rest of today" forecast (next meal kcal with protein / fat / carb aims, later meals, snack allowance only if hungry), and ideas. No snack room → water, plain tea / black coffee and zero-sugar drinks instead; snacks are lean protein when a macro is off. Lots of room: use it for protein if behind, otherwise no need to use it all. Over: done for today, don't cut tomorrow, drinks instead of food. Still scripted, no AI.
+
 version: v2.5.56
 agent: Claude
 change: "What to eat next" renamed "Koala suggestion". Between meals (before 11:30 / 17:30) it now holds the next meals' kcal back (dinner: 30% of the day's target, at least 400) and only offers a snack from what's spare (max 200), or says to save it all for dinner. Meal ideas are real meals (≥ 45% of the meal's kcal), not snacks; when protein is behind, low-protein dishes are left out and small protein items show as "Add to dinner" or as the snack.

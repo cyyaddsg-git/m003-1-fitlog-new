@@ -98,25 +98,32 @@ so a public web app needs limits before it is shared.
   If later wrapped for the App Store, digital subscriptions must use Apple in-app purchase.
 - Needed before going public: privacy policy page, terms, abuse/rate limits on `/api/gemini`.
 
-## Koala suggestion (2.5.52; renamed and between-meal rule 2.5.56)
+## Smart suggestion (2.5.52; renamed 2.5.56 / 2.5.57; v2 2.5.57)
 
-Script only, no AI call (free, instant, offline). Today only; hidden on past days.
+Script only, no AI call (free, instant, offline). Today only; hidden on past days. Unlocked by a code in Profile.
 
-- **Next meal** by the clock: Breakfast < 10:30 · Lunch < 15:00 · Dinner < 21:00 · Snack after. If that meal is
-  already logged, the next one. Its kcal = what's left × 30% / 50% / 100% / 100% (snack ≤ 250).
-- **Aim**: protein = left × the same share (× 1.5 when protein is behind), capped at 45% of the meal's kcal and 60 g;
-  fat and carbs = left × share.
-- **State** (first match): empty (nothing logged) → over (kcal left < 0) → fast (before 20:30, > 40% eaten and
-  more than 15 points ahead of the usual pace 6:00 0 · 10:00 25% · 14:00 60% · 17:00 70% · 20:30 100%) →
-  protein (≥ 25% eaten and carbs or fat 25+ points ahead of protein, > 15 g protein left) → good.
-  Protein-behind also adds its note to fast.
-- **History note**: over on ≥ 3 of the last 7 logged days → "keep ~200 kcal spare for the evening" (good/empty states, before 18:00).
-- **Ideas**: your last 30 distinct meals + My foods, 16 typical eat-out meals (Koala estimates) + Starbucks
-  breakfast sets, and protein top-ups (whey, dairy, ready-to-eat from the default library, one per category).
-  Score = protein filled + protein density − fat/carb over the aim − distance from 85% of the meal kcal;
-  only ideas within 110% of the meal kcal and with a positive score are shown.
+- **Next meal** by the clock: Breakfast < 10:30 · Lunch < 15:00 · Dinner < 21:00 · after that (or dinner logged) no
+  main meal, snack only. Meals start 6:00 / 11:30 / 17:30.
+- **Rest of today**: keep back for the next main meal(s) breakfast → 85% of target (≥ 1100), lunch → 60% (≥ 800),
+  dinner → 30% (≥ 400), capped at what's left. Snack = left − kept, max 250 (after dinner: left, max 250).
+  Next meal = (left − snack) × 30% / 50% / 100%; the rest is "Later meals".
+- **Status** (first match): Fresh start (nothing logged) → Over (left < 0) → Tight (≥ 15 points ahead of the usual pace
+  6:00 0 · 10:00 25% · 14:00 60% · 17:00 70% · 20:30 100%, or snack < 80) → Lots of room (≥ 15 points behind) → On track.
+- **Macro flags**: protein behind (protein % > 20 points behind kcal %, > 15 g left); fat / carbs nearly used
+  (≥ 85% while kcal < 85%; "used up" at 100%). Hero shows up to two.
+- **Meal aims**: protein ≥ left × the meal's share (× 1.5 when behind), capped at 45% of the meal's kcal and 60 g;
+  fat ≤ / carbs ≤ left × share ("keep low" at ≤ 3 g).
+- **Snack** "only if hungry": ≤ allowance; lean protein (≥ 35% kcal from protein) when any macro flag, else ≥ 15%.
+  No snack room → "Instead of a snack": water (ml to go vs the water goal), plain tea / black coffee, Coke Zero.
+- **Lots of room**: protein behind → "use it for protein" + "Add to <meal> for protein" (whey, chicken…);
+  otherwise "you don't have to use it all".
+- **Over**: "done for today", don't cut tomorrow, drinks "Instead of food" (no food ideas).
+- **History note**: over on ≥ 3 of the last 7 logged days → keep the snack room for the evening (On track / Fresh start, before 18:00).
+- **Ideas**: your last 30 distinct meals + My foods, 16 typical eat-out meals (estimates), McDonald's burgers/chicken,
+  Starbucks breakfast, and protein top-ups (whey, dairy, ready-to-eat; one per category).
+  Score = protein filled + protein density − fat/carb over the aim − distance from 85% of the meal kcal; meal ideas
+  ≥ 45% of the meal (≥ 150 kcal), ≤ 110%, positive score; with protein behind also ≥ 20% kcal from protein.
 - Tap → amount sheet (foods) or straight into the Log basket (meals, eat-out); the user still presses Add.
-- Later, optional: "Ask Koala" free-text (e.g. "I'm at a hawker centre") via Gemini, as a paid feature.
 
 ## McDonald's (2.5.53)
 
@@ -125,10 +132,3 @@ Script only, no AI call (free, instant, offline). Today only; hidden on past day
 - Sugar isn't published. Drinks: sugar = carbs − fibre, marked estimated. Food: blank (shown "–").
 - Layout (which items share a row, chip labels) lives in `MC` in `app-kcal/app.js`; numbers stay in the CSV.
 - Limited-time items without published values (e.g. Chilli Lime, Oct 2026) are left out.
-
-### Between meals (2.5.56)
-
-- Meals start 6:00 / 11:30 / 17:30. Before the next meal starts (its previous one logged) = between meals.
-- Keep back for the next meals: breakfast→ 85% of target (≥ 1100), lunch → 60% (≥ 800), dinner → 30% (≥ 400), capped at what's left.
-  Snack allowance = what's left − kept, max 200; under 80 → "save it for dinner".
-- Meal ideas ≥ 45% of the meal's kcal (≥ 150); with protein behind also ≥ 20% of kcal from protein.

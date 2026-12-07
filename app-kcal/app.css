@@ -603,7 +603,8 @@ button.cd2.pick { box-shadow: inset 0 0 0 2px #d99a00; background: #fff8e6; }
 /* 2.5.52 · what to eat next: hint line on the hero + ideas sheet */
 .nudge { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 14px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .16); color: #fff; padding: 9px 12px; font-size: .84rem; font-weight: 650; text-align: left; }
 .nudge b { margin-left: auto; opacity: .75; font-size: 1rem; }
-.nudge.protein, .nudge.fast { background: #fff; color: var(--hero-a); }
+.nudge.tight { background: #fff; color: var(--hero-a); }
+.nudge small { display: block; font-size: .74rem; font-weight: 600; opacity: .85; margin-top: 2px; }
 .nbody { display: flex; flex-direction: column; gap: 8px; }
 .nhead { display: flex; flex-direction: column; gap: 10px; }
 .nmeal { font-size: 1.05rem; } .nmeal b { font-variant-numeric: tabular-nums; }
@@ -651,3 +652,24 @@ button.cd2.pick { box-shadow: inset 0 0 0 2px #d99a00; background: #fff8e6; }
 .mcq button { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font: inherit; font-weight: 800; font-size: 1.05rem; }
 .mcq b { min-width: 14px; text-align: center; font-variant-numeric: tabular-nums; }
 .mctot span { background: var(--card); box-shadow: var(--shadow); }
+
+/* 2.5.57 · Smart suggestion: status, rest-of-today forecast, drinks instead of a snack */
+.nstat { display: flex; flex-direction: column; gap: 6px; }
+.ntop { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.nbadge { border-radius: 99px; padding: 3px 10px; font-size: .8rem; font-weight: 750; background: var(--accent-soft); color: var(--accent); }
+.nbadge.room { background: #e3f6e9; color: #12804f; } .nbadge.tight { background: #fff1d6; color: #a86a00; } .nbadge.over { background: #fde8e8; color: #c2413b; }
+.nflag { border-radius: 99px; padding: 3px 9px; font-size: .74rem; font-weight: 650; background: var(--bg); color: var(--ink); }
+.nsum { color: var(--muted); font-size: .84rem; } .nsum b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.nbar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--bg); }
+.nbar i { display: block; height: 100%; } .nbar .ne { background: #0f4f4c; } .nbar .nm { background: var(--accent); } .nbar .nl { background: #5cbfb9; } .nbar .ns { background: #a7e3de; } .nbar .no { background: #e5484d; }
+.nlg { display: flex; flex-wrap: wrap; gap: 12px; font-size: .72rem; color: var(--muted); }
+.nlg span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; background: var(--c); }
+.nplan { padding-top: 2px; padding-bottom: 2px; }
+.npr { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.npr:last-child { border-bottom: 0; }
+.ndi { font-size: 1.15rem; text-align: center; }
+.npr b, .ndrink b { font-size: .9rem; } .npr small, .ndrink small { display: block; color: var(--muted); font-size: .76rem; }
+.naims { color: var(--accent); font-weight: 650; }
+.nk { font-weight: 750; font-variant-numeric: tabular-nums; text-align: right; } .nk small { display: inline; margin-left: 2px; font-weight: 600; }
+.npr.no .nk { color: var(--muted); }
+.ndrink { cursor: default; justify-content: flex-start; gap: 10px; }
