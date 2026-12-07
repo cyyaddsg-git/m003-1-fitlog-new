@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.56';
+  const VERSION = '2.5.57';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1898,7 +1898,7 @@
     renderProfile(); $('#profileSheet').hidden = false;
   }
   $('#profileBtn').addEventListener('click', openProfile);
-  // ---------- Koala suggestion (2.5.52, renamed 2.5.56): worked out here from what's left, no AI call ----------
+  // ---------- Smart suggestion (2.5.52; renamed 2.5.56/2.5.57): worked out here from what's left, no AI call ----------
   // One line on the hero (today only) whose tone follows the day; tap → ideas sized for the next meal.
   // Ideas = your logged meals + My foods, typical eat-out meals (Koala estimates) and protein top-ups
   // from the default library. Tapping one puts it in the Log basket; nothing is logged until Add.
@@ -1936,7 +1936,7 @@
     if (!user) { el.innerHTML = '<p class="muted small">Sign in to subscribe.</p>'; return; }
     if (ideaSubbed()) {
       const on = profile.ideaOn !== false;
-      el.innerHTML = `<div class="cycrow ideatop"><span>Koala suggestion<small>${ideaFree() ? 'Included with your account' : 'Subscribed'} · a hint on the Today card</small></span><button type="button" class="tog${on ? ' on' : ''}" id="ideaTog" role="switch" aria-checked="${on}"></button></div>`;
+      el.innerHTML = `<div class="cycrow ideatop"><span>Smart suggestion<small>${ideaFree() ? 'Included with your account' : 'Subscribed'} · a hint on the Today card</small></span><button type="button" class="tog${on ? ' on' : ''}" id="ideaTog" role="switch" aria-checked="${on}"></button></div>`;
     } else {
       el.innerHTML = `<p class="small ideatxt">Ideas for your next meal, sized to the kcal and protein you have left.</p>
         <div class="ideasub"><input id="ideaCode" type="text" placeholder="Code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn primary" type="button" id="ideaGo">Subscribe</button></div>`;
@@ -1946,7 +1946,7 @@
     const v = ($('#ideaCode')?.value || '').trim().toUpperCase(); if (!v) { toast('Enter your code'); return; }
     if (await sha256(v) !== IDEA_CODE) { toast('That code is not valid'); return; }
     profile.ideaSub = { at: new Date().toISOString() }; profile.ideaOn = true; save('profile');
-    renderIdeaCard(); renderNudge(); toast('Subscribed · Koala suggestion is on');
+    renderIdeaCard(); renderNudge(); toast('Subscribed · Smart suggestion is on');
   }
   $('#ideaCard').addEventListener('click', (e) => {
     if (e.target.closest('#ideaGo')) { ideaSubscribe(); return; }
@@ -1960,42 +1960,47 @@
     let si = slotOf(h);
     const done = new Set((log[dayKey()] || []).filter((x) => x.at).map((x) => slotOf(hourOf(new Date(x.at)))));
     if (done.has(si) && si < MEALS.length - 1) si++;
-    const m = MEALS[si];
+    const m = MEALS[si]; const late = m.name === 'Snack'; // dinner done or after 9 pm: no main meal left
     const frac = (k) => (t[k] ? e[k] / t[k] : 0);
-    const ahead = Math.max(frac('c'), frac('f'));
-    let state = 'good';
-    if (!e.kcal) state = 'empty';
-    else if (R.kcal < 0) state = 'over';
-    else if (h < 20.5 && frac('kcal') > 0.4 && frac('kcal') > paceAt(h) + 0.15) state = 'fast';
-    else if (frac('kcal') >= 0.25 && ahead - frac('p') >= 0.25 && R.p > 15) state = 'protein';
-    const lowP = frac('kcal') >= 0.25 && ahead - frac('p') >= 0.25 && R.p > 15;
-    let kc = Math.max(0, R.kcal * m.share); if (m.cap) kc = Math.min(kc, m.cap);
-    if (state === 'over') kc = 150;
-    const kcal = Math.round(kc / 10) * 10;
-    const pAim = Math.round(Math.min(Math.max(R.p, 0) * (lowP ? Math.min(1, m.share * 1.5) : m.share), kcal * 0.45 / 4, 60)); // one meal: ≤ 45% of its kcal from protein, ≤ 60 g
-    const b = { kcal, p: pAim, f: Math.max(0, Math.round(R.f * m.share)), c: Math.max(0, Math.round(R.c * m.share)) };
-    if (state === 'over') { b.f = 6; b.c = 10; }
-    // Between meals (e.g. 3 pm, lunch done): hold the next meals' kcal back; a snack only gets what's spare.
-    const between = state !== 'over' && state !== 'empty' && h < m.start;
-    const keep = Math.min(Math.max(R.kcal, 0), Math.max(m.min, t.kcal * m.keep));
-    const snack = between ? Math.max(0, Math.min(200, Math.floor((R.kcal - keep) / 10) * 10)) : 0;
-    // Went over on how many of the last 7 days (days with a log only).
-    let overDays = 0; let logged = 0;
+    const left = Math.max(0, R.kcal);
+    // Rest of today: hold enough back for the next main meal(s); a snack only gets what's spare (≤ 250).
+    const keep = late ? 0 : Math.min(left, Math.max(m.min, t.kcal * m.keep));
+    const snack = Math.max(0, Math.min(250, Math.floor((left - keep) / 10) * 10));
+    const portion = late ? 0 : Math.round(((left - snack) * m.share) / 10) * 10;
+    const later = late ? 0 : Math.max(0, Math.round(left - snack - portion));
+    const diff = frac('kcal') - paceAt(h);
+    let status = 'ok';
+    if (!e.kcal) status = 'empty';
+    else if (R.kcal < 0) status = 'over';
+    else if (diff >= 0.15 || snack < 80) status = 'tight';
+    else if (diff <= -0.15) status = 'room';
+    // Macros: protein behind the kcal used, or fat / carbs nearly used up early.
+    const flags = [];
+    const lowP = !!e.kcal && frac('p') < frac('kcal') - 0.2 && R.p > 15;
+    if (lowP) flags.push({ k: 'p', txt: `Protein behind · ${Math.round(e.p)}/${t.p} g` });
+    ['f', 'c'].forEach((k) => { if (t[k] && frac(k) >= 0.85 && frac('kcal') < 0.85) flags.push({ k, txt: `${k === 'f' ? 'Fat' : 'Carbs'} ${frac(k) >= 1 ? 'used up' : 'nearly used'} · ${Math.round(e[k])}/${t[k]} g` }); });
+    const sh = left ? portion / left : 0;
+    const b = { kcal: portion, p: Math.round(Math.min(Math.max(R.p, 0) * (lowP ? Math.min(1, sh * 1.5) : sh), portion * 0.45 / 4, 60)), // ≤ 45% of the meal from protein, ≤ 60 g
+      f: Math.max(0, Math.round(R.f * sh)), c: Math.max(0, Math.round(R.c * sh)) };
+    let overDays = 0; let logged = 0; // went over on how many of the last 7 logged days
     for (let i = 1; i <= 7; i++) { const k = addDays(dayKey(), -i); if (!(log[k] || []).length) continue; const tk = targetOn(k); if (!tk) continue; logged++; if (dayTotals(k).kcal > tk.kcal + 50) overDays++; }
-    return { t, e, R, m, b, state, lowP, h, overDays, logged, frac, between, snack };
+    return { t, e, R, m, b, h, late, left, snack, portion, later, status, state: status, diff, flags, lowP, frac, overDays, logged };
   }
-  const NUDGE = {
-    empty: (x) => `🍽️ ${x.m.name} ideas · about ${x.b.kcal.toLocaleString()} kcal`,
-    good: (x) => (x.between ? `🍽️ Save ${Math.round(x.R.kcal).toLocaleString()} kcal for ${x.m.name.toLowerCase()}${x.snack >= 80 ? ` · snack ≤ ${x.snack}` : ''}` : `👍 On track · ${x.m.name} about ${x.b.kcal.toLocaleString()} kcal`),
-    protein: (x) => (x.between ? `💪 Protein ${Math.round(x.e.p)}/${x.t.p} g · save ${Math.round(x.R.kcal).toLocaleString()} for a lean ${x.m.name.toLowerCase()}` : `💪 Protein ${Math.round(x.e.p)}/${x.t.p} g · go lean next`),
-    fast: (x) => `⏱️ ${Math.round(x.frac('kcal') * 100)}% used · keep ${x.m.name.toLowerCase()} ~${x.b.kcal.toLocaleString()} kcal`,
-    over: (x) => `🌱 Over by ${Math.round(-x.R.kcal).toLocaleString()} · that's OK`,
-  };
+  const STATUS = { ok: ['👍', 'On track'], room: ['🟢', 'Lots of room'], tight: ['⚠️', 'Tight'], over: ['🌱', 'Over'], empty: ['🍽️', 'Fresh start'] };
+  const n0 = (v) => Math.round(v).toLocaleString();
+  function nudgeText(x) {
+    if (x.status === 'over') return `🌱 Over by ${n0(-x.R.kcal)} · done for today`;
+    const [ic, label] = STATUS[x.status]; const parts = [`${ic} ${label}`];
+    if (!x.late) parts.push(`${x.m.name.toLowerCase()} ~${n0(x.portion)}`);
+    parts.push(x.snack >= 80 ? `snack ≤ ${x.snack}` : x.late ? 'done eating' : 'no snack today');
+    return parts.join(' · ');
+  }
   function renderNudge() {
     const x = nextPlan(); const el = $('#nudge');
     if (!x) { el.hidden = true; return; }
-    el.hidden = false; el.className = 'nudge ' + x.state;
-    el.innerHTML = `<span>${esc(NUDGE[x.state](x))}</span><b>›</b>`;
+    el.hidden = false; el.className = 'nudge ' + x.status;
+    const flag = x.status === 'over' ? '' : x.flags.slice(0, 2).map((f) => f.txt).join(' · ');
+    el.innerHTML = `<span>${esc(nudgeText(x))}${flag ? `<small>${esc(flag)}</small>` : ''}</span><b>›</b>`;
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) renderNudge(); });
   function ideaPool() {
@@ -2017,7 +2022,7 @@
     const b = x.b;
     if (v.kcal < 30 || v.kcal > b.kcal * 1.1 + 20) return -Infinity;
     let s = 2 * Math.min(v.p, b.p) / Math.max(b.p, 10);
-    s += (x.lowP || x.state === 'empty' ? 3 : 1.5) * dens(v);
+    s += (x.lowP || x.status === 'empty' ? 3 : 1.5) * dens(v);
     s -= 1.5 * Math.max(0, v.f - b.f) / Math.max(b.f, 8);
     s -= 1.5 * Math.max(0, v.c - b.c) / Math.max(b.c, 15);
     s -= 0.6 * Math.abs(v.kcal - b.kcal * 0.85) / Math.max(b.kcal, 100);
@@ -2025,43 +2030,69 @@
   }
   let ideaView = [];
   function nextNote(x) {
-    const pct = (k) => Math.round(x.frac(k) * 100);
-    const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    const notes = [];
-    if (x.state === 'over') notes.push(`Over by <b>${Math.round(-x.R.kcal).toLocaleString()} kcal</b> today. That's OK. Don't cut tomorrow; let it go and carry on with your plan. Still hungry? These are light.`);
-    if (x.state === 'fast') notes.push(`<b>${Math.round(x.e.kcal).toLocaleString()} of ${x.t.kcal.toLocaleString()} kcal</b> by ${time}. A ${x.m.name.toLowerCase()} of about <b>${x.b.kcal.toLocaleString()} kcal</b> still lands you on target.`);
-    if (x.lowP && x.state !== 'over') notes.push(`Protein is behind: <b>${pct('p')}%</b> of target, while ${x.frac('c') >= x.frac('f') ? 'carbs are' : 'fat is'} at <b>${Math.max(pct('c'), pct('f'))}%</b>. Make protein the main thing on the plate next${x.R.p > x.b.p + 10 ? `; you won't close all ${Math.round(x.R.p)} g today, and that's fine` : ''}.`);
-    const ml = x.m.name.toLowerCase();
-    if (x.between) notes.unshift(x.snack >= 80
-      ? `<b>${Math.round(x.R.kcal).toLocaleString()} kcal</b> left: keep it for ${ml}. Hungry before then? Keep a snack under <b>${x.snack} kcal</b>.`
-      : `<b>${Math.round(x.R.kcal).toLocaleString()} kcal</b> left: save it for ${ml}. No room for a snack today; water, tea or black coffee are fine.`);
-    else if (x.state === 'good') notes.push(`Nicely on pace. <b>${Math.round(x.R.kcal).toLocaleString()} kcal</b> left today.`);
-    if (x.state === 'empty') notes.push(`Nothing logged yet. A protein-first ${x.m.name.toLowerCase()} makes the rest of the day easier.`);
-    if (x.overDays >= 3 && (x.state === 'good' || x.state === 'empty') && x.h < 18) notes.push(`Over on <b>${x.overDays} of the last ${x.logged}</b> days. Keeping ~200 kcal spare for the evening helps.`);
+    const ml = x.late ? 'tonight' : x.m.name.toLowerCase(); const notes = [];
+    const has = (k) => x.flags.some((f) => f.k === k);
+    if (x.status === 'over') notes.push(`Over by <b>${n0(-x.R.kcal)} kcal</b>. That's OK: you're done for today. Don't cut tomorrow; carry on with your usual plan. Thirsty or peckish? Have a drink instead of food.`);
+    else if (x.status === 'empty') notes.push(`Nothing logged yet. A protein-first ${ml} makes the rest of the day easier.`);
+    else if (x.status === 'room') notes.push(x.lowP ? `You have room. Use it for protein: add a scoop of whey or extra chicken to ${ml}.` : `Lots of room today. You don't have to use it all; stop when you're full.`);
+    else if (x.status === 'tight') notes.push(x.late ? `No room left for a snack. Water, plain tea or a zero-sugar drink will see you through.` : `Keep ${ml} to about <b>${n0(x.portion)} kcal</b>. ${x.snack >= 80 ? `Snack only if you're hungry, ≤ <b>${x.snack} kcal</b>.` : 'No room for a snack today: water, plain tea, black coffee or Coke Zero instead.'}`);
+    else notes.push(x.late ? `On target. ${x.snack >= 80 ? `A snack ≤ <b>${x.snack} kcal</b> still fits if you're hungry.` : ''}` : `On pace. Keep ${ml} about <b>${n0(x.portion)} kcal</b> and you land on target.`);
+    if (x.status !== 'over') {
+      if (x.lowP && x.late) notes.push(`Protein is behind: if you snack, make it a protein one.`);
+      else if (x.lowP && x.status !== 'room') notes.push(`Protein is behind: make it the main thing on the plate${x.R.p > x.b.p + 10 ? `; you won't close all ${Math.round(x.R.p)} g today, and that's fine` : ''}.`);
+      if (has('f')) notes.push(`Fat is ${x.frac('f') >= 1 ? 'used up' : 'nearly used'}: pick grilled, steamed or lean, not fried or creamy.`);
+      if (has('c')) notes.push(`Carbs are ${x.frac('c') >= 1 ? 'used up' : 'nearly used'}: go light on rice, noodles and bread; more veg and protein.`);
+      if (x.overDays >= 3 && (x.status === 'ok' || x.status === 'empty') && x.h < 18) notes.push(`Over on <b>${x.overDays} of the last ${x.logged}</b> days. Keeping the snack room for the evening helps.`);
+    }
     return notes.map((n) => `<p>${n}</p>`).join('');
+  }
+  function drinkRows(x) {
+    const ml = water[dayKey()] || 0; const togo = Math.max(0, waterGoal() - ml);
+    return [['💧', 'Water', togo ? `${togo.toLocaleString()} ml to go today` : 'Goal reached · keep sipping'], ['🍵', 'Plain tea or black coffee', 'No sugar · ~0–5 kcal'], ['🥤', 'Coke Zero or a zero-sugar soda', '0 kcal']]
+      .map(([i, n, s]) => `<div class="frow ndrink"><span class="ndi">${i}</span><span><b>${n}</b><small>${s}</small></span></div>`).join('');
   }
   function openNext() {
     const x = nextPlan(); if (!x) return;
-    // Meal ideas are real meals (≥ 45% of the meal's kcal), not snacks. Small things only appear as a
-    // protein add-on for that meal, as a snack that fits what's spare, or as "light" when over.
-    const all = ideaPool();
-    const minMeal = x.state === 'over' ? 0 : Math.max(150, x.b.kcal * 0.45);
+    const all = ideaPool(); const ml = x.m.name.toLowerCase();
+    // Meal ideas are real meals (≥ 45% of the portion), not snacks; snacks follow what's spare and the macros.
+    const minMeal = Math.max(150, x.b.kcal * 0.45);
     const pool = all.filter((o) => o.v.kcal >= minMeal && (!x.lowP || dens(o.v) >= 0.2)).map((o) => ({ ...o, s: fitScore(o.v, x) })).filter((o) => o.s > 0).sort((a, b) => b.s - a.s);
     const used = new Set(); const take = (list, n) => { const r = []; for (const o of list) { if (r.length >= n) break; if (used.has(o.name)) continue; used.add(o.name); r.push(o); } return r; };
-    const small = (max) => { const cats = new Set(); return all.filter((o) => o.v.kcal >= 30 && o.v.kcal <= max && dens(o.v) >= 0.35 && !used.has(o.name))
+    const small = (max, lean) => { const cats = new Set(); return all.filter((o) => o.v.kcal >= 30 && o.v.kcal <= max && dens(o.v) >= lean && !used.has(o.name))
       .sort((a, b) => dens(b.v) - dens(a.v) || b.v.p - a.v.p).filter((o) => { const c = o.cat || o.name; if (cats.has(c)) return false; cats.add(c); return true; }); };
-    const ml = x.m.name.toLowerCase();
-    const groups = x.state === 'over' ? [['Light & filling', take(small(150), 4)]]
-      : [[`${x.m.name}: from your meals & foods`, take(pool.filter((o) => o.src === 'mine'), 4)], [`${x.m.name}: eating out`, take(pool.filter((o) => o.src === 'out'), 4)]];
-    if (x.state !== 'over' && x.lowP && x.snack < 80) groups.push([`Add to ${ml} for protein`, take(small(Math.min(200, x.b.kcal * 0.35)), 3)]);
-    if (x.snack >= 80) groups.push([`If hungry before ${ml} · ≤ ${x.snack} kcal`, take(small(x.snack), 3)]);
+    const groups = []; let drinks = '';
+    if (x.status === 'over') drinks = 'Instead of food';
+    else {
+      if (!x.late && x.portion >= 150) groups.push([`${x.m.name}: from your meals & foods`, take(pool.filter((o) => o.src === 'mine'), 4)], [`${x.m.name}: eating out`, take(pool.filter((o) => o.src === 'out'), 4)]);
+      if (!x.late && x.lowP && (x.status === 'room' || x.snack < 80)) groups.push([`Add to ${ml} for protein`, take(small(Math.min(200, Math.max(x.snack, x.b.kcal * 0.35)), 0.35), 3)]);
+      if (x.snack >= 80) groups.push([`Snack · ≤ ${x.snack} kcal · only if hungry${x.flags.length ? ' · lean protein' : ''}`, take(small(x.snack, x.flags.length ? 0.35 : 0.15), 3)]);
+      else drinks = 'Instead of a snack';
+    }
     ideaView = [];
+    const S = STATUS[x.status]; const T = x.t.kcal; const W = Math.max(T, x.e.kcal) || 1; const pc = (v) => `${Math.max(0, (v / W) * 100).toFixed(1)}%`;
+    const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const flags = x.status === 'over' ? '' : x.flags.map((f) => `<span class="nflag">${esc(f.txt)}</span>`).join('');
+    const seg = x.status === 'over' ? `<i class="ne" style="width:${pc(T)}"></i><i class="no" style="width:${pc(x.e.kcal - T)}"></i>`
+      : `<i class="ne" style="width:${pc(x.e.kcal)}"></i><i class="nm" style="width:${pc(x.portion)}"></i><i class="nl" style="width:${pc(x.later)}"></i><i class="ns" style="width:${pc(x.snack)}"></i>`;
+    const lg = x.status === 'over' ? '<span style="--c:#0f4f4c">Target</span><span style="--c:#e5484d">Over</span>'
+      : `<span style="--c:#0f4f4c">Eaten</span>${x.portion ? `<span style="--c:var(--accent)">${x.m.name}</span>` : ''}${x.later ? '<span style="--c:#5cbfb9">Later meals</span>' : ''}${x.snack ? '<span style="--c:#a7e3de">Snack</span>' : ''}`;
+    const status = `<div class="card nstat"><div class="ntop"><span class="nbadge ${x.status}">${S[0]} ${S[1]}</span>${flags}</div>`
+      + `<div class="nsum"><b>${n0(x.e.kcal)} of ${n0(T)} kcal</b> by ${time}${x.status === 'over' ? '' : ` · usual pace ~${n0(paceAt(x.h) * T)}`}</div>`
+      + `<div class="nbar">${seg}</div><div class="nlg">${lg}</div></div>`;
     const cap = (v) => (v <= 3 ? 'keep low' : `≤ ${v} g`);
-    const aim = x.state === 'over' ? '' : `<div class="naim"><span>Protein<b>≥ ${x.b.p} g</b></span><span>Fat<b>${cap(x.b.f)}</b></span><span>Carbs<b>${cap(x.b.c)}</b></span></div>`;
-    $('#nextBody').innerHTML = `<div class="card nhead"><div class="nmeal">${x.state === 'over' ? 'If you eat again' : `${x.m.name} · about <b>${x.b.kcal.toLocaleString()} kcal</b>`}</div>${aim}<div class="nnote">${nextNote(x)}</div></div>`
+    const rows = [];
+    if (x.status === 'over') rows.push(['✅', 'Done for today', 'Back to your usual plan tomorrow', '']);
+    else {
+      if (x.portion) rows.push(['🍽️', x.m.name, `<span class="naims">P ≥ ${x.b.p} g · F ${cap(x.b.f)} · C ${cap(x.b.c)}</span>`, `~${n0(x.portion)}`]);
+      if (x.later) rows.push(['🕖', 'Later meals', 'Keep this for dinner', `~${n0(x.later)}`]);
+      rows.push(x.snack >= 80 ? ['🍎', 'Snack', `Only if hungry${x.flags.length ? ' · lean protein' : ''}`, `≤ ${x.snack}`] : ['💧', 'No snack today', 'Water or zero-sugar drinks instead', '–']);
+    }
+    const plan = `<div class="eyebrow">Rest of today</div><div class="card nplan">${rows.map(([i, n, s, k]) => `<div class="npr${k === '–' ? ' no' : ''}"><span class="ndi">${i}</span><span><b>${n}</b><small>${s}</small></span><span class="nk">${k}${k && k !== '–' ? '<small>kcal</small>' : ''}</span></div>`).join('')}</div>`;
+    $('#nextBody').innerHTML = status + `<div class="card nnote">${nextNote(x)}</div>` + plan
       + groups.filter(([, l]) => l.length).map(([title, l]) => `<div class="eyebrow">${title}</div><div class="card flist">${l.map((o) => { ideaView.push(o); const v = o.v;
         return `<button class="frow" type="button" data-idea="${ideaView.length - 1}"><span><b>${esc(o.name)}</b><small>${o.label ? esc(o.label) + ' · ' : ''}${Math.round(v.kcal)} kcal · P ${Math.round(v.p)} · F ${Math.round(v.f)} · C ${Math.round(v.c)}</small></span><span class="plus1">＋</span></button>`; }).join('')}</div>`).join('')
-      + `<div class="nfoot">Eating-out numbers are Koala estimates for a typical portion. Tap an idea to put it in Log meal; nothing is logged until you add it.</div>`;
+      + (drinks ? `<div class="eyebrow">${drinks}</div><div class="card flist">${drinkRows(x)}</div>` : '')
+      + `<div class="nfoot">Worked out on your phone from what's left today; no AI. Eating-out numbers are estimates for a typical portion. Tap an idea to put it in Log meal; nothing is logged until you add it.</div>`;
     closeSheets(); $('#nextSheet').hidden = false;
   }
   $('#nudge').addEventListener('click', openNext);
