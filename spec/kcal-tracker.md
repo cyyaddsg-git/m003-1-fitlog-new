@@ -140,7 +140,8 @@ Script only, no AI call (free, instant, offline). Today only; hidden on past day
   from the calculator on stuffd.com/sg/nutrition (no portion weights or date published). Which parts each type offers lives in
   `SF_TYPES` in `app-kcal/app.js`.
 - Limits from Stuff'd's ordering app: wrap 1 (kebab 10", burrito/quesadilla 12"), salad ≤ 5 (all ticked by default),
-  toppings ≤ 5 (burrito, bowl), sauces ≤ 2, add-ons ≤ 3; no minimums (e.g. no salad is fine). Main: tap again = double.
+  toppings ≤ 5 (burrito, bowl), sauces ≤ 2, add-ons ≤ 3 in total (chicken, beef, cheese, guacamole, hummus; counted, tap
+  again for ×2 / ×3; add-on chicken / beef = one main portion); no minimums (e.g. no salad is fine). Main: 1.
   Quesadilla includes cheese.
 - Official typos, logged as estimates: Yuzu Sesame fibre (5.68 g > 2.48 g carbs → 0.5 g), Soba sugar (32.4 g → 3.2 g).
 - Not included (no official values): "Meal it" set, nachos.
