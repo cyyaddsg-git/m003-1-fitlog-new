@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.58';
+  const VERSION = '2.5.59';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1201,7 +1201,8 @@
       const RX = [{ kind: 'gc', only: /^(g\s*&\s*c|gnc|grains?( (&|and|n) ?(co)?)?)\.?$/, word: 'grains & co', pre: /^Grains & Co / },
         { kind: 'sw', only: /^subway$/, word: 'subway', pre: /^Subway / },
         { kind: 'sb', only: /^(starbucks|sbux)$/, word: 'starbucks', pre: /^Starbucks / },
-        { kind: 'mc', only: /^(mcd|macs?|mcdonald'?s?|mcdonalds)$/, word: "mcdonald's", pre: /^McDonald's / }];
+        { kind: 'mc', only: /^(mcd|macs?|mcdonald'?s?|mcdonalds)$/, word: "mcdonald's", pre: /^McDonald's / },
+        { kind: 'sf', only: /^(stuff'?d|stuffed)$/, word: "stuff'd", pre: /^Stuff'd / }];
       const only = RX.find((r) => r.only.test(q));
       const also = only ? [] : RX.filter((r) => q.length >= 3 && r.word.startsWith(q));
       sugView = only ? [{ kind: only.kind }]
@@ -1215,6 +1216,8 @@
       ? `<button class="frow" type="button" data-s="${i}"><span><b>☕ Starbucks</b><small>Breakfast</small></span><span class="plus1">›</span></button>`
       : x.kind === 'mc'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🍟 McDonald's</b><small>Burgers, fries, drinks</small></span><span class="plus1">›</span></button>`
+      : x.kind === 'sf'
+      ? `<button class="frow" type="button" data-s="${i}"><span><b>🥙 Stuff'd</b><small>Build your kebab, burrito or bowl</small></span><span class="plus1">›</span></button>`
       : `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.f.name)}</b><small>${x.f.label} · ${x.f.labelKcal} kcal</small></span><span class="plus1">›</span></button>`).join('');
     $('#suggest').hidden = !sugView.length || document.activeElement !== $('#mealText');
   }
@@ -1241,6 +1244,7 @@
     if (x.kind === 'sw') { openSW(); return; }
     if (x.kind === 'sb') { openMenu('sb'); return; }
     if (x.kind === 'mc') { openMC(); return; }
+    if (x.kind === 'sf') { openSF(); return; }
     openAmount(x.f);
   }
 
@@ -1610,7 +1614,8 @@
   const RESTAURANTS = [{ id: 'gc', name: 'Grains & Co', sub: 'Custom bowl', emoji: '🥗', open: () => openMenu('gc', 'rest') },
     { id: 'sw', name: 'Subway', sub: 'Subs, wraps · breakfast', emoji: '🥖', open: () => openSW('rest') },
     { id: 'sb', name: 'Starbucks', sub: 'Breakfast', emoji: '☕', open: () => openMenu('sb', 'rest') },
-    { id: 'mc', name: "McDonald's", sub: 'Burgers, fries, drinks · all day', emoji: '🍟', open: () => openMC('rest') }];
+    { id: 'mc', name: "McDonald's", sub: 'Burgers, fries, drinks · all day', emoji: '🍟', open: () => openMC('rest') },
+    { id: 'sf', name: "Stuff'd", sub: 'Kebab, burrito, quesadilla, daily bowl', emoji: '🥙', open: () => openSF('rest') }];
   $('#restBtn').addEventListener('click', () => {
     $('#restList').innerHTML = RESTAURANTS.map((r) => `<button class="frow" type="button" data-r="${r.id}"><span><b>${r.emoji} ${esc(r.name)}</b><small>${esc(r.sub)}</small></span><span class="plus1">›</span></button>`).join('');
     $('#logSheet').hidden = true; $('#restSheet').hidden = false;
@@ -1876,6 +1881,81 @@
     closeSheets(); addEntry(entry, dayKey(), `${name} · ${r.total.kcal} kcal`);
   });
   $('#swBack').addEventListener('click', () => { $('#swSheet').hidden = true; $(swFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false; });
+
+  // ---------- Stuff'd builder (2.5.59): kebab / burrito / quesadilla / daily bowl from official per-part values ----------
+  // Numbers: lib/food_library.csv "Stuff'd - …" (stuffd.com/sg/nutrition calculator). Limits follow Stuff'd's own
+  // ordering app: wrap 1, salad ≤ 5 (all ticked by default), toppings ≤ 5, sauces ≤ 2, add-ons ≤ 3. Main: tap again = double.
+  // Not in their nutrition table, so left out: "Meal it" set, nachos.
+  const SF = {}; HOST_FOODS.filter((e) => /^Stuff'd - /.test(e.cat || '')).forEach((e) => { SF[e.item.replace(/^Stuff'd /, '')] = e; });
+  const SF_SAL = ['Iceberg Lettuce', 'Cabbage', 'Tomatoes', 'Cucumbers', 'Onions'];
+  const SF_SAL2 = ['Iceberg Lettuce', 'Tomato Salsa', 'Sour Cream'];
+  const SF_MAIN = ['Chicken', 'Beef', 'Ultimate (Chicken & Beef)', 'Beef Birria'];
+  const SF_SAUCE = ['Yuzu Sesame', 'Wasabi Mayo', 'Habanero', 'Honey Mustard', 'Sweet Thai Sauce', 'Smoky BBQ', 'Mayo Cucumber', 'Mayonnaise', 'Roasted Sesame'];
+  const SF_ADD = ['Guacamole', 'Hummus', 'Cheese'];
+  const SF_TYPES = {
+    kebab: { name: 'Kebab', wrap: ['10-inch Tortilla', '10-inch Wholemeal Tortilla'], main: SF_MAIN, sal: SF_SAL, top: [], add: SF_ADD },
+    burrito: { name: 'Burrito', wrap: ['12-inch Tortilla', '12-inch Wholemeal Tortilla'], main: [...SF_MAIN, 'Vegetarian Guacamole', 'Vegetarian Hummus'], sal: SF_SAL2,
+      top: ['Cilantro Rice', 'Black Beans', 'Butter Corn', 'Mashed Potato', 'Couscous'], add: [] },
+    quesadilla: { name: 'Quesadilla', wrap: ['12-inch Tortilla', '12-inch Wholemeal Tortilla'], fixed: ['Cheese'], main: SF_MAIN, sal: SF_SAL2, top: [], add: SF_ADD },
+    bowl: { name: 'Daily Bowl', wrap: [], main: ['Chicken', 'Beef', 'Salmon', 'Beef Birria', 'Ultimate (Chicken & Beef)', 'Vegetarian Guacamole', 'Vegetarian Hummus'], sal: SF_SAL,
+      top: ['Broccoli', 'Edamame', 'Sautéed Brussels Sprouts', 'Beetroot', 'Black Pepper Quinoa', 'Cranberry Macaroni', 'Seaweed Salad', 'Smoky Egg Mayo', 'Soba', 'Butter Corn', 'Mashed Potato', 'Couscous', 'Black Beans', 'Cilantro Rice'], add: SF_ADD },
+  };
+  const SF_MAX = { sal: 5, top: 5, sauce: 2, add: 3 };
+  const SF_WORD = { sal: 'salad items', top: 'toppings', sauce: 'sauces', add: 'add-ons' };
+  let stf = {}; let sfFrom = 'log';
+  function sfType(type) { const T = SF_TYPES[type]; stf = { type, wrap: T.wrap[0] || '', main: '', mainN: 1, sal: [...T.sal], top: [], sauce: [], add: [] }; }
+  function sfRows(b) {
+    const T = SF_TYPES[b.type]; if (!b.main) return null; const rows = [];
+    const add = (label, name, n = 1) => { const e = SF[name]; if (!e) return; const it = { item: label }; KEYS.forEach((k) => { it[k] = e[k] * n; }); rows.push(it); };
+    if (b.wrap) add(b.wrap, b.wrap);
+    (T.fixed || []).forEach((k) => add(k + ' (included)', k));
+    add(b.main + (b.mainN > 1 ? ' ×2' : ''), b.main, b.mainN);
+    const sal = T.sal.filter((k) => b.sal.includes(k));
+    if (sal.length) { const it = { item: 'Salad: ' + sal.join(', ').toLowerCase() }; KEYS.forEach((k) => { it[k] = sal.reduce((a, s) => a + SF[s][k], 0); }); rows.push(it); }
+    b.top.forEach((k) => add(k, k)); b.sauce.forEach((k) => add(k, k)); b.add.forEach((k) => add(k, k));
+    const total = {}; KEYS.forEach((k) => { total[k] = rows.reduce((a, it) => a + it[k], 0); });
+    rows.forEach((it) => KEYS.forEach((k) => { it[k] = k === 'kcal' ? Math.round(it[k]) : r1(it[k]); }));
+    KEYS.forEach((k) => { total[k] = k === 'kcal' ? Math.round(total[k]) : r1(total[k]); });
+    return { items: rows, total };
+  }
+  function renderSF() {
+    const b = stf; const T = SF_TYPES[b.type];
+    const chip = (attr, v, on, kc, badge = '') => `<button type="button" class="gcc${on ? ' on' : ''}" ${attr}="${esc(v)}">${esc(v)}<small>${Math.round(kc)}</small>${badge}</button>`;
+    const many = (key, list, label) => (list.length ? `<div class="eyebrow">${label}<span class="sfmax">${b[key].length} / ${SF_MAX[key]}</span></div><div class="gcchips">${list.map((k) => chip('data-sf' + key, k, b[key].includes(k), SF[k].kcal)).join('')}</div>` : '');
+    $('#sfBody').innerHTML = `<div class="seg four">${Object.entries(SF_TYPES).map(([k, t]) => `<button type="button" data-sft="${k}" aria-pressed="${k === b.type}">${t.name.replace('Daily ', '')}</button>`).join('')}</div>`
+      + (T.wrap.length ? `<div class="eyebrow">Wrap</div><div class="gcchips">${T.wrap.map((k) => chip('data-sfw', k, b.wrap === k, SF[k].kcal)).join('')}</div>` : '')
+      + (T.fixed ? `<div class="sfnote">Cheese is included in a quesadilla (${Math.round(SF.Cheese.kcal)} kcal).</div>` : '')
+      + `<div class="eyebrow">Main<span class="sfmax">tap again for double</span></div><div class="gcchips">${T.main.map((k) => chip('data-sfm', k, b.main === k, SF[k].kcal * (b.main === k ? b.mainN : 1), b.main === k && b.mainN > 1 ? '<i>×2</i>' : '')).join('')}</div>`
+      + many('sal', T.sal, 'Salad') + many('top', T.top, 'Toppings') + many('sauce', SF_SAUCE, 'Sauces') + many('add', T.add, 'Add-ons')
+      + `<div class="sfnote">Stuff'd published values. Yuzu Sesame fibre and Soba sugar look like typos on their table, so those two are estimates.</div>`;
+    const r = sfRows(b);
+    $('#sfTotal').innerHTML = r ? `<b>${r.total.kcal}</b> kcal · P ${r.total.p} · F ${r.total.f} · C ${r.total.c}` : 'Pick a main';
+    $('#sfUse').textContent = 'Add ' + T.name.replace('Daily ', '').toLowerCase(); $('#sfUse').disabled = !r;
+  }
+  function openSF(from = 'log') { sfFrom = from; sfType(stf.type || 'bowl'); renderSF();
+    $('#logSheet').hidden = true; $('#restSheet').hidden = true; $('#sfSheet').hidden = false; $('#sfSheet .sheet').scrollTop = 0; }
+  $('#sfBody').addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+    const multi = ['sal', 'top', 'sauce', 'add'].find((k) => d['sf' + k] !== undefined);
+    if (d.sft) { if (d.sft !== stf.type) sfType(d.sft); }
+    else if (d.sfw) stf.wrap = d.sfw;
+    else if (d.sfm) { if (stf.main !== d.sfm) { stf.main = d.sfm; stf.mainN = 1; } else if (stf.mainN === 1) stf.mainN = 2; else { stf.main = ''; stf.mainN = 1; } }
+    else if (multi) { const v = d['sf' + multi]; const l = stf[multi]; const i = l.indexOf(v);
+      if (i >= 0) l.splice(i, 1); else if (l.length >= SF_MAX[multi]) { toast(`Up to ${SF_MAX[multi]} ${SF_WORD[multi]}`); return; } else l.push(v); }
+    else return;
+    renderSF();
+  });
+  $('#sfUse').addEventListener('click', () => {
+    const r = sfRows(stf); if (!r) return; const T = SF_TYPES[stf.type];
+    const main = stf.main.replace(/ \(Chicken & Beef\)/, '').replace(/^Vegetarian /, 'Veg ');
+    const name = `Stuff'd ${main} ${T.name}${stf.mainN > 1 ? ' (double)' : ''}`;
+    const est = []; if (stf.sauce.includes('Yuzu Sesame')) est.push('fb'); if (stf.top.includes('Soba')) est.push('su');
+    const entry = { id: newId(), at: new Date().toISOString(), name, input: '', items: r.items, total: r.total,
+      notes: ["Stuff'd published values (stuffd.com/sg/nutrition)."], confidence: 'high', model: 'restaurant', est };
+    if (est.length) entry.notes.push(`${est.includes('fb') ? 'Yuzu Sesame fibre' : ''}${est.length > 1 ? ' and ' : ''}${est.includes('su') ? 'Soba sugar' : ''}: estimated (their table looks wrong).`);
+    closeSheets(); addEntry(entry, dayKey(), `${name} · ${r.total.kcal} kcal`);
+  });
+  $('#sfBack').addEventListener('click', () => { $('#sfSheet').hidden = true; $(sfFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false; });
 
   // ---------- profile sheet ----------
   const PF = { sex: '#pSex', age: '#pAge', height: '#pHeight', weight: '#pWeight', act: '#pAct' };

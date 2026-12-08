@@ -133,3 +133,14 @@ Script only, no AI call (free, instant, offline). Today only; hidden on past day
 - Sugar isn't published. Drinks: sugar = carbs − fibre, marked estimated. Food: blank (shown "–").
 - Layout (which items share a row, chip labels) lives in `MC` in `app-kcal/app.js`; numbers stay in the CSV.
 - Limited-time items without published values (e.g. Chilli Lime, Oct 2026) are left out.
+
+## Stuff'd (2.5.59)
+
+- Data: `lib/food_library.csv`, categories `Stuff'd - Tortilla / Main / Salad / Topping / Sauce / Add-on`, one row per part,
+  from the calculator on stuffd.com/sg/nutrition (no portion weights or date published). Which parts each type offers lives in
+  `SF_TYPES` in `app-kcal/app.js`.
+- Limits from Stuff'd's ordering app: wrap 1 (kebab 10", burrito/quesadilla 12"), salad ≤ 5 (all ticked by default),
+  toppings ≤ 5 (burrito, bowl), sauces ≤ 2, add-ons ≤ 3; no minimums (e.g. no salad is fine). Main: tap again = double.
+  Quesadilla includes cheese.
+- Official typos, logged as estimates: Yuzu Sesame fibre (5.68 g > 2.48 g carbs → 0.5 g), Soba sugar (32.4 g → 3.2 g).
+- Not included (no official values): "Meal it" set, nachos.
