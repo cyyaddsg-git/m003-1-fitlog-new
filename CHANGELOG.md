@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.61
+agent: Claude
+change: Stuff'd sauces are counted like add-ons (tap again for ×2), so the same sauce twice works, as in their ordering app; still up to 2 in total, and no sauce is fine.
+
 version: v2.5.60
 agent: Claude
 change: Stuff'd add-ons match their ordering app: chicken, beef, cheese, guacamole and hummus, counted (tap again for ×2 / ×3; at the limit a tap clears it), up to 3 in total, for all four types. "Tap again for double" on the main is gone; extra meat is an add-on (one main portion each).
