@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.63
+agent: Claude
+change: Adjust on a logged item (tap the meal → tap the item, or swipe → ✎): one-tap Less fat −25% / −50% (skin off, less oil), Less carbs −25% / −50% (half bun / rice), Portion ¾ / ½. Works on any item; kcal follows (9 kcal per g fat, 4 per g carbs). The original numbers are kept ("was 541"), the item shows "Adjusted · estimate" and the meal gets a note. Tap the same button again to undo it.
+
 version: v2.5.62
 agent: Claude
 change: Stuff'd builder: Nacho Chips option (Koala estimate ~300 kcal, marked "est."; Stuff'd publishes no values for it); a logged entry with nachos is marked estimated. Re-checked all 44 Stuff'd library rows against the live official page: all match.
