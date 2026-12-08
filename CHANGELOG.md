@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.62
+agent: Claude
+change: Stuff'd builder: Nacho Chips option (Koala estimate ~300 kcal, marked "est."; Stuff'd publishes no values for it); a logged entry with nachos is marked estimated. Re-checked all 44 Stuff'd library rows against the live official page: all match.
+
 version: v2.5.61
 agent: Claude
 change: Stuff'd sauces are counted like add-ons (tap again for ×2), so the same sauce twice works, as in their ordering app; still up to 2 in total, and no sauce is fine.

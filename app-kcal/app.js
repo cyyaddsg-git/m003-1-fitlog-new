@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.61';
+  const VERSION = '2.5.62';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1886,8 +1886,10 @@
   // Numbers: lib/food_library.csv "Stuff'd - …" (stuffd.com/sg/nutrition calculator). Limits follow Stuff'd's own
   // ordering app: wrap 1, main 1, salad ≤ 5 (all ticked by default), toppings ≤ 5, sauces ≤ 2 (same one twice OK), add-ons ≤ 3 in total
   // (chicken / beef / cheese / guacamole / hummus; tap again for ×2, ×3). Add-on chicken / beef = one main portion.
-  // Not in their nutrition table, so left out: "Meal it" set, nachos.
+  // Nacho Chips (side, not in their nutrition table): Koala estimate = ~50 g tortilla chips + their salsa and sour cream.
+  // "Meal it" set left out.
   const SF = {}; HOST_FOODS.filter((e) => /^Stuff'd - /.test(e.cat || '')).forEach((e) => { SF[e.item.replace(/^Stuff'd /, '')] = e; });
+  SF['Nacho Chips'] = { kcal: 300, p: 4.5, f: 16.5, c: 35, su: 1.5, fb: 3 }; // estimate, not Stuff'd's
   const SF_SAL = ['Iceberg Lettuce', 'Cabbage', 'Tomatoes', 'Cucumbers', 'Onions'];
   const SF_SAL2 = ['Iceberg Lettuce', 'Tomato Salsa', 'Sour Cream'];
   const SF_MAIN = ['Chicken', 'Beef', 'Ultimate (Chicken & Beef)', 'Beef Birria'];
@@ -1904,7 +1906,7 @@
   const SF_MAX = { sal: 5, top: 5, sauce: 2, add: 3 };
   const SF_WORD = { sal: 'salad items', top: 'toppings', sauce: 'sauces', add: 'add-ons' };
   let stf = {}; let sfFrom = 'log';
-  function sfType(type) { const T = SF_TYPES[type]; stf = { type, wrap: T.wrap[0] || '', main: '', sal: [...T.sal], top: [], sauce: {}, add: {} }; }
+  function sfType(type) { const T = SF_TYPES[type]; stf = { type, wrap: T.wrap[0] || '', main: '', sal: [...T.sal], top: [], sauce: {}, add: {}, nacho: false }; }
   function sfRows(b) {
     const T = SF_TYPES[b.type]; if (!b.main) return null; const rows = [];
     const add = (label, name, n = 1) => { const e = SF[name]; if (!e) return; const it = { item: label }; KEYS.forEach((k) => { it[k] = e[k] * n; }); rows.push(it); };
@@ -1916,6 +1918,7 @@
     b.top.forEach((k) => add(k, k));
     Object.entries(b.sauce).forEach(([k, n]) => add(k + (n > 1 ? ' ×2' : ''), k, n));
     Object.entries(b.add).forEach(([k, n]) => add(`Add-on ${k}${n > 1 ? ` ×${n}` : ''}`, k, n));
+    if (b.nacho) add('Nacho Chips (estimate)', 'Nacho Chips');
     const total = {}; KEYS.forEach((k) => { total[k] = rows.reduce((a, it) => a + it[k], 0); });
     rows.forEach((it) => KEYS.forEach((k) => { it[k] = k === 'kcal' ? Math.round(it[k]) : r1(it[k]); }));
     KEYS.forEach((k) => { total[k] = k === 'kcal' ? Math.round(total[k]) : r1(total[k]); });
@@ -1932,7 +1935,8 @@
       + (T.fixed ? `<div class="sfnote">Cheese is included in a quesadilla (${Math.round(SF.Cheese.kcal)} kcal).</div>` : '')
       + `<div class="eyebrow">Main</div><div class="gcchips">${T.main.map((k) => chip('data-sfm', k, b.main === k, SF[k].kcal)).join('')}</div>`
       + many('sal', T.sal, 'Salad') + many('top', T.top, 'Toppings') + counted('sauce', SF_SAUCE, 'Sauces') + counted('add', T.add, 'Add-ons')
-      + `<div class="sfnote">Stuff'd published values. Yuzu Sesame fibre and Soba sugar look like typos on their table, so those two are estimates.</div>`;
+      + `<div class="eyebrow">Nachos</div><div class="gcchips">${chip('data-sfn', 'Nacho Chips', b.nacho, SF['Nacho Chips'].kcal, '<i class="est">est.</i>')}</div>`
+      + `<div class="sfnote">Stuff'd published values. Estimates: Nacho Chips (not published), and Yuzu Sesame fibre and Soba sugar (typos on their table).</div>`;
     const r = sfRows(b);
     $('#sfTotal').innerHTML = r ? `<b>${r.total.kcal}</b> kcal · P ${r.total.p} · F ${r.total.f} · C ${r.total.c}` : 'Pick a main';
     $('#sfUse').textContent = 'Add ' + T.name.replace('Daily ', '').toLowerCase(); $('#sfUse').disabled = !r;
@@ -1944,6 +1948,7 @@
     const multi = ['sal', 'top'].find((k) => d['sf' + k] !== undefined);
     if (d.sft) { if (d.sft !== stf.type) sfType(d.sft); }
     else if (d.sfw) stf.wrap = d.sfw;
+    else if (d.sfn) stf.nacho = !stf.nacho;
     else if (d.sfm) stf.main = stf.main === d.sfm ? '' : d.sfm;
     else if (d.sfadd || d.sfsauce) { const key = d.sfadd ? 'add' : 'sauce'; const k = d.sfadd || d.sfsauce; const o = stf[key]; const n = o[k] || 0;
       const tot = Object.values(o).reduce((a, x) => a + x, 0); const max = SF_MAX[key];
@@ -1958,9 +1963,12 @@
     const main = stf.main.replace(/ \(Chicken & Beef\)/, '').replace(/^Vegetarian /, 'Veg ');
     const name = `Stuff'd ${main} ${T.name}`;
     const est = []; if (stf.sauce['Yuzu Sesame']) est.push('fb'); if (stf.top.includes('Soba')) est.push('su');
+    if (stf.nacho) KEYS.forEach((k) => { if (!est.includes(k)) est.push(k); });
     const entry = { id: newId(), at: new Date().toISOString(), name, input: '', items: r.items, total: r.total,
       notes: ["Stuff'd published values (stuffd.com/sg/nutrition)."], confidence: 'high', model: 'restaurant', est };
-    if (est.length) entry.notes.push(`${est.includes('fb') ? 'Yuzu Sesame fibre' : ''}${est.length > 1 ? ' and ' : ''}${est.includes('su') ? 'Soba sugar' : ''}: estimated (their table looks wrong).`);
+    const typo = [stf.sauce['Yuzu Sesame'] && 'Yuzu Sesame fibre', stf.top.includes('Soba') && 'Soba sugar'].filter(Boolean);
+    if (typo.length) entry.notes.push(`${typo.join(' and ')}: estimated (their table looks wrong).`);
+    if (stf.nacho) entry.notes.push('Nacho Chips: Koala estimate (Stuff\'d publishes no values), ~300 kcal.');
     closeSheets(); addEntry(entry, dayKey(), `${name} · ${r.total.kcal} kcal`);
   });
   $('#sfBack').addEventListener('click', () => { $('#sfSheet').hidden = true; $(sfFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false; });

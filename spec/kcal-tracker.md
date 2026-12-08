@@ -144,4 +144,7 @@ Script only, no AI call (free, instant, offline). Today only; hidden on past day
   again for ×2 / ×3; add-on chicken / beef = one main portion); no minimums (e.g. no salad is fine). Main: 1.
   Quesadilla includes cheese.
 - Official typos, logged as estimates: Yuzu Sesame fibre (5.68 g > 2.48 g carbs → 0.5 g), Soba sugar (32.4 g → 3.2 g).
-- Not included (no official values): "Meal it" set, nachos.
+- Nacho Chips (side, no official values): Koala estimate 300 kcal · P 4.5 · F 16.5 · C 35 · Su 1.5 · Fb 3
+  (~50 g tortilla chips + their salsa and sour cream); kept in `app.js`, not the CSV, and the entry is marked estimated.
+  "Meal it" set: not included.
+- Re-checked 2026-12-08: all 44 CSV rows match the live official page (apart from the two typo fixes).
