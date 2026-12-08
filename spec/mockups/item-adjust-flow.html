@@ -1,0 +1,80 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Item adjust flow</title><style>
+/* Where "Adjust" lives — mockup, not built. Logged meal → tap an item → item sheet (existing) gets an Adjust card
+   between the kcal card and "Numbers". Nothing new on the home screen. */
+:root{--bg:#f1f8f7;--ink:#0f2524;--mut:#5f7574;--line:#dcebe9;--ac:#0a9c97;--acs:#dcf4f2;--sh:0 1px 2px rgba(15,37,36,.05),0 4px 14px rgba(15,37,36,.06)}
+*{box-sizing:border-box}body{margin:0;background:#cfdcdb;font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--ink);display:flex;gap:28px;padding:28px;width:max-content}
+.fr{display:flex;flex-direction:column;align-items:center}
+.ph{width:393px;height:852px;border-radius:48px;overflow:hidden;position:relative;background:#7d9998;box-shadow:0 0 0 10px #0f2524}
+.cap{font:600 13px system-ui;text-align:center;margin-top:16px;width:393px;color:#203837}
+.sh{position:absolute;left:0;right:0;bottom:0;top:110px;background:var(--bg);border-radius:24px 24px 0 0;padding:10px 16px 20px;display:flex;flex-direction:column;gap:12px}
+.hdl{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center}
+.st{display:grid;grid-template-columns:40px 1fr 40px;align-items:center}.st h2{margin:0;text-align:center;font-size:19px}
+.x{width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;font-size:16px}
+.card{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:14px 16px}
+.mh{text-align:center}.mh h3{margin:0;font-size:17px}.mh .sub{color:var(--mut);font-size:13px}.mh b{display:block;font-size:30px;margin-top:6px}
+.mac{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.mac div{background:var(--bg);border-radius:10px;padding:6px;text-align:center;font-size:12px;color:var(--mut)}.mac b{display:block;font-size:16px;color:var(--ink);margin:0}
+.items{padding:2px 16px}
+.it{display:grid;grid-template-columns:1fr auto;padding:11px 0;border-bottom:1px solid var(--line)}.it:last-child{border:0}
+.it .n{font-weight:650}.it .k{font-weight:750;text-align:right}.it .m{grid-column:1/-1;color:var(--mut);font-size:12.5px}
+.it.tap{background:var(--acs);margin:0 -16px;padding:11px 16px;border-radius:12px;outline:2px solid var(--ac)}
+.adjl{color:#a86a00;font-weight:700}
+.finger{position:absolute;font-size:34px;right:40px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+.hint{color:var(--mut);font-size:12.5px;text-align:center}
+.note{display:flex;gap:8px;font-size:12.5px;color:var(--mut);padding:0 2px}.note i{font-style:normal;font-weight:800;color:var(--ac)}.note i.e{color:#a86a00}
+.out{text-align:center}.out b{font-size:30px}.out b s{font-size:17px;color:var(--mut);font-weight:600;margin-right:8px}
+.out div{color:var(--mut);font-weight:600;font-size:14px;margin-top:2px}.out .dn{color:#12804f}
+.tag{display:inline-block;margin-top:8px;border-radius:99px;background:#fff1d6;color:#a86a00;font-size:12px;font-weight:700;padding:3px 10px}
+.was{text-align:center;color:var(--mut);font-size:13px}
+.new{position:relative;outline:2.5px dashed #e07a2f;outline-offset:5px;border-radius:18px}
+.new::after{content:"NEW";position:absolute;top:-16px;right:6px;background:#e07a2f;color:#fff;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:99px}
+.eb{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);padding:0 4px 6px;display:flex;justify-content:space-between}
+.eb span{text-transform:none;letter-spacing:0;font-weight:600}
+.adj{display:grid;grid-template-columns:86px 1fr;row-gap:10px;align-items:center}
+.adj b{font-size:14px}.adj small{display:block;color:var(--mut);font-size:11.5px;font-weight:500}
+.ch{display:flex;gap:7px}.c{flex:1;text-align:center;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:7px 0;font-weight:650;font-size:14px}
+.c.on{background:var(--acs);border-color:var(--ac);color:#08756f}
+.fold{display:flex;justify-content:space-between;color:var(--mut);font-weight:650;padding:4px 6px}
+</style></head><body>
+
+<div class="fr"><div class="ph"><div class="sh"><div class="hdl"></div>
+  <div class="st"><span class="x">✕</span><h2>Meal</h2><span></span></div>
+  <div class="card mh"><h3>McDonald's</h3><div class="sub">Today · 12:40 PM</div><b>925 kcal</b>
+    <div class="mac"><div><b>28</b>Protein</div><div><b>48</b>Fat</div><div><b>96</b>Carbs</div></div></div>
+  <div class="card items" style="position:relative">
+    <div class="it tap"><span class="n">McSpicy</span><span class="k">541</span><span class="m">P 23 · F 28 · C 50</span></div>
+    <div class="it"><span class="n">French Fries (Medium)</span><span class="k">384</span><span class="m">P 5 · F 20 · C 46</span></div>
+    <div class="it"><span class="n">Coca-Cola Zero Sugar (Medium)</span><span class="k">0</span><span class="m">P 0 · F 0 · C 0</span></div>
+    <span class="finger" style="top:26px">👆</span>
+  </div>
+  <div class="hint">Tap an item to change its amount or adjust it</div>
+  <div class="note"><i>✓</i><span>McDonald's Singapore published values (Dec 2023).</span></div>
+</div></div><div class="cap">1 · Home → tap the logged meal → tap the item (as today)</div></div>
+
+<div class="fr"><div class="ph"><div class="sh"><div class="hdl"></div>
+  <div class="st"><span class="x">✕</span><h2>McSpicy</h2><span></span></div>
+  <div class="card out"><b><s>541</s>478 kcal</b><div>P 23 · <span class="dn">F 21 (−7)</span> · C 50</div><span class="tag">Adjusted · estimate</span></div>
+  <div class="was">Logged: 541 kcal · official</div>
+  <div class="new"><div class="eb">Adjust<span>skin off, less sauce, half rice…</span></div>
+  <div class="card adj">
+    <span><b>Less fat</b><small>skin off, less oil</small></span><div class="ch"><span class="c on">−25%</span><span class="c">−50%</span></div>
+    <span><b>Less carbs</b><small>half bun / rice</small></span><div class="ch"><span class="c">−25%</span><span class="c">−50%</span></div>
+    <span><b>Portion</b><small>ate part of it</small></span><div class="ch"><span class="c">¾</span><span class="c">½</span></div>
+  </div></div>
+  <div class="fold">Numbers<span>›</span></div>
+  <div class="hint" style="margin-top:auto">Saves when you close, like today</div>
+</div></div><div class="cap">2 · Item sheet (existing) gets the Adjust card · tap Less fat −25%</div></div>
+
+<div class="fr"><div class="ph"><div class="sh"><div class="hdl"></div>
+  <div class="st"><span class="x">✕</span><h2>Meal</h2><span></span></div>
+  <div class="card mh"><h3>McDonald's</h3><div class="sub">Today · 12:40 PM</div><b>862 kcal</b>
+    <div class="mac"><div><b>28</b>Protein</div><div><b>41</b>Fat</div><div><b>96</b>Carbs</div></div></div>
+  <div class="card items">
+    <div class="it"><span class="n">McSpicy</span><span class="k">478</span><span class="m"><span class="adjl">Adjusted: less fat −25%</span> · was 541</span></div>
+    <div class="it"><span class="n">French Fries (Medium)</span><span class="k">384</span><span class="m">P 5 · F 20 · C 46</span></div>
+    <div class="it"><span class="n">Coca-Cola Zero Sugar (Medium)</span><span class="k">0</span><span class="m">P 0 · F 0 · C 0</span></div>
+  </div>
+  <div class="note"><i>✓</i><span>McDonald's Singapore published values (Dec 2023).</span></div>
+  <div class="note"><i class="e">*</i><span>McSpicy adjusted by you (less fat −25%): estimate.</span></div>
+</div></div><div class="cap">3 · Close → back on the meal: total updated, adjustment shown</div></div>
+
+</body></html>
