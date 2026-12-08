@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.60
+agent: Claude
+change: Stuff'd add-ons match their ordering app: chicken, beef, cheese, guacamole and hummus, counted (tap again for ×2 / ×3; at the limit a tap clears it), up to 3 in total, for all four types. "Tap again for double" on the main is gone; extra meat is an add-on (one main portion each).
+
 version: v2.5.59
 agent: Claude
 change: Stuff'd builder (Restaurants, or type "stuffd"): Kebab / Burrito / Quesadilla / Daily Bowl with Stuff'd's official per-part values (stuffd.com/sg/nutrition). Pick a wrap and a main (tap again for double); salad is ticked by default (≤ 5), toppings ≤ 5, sauces ≤ 2, add-ons ≤ 3, as in Stuff'd's ordering app. Yuzu Sesame fibre and Soba sugar look like typos on the official table and are logged as estimates. "Meal it" and nachos are left out (no official values).
