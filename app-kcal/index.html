@@ -15,7 +15,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f1f8f7">
 <meta name="color-scheme" content="light only">
-<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.58">
+<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.59">
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -389,6 +389,15 @@
   </div>
 </div>
 
+<!-- Stuff'd builder -->
+<div class="sheet-bg" id="sfSheet" hidden>
+  <div class="sheet full" role="dialog" aria-label="Stuff'd">
+    <div class="sheet-top"><button class="xbtn" type="button" id="sfBack" aria-label="Back">‹</button><h2>Stuff'd</h2><span class="sp"></span></div>
+    <div id="sfBody" class="swbody"></div>
+    <div class="gcfoot"><div class="gctot" id="sfTotal"></div><button class="btn primary big" type="button" id="sfUse">Add</button></div>
+  </div>
+</div>
+
 <!-- Subway builder -->
 <div class="sheet-bg" id="swSheet" hidden>
   <div class="sheet full" role="dialog" aria-label="Subway">
@@ -407,8 +416,8 @@
 </div>
 
 <div class="toast" id="toast" hidden></div>
-<script src="/lib/generated_libraries.js?v=2.5.58"></script>
-<script src="/app-kcal/gemini-prompt.js?v=2.5.58"></script>
-<script src="/app-kcal/app.js?v=2.5.58"></script>
+<script src="/lib/generated_libraries.js?v=2.5.59"></script>
+<script src="/app-kcal/gemini-prompt.js?v=2.5.59"></script>
+<script src="/app-kcal/app.js?v=2.5.59"></script>
 </body>
 </html>

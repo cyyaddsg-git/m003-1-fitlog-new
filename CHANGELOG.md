@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.59
+agent: Claude
+change: Stuff'd builder (Restaurants, or type "stuffd"): Kebab / Burrito / Quesadilla / Daily Bowl with Stuff'd's official per-part values (stuffd.com/sg/nutrition). Pick a wrap and a main (tap again for double); salad is ticked by default (≤ 5), toppings ≤ 5, sauces ≤ 2, add-ons ≤ 3, as in Stuff'd's ordering app. Yuzu Sesame fibre and Soba sugar look like typos on the official table and are logged as estimates. "Meal it" and nachos are left out (no official values).
+
 version: v2.5.58
 agent: Claude
 change: Smart suggestion fix: a meal only counts as breakfast / lunch / dinner when logged in that meal's window (from 6:00 / 11:30 / 17:30). Before, a snack logged at 3:30 pm counted as dinner, so dinner dropped out of the plan. Tested that adding, editing and deleting entries and swapping today's carb day update the hint straight away.
