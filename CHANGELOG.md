@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.64
+agent: Claude
+change: Simpler tapping in tick-list menus. Starbucks breakfast sets: pick one (tap another to switch; nothing is logged until Add); morning items: tick on/off. Grains & Co: bases, supplements and dressings tick on/off; only proteins keep "tap again for double". Checked the other menus: Subway (one sub/bread/cheese), McDonald's (cart quantities) and Stuff'd (counts match their ordering app) were already right.
+
 version: v2.5.63
 agent: Claude
 change: Adjust on a logged item (tap the meal → tap the item, or swipe → ✎): one-tap Less fat −25% / −50% (skin off, less oil), Less carbs −25% / −50% (half bun / rice), Portion ¾ / ½. Works on any item; kcal follows (9 kcal per g fat, 4 per g carbs). The original numbers are kept ("was 541"), the item shows "Adjusted · estimate" and the meal gets a note. Tap the same button again to undo it.
