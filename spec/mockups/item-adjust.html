@@ -1,0 +1,73 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Item adjust mockup</title><style>
+/* Quick adjust on a logged item — mockup, not built. General buttons (fat / carbs / portion), same for every
+   restaurant and food; official value stays the base, result marked "adjusted · estimate". */
+:root{--bg:#f1f8f7;--ink:#0f2524;--mut:#5f7574;--line:#dcebe9;--ac:#0a9c97;--acs:#dcf4f2;--sh:0 1px 2px rgba(15,37,36,.05),0 4px 14px rgba(15,37,36,.06)}
+*{box-sizing:border-box}body{margin:0;background:#cfdcdb;font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--ink);display:flex;gap:28px;padding:28px;width:max-content}
+.fr{display:flex;flex-direction:column;align-items:center}
+.ph{width:393px;height:852px;border-radius:48px;overflow:hidden;position:relative;background:#7d9998;box-shadow:0 0 0 10px #0f2524}
+.cap{font:600 13px system-ui;text-align:center;margin-top:16px;width:393px;color:#203837}
+.sh{position:absolute;left:0;right:0;bottom:0;top:120px;background:var(--bg);border-radius:24px 24px 0 0;padding:10px 16px 20px;display:flex;flex-direction:column;gap:12px}
+.hdl{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center}
+.st{display:grid;grid-template-columns:40px 1fr 40px;align-items:center}.st h2{margin:0;text-align:center;font-size:19px}
+.x{width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;font-size:16px}
+.card{background:#fff;border-radius:18px;box-shadow:var(--sh);padding:14px 16px}
+.out{text-align:center}.out b{font-size:30px}.out b s{font-size:17px;color:var(--mut);font-weight:600;margin-right:8px}
+.out div{color:var(--mut);font-weight:600;font-size:14px;margin-top:2px}.out .dn{color:#12804f}
+.tag{display:inline-block;margin-top:8px;border-radius:99px;background:#fff1d6;color:#a86a00;font-size:12px;font-weight:700;padding:3px 10px}
+.eb{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);padding:0 4px;display:flex;justify-content:space-between}
+.eb span{text-transform:none;letter-spacing:0;font-weight:600}
+.adj{display:grid;grid-template-columns:86px 1fr;row-gap:10px;align-items:center}
+.adj b{font-size:14px}.adj small{display:block;color:var(--mut);font-size:11.5px;font-weight:500}
+.ch{display:flex;gap:7px}.c{flex:1;text-align:center;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:7px 0;font-weight:650;font-size:14px}
+.c.on{background:var(--acs);border-color:var(--ac);color:#08756f}
+.hint{background:var(--acs);border-radius:14px;padding:9px 12px;font-size:13px;color:#08756f;font-weight:600}
+.was{text-align:center;color:var(--mut);font-size:13px}
+.done{margin-top:auto;background:var(--ac);color:#fff;border-radius:16px;text-align:center;padding:15px;font-weight:700;font-size:17px}
+/* meal view */
+.mh{text-align:center}.mh b{font-size:28px}.mh div{color:var(--mut);font-weight:600;font-size:14px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.row small{display:block;color:var(--mut);font-size:12px}.row .k{font-weight:750}
+.est{color:#a86a00;font-weight:700}
+.note{display:flex;gap:8px;font-size:12.5px;color:var(--mut);padding:4px 2px}.note i{font-style:normal;font-weight:800;color:#a86a00}
+</style></head><body>
+
+<div class="fr"><div class="ph"><div class="sh"><div class="hdl"></div>
+  <div class="st"><span class="x">✕</span><h2>McSpicy</h2><span></span></div>
+  <div class="card out"><b><s>541</s>478 kcal</b><div>P 23 · <span class="dn">F 21 (−7)</span> · C 50</div><span class="tag">Adjusted · estimate</span></div>
+  <div class="eb">Adjust<span>general, works on any item</span></div>
+  <div class="card adj">
+    <span><b>Less fat</b><small>skin off, less oil</small></span><div class="ch"><span class="c on">−25%</span><span class="c">−50%</span></div>
+    <span><b>Less carbs</b><small>half bun / rice</small></span><div class="ch"><span class="c">−25%</span><span class="c">−50%</span></div>
+    <span><b>Portion</b><small>ate part of it</small></span><div class="ch"><span class="c">¾</span><span class="c">½</span></div>
+  </div>
+  <div class="was">Official (McDonald's Singapore): 541 kcal · F 28 · C 50</div>
+  <div class="done">Done</div>
+</div></div><div class="cap">1 · McDonald's: peeled the crispy skin off the McSpicy → Less fat −25%</div></div>
+
+<div class="fr"><div class="ph"><div class="sh"><div class="hdl"></div>
+  <div class="st"><span class="x">✕</span><h2>Yuzu Sesame</h2><span></span></div>
+  <div class="card out"><b><s>70</s>35 kcal</b><div>P 0.2 · <span class="dn">F 2.6</span> · <span class="dn">C 1.2</span></div><span class="tag">Adjusted · estimate</span></div>
+  <div class="hint">💡 Sauce: "less sauce" = Portion ½</div>
+  <div class="eb">Adjust<span>general, works on any item</span></div>
+  <div class="card adj">
+    <span><b>Less fat</b><small>skin off, less oil</small></span><div class="ch"><span class="c">−25%</span><span class="c">−50%</span></div>
+    <span><b>Less carbs</b><small>half bun / rice</small></span><div class="ch"><span class="c">−25%</span><span class="c">−50%</span></div>
+    <span><b>Portion</b><small>ate part of it</small></span><div class="ch"><span class="c">¾</span><span class="c on">½</span></div>
+  </div>
+  <div class="was">Official (Stuff'd): 70 kcal · F 5.1 · C 2.5</div>
+  <div class="done">Done</div>
+</div></div><div class="cap">2 · Stuff'd bowl: asked for less sauce → Portion ½ (keyword hint on top)</div></div>
+
+<div class="fr"><div class="ph"><div class="sh"><div class="hdl"></div>
+  <div class="st"><span class="x">✕</span><h2>McDonald's</h2><span></span></div>
+  <div class="card mh"><b>862 kcal</b><div>P 28 · F 41 · C 96</div></div>
+  <div class="card" style="padding-top:2px;padding-bottom:2px">
+    <div class="row"><span><b>McSpicy</b><small><span class="est">Adjusted: less fat −25%</span> · was 541</small></span><span class="k">478</span></div>
+    <div class="row"><span><b>French Fries (Medium)</b><small>Official</small></span><span class="k">384</span></div>
+    <div class="row"><span><b>Coca-Cola Zero Sugar (Medium)</b><small>Official</small></span><span class="k">0</span></div>
+  </div>
+  <div class="note"><i>✓</i><span>McDonald's Singapore published values (Dec 2023).</span></div>
+  <div class="note"><i>*</i><span>McSpicy adjusted by you (less fat −25%): estimate.</span></div>
+</div></div><div class="cap">3 · The logged meal: what's official vs adjusted stays visible</div></div>
+
+</body></html>
