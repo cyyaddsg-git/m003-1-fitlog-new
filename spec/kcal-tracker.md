@@ -157,3 +157,9 @@ Script only, no AI call (free, instant, offline). Today only; hidden on past day
   follow the portion.
 - The item keeps `adjBase` (numbers before adjusting) and `adj` ({ f, c, por }); the amount / numbers on the sheet edit the base.
   Meal sheet: "Adjusted: less fat −25% · was 541" on the item and a "* … adjusted by you: estimate" note.
+
+## Tick-list menus: how a tap works (2.5.64)
+
+- Per section in `MENUS`: 'one' = pick one (tap another to switch, tap the picked one to clear), 'on' = tick on/off,
+  'x2' = on → ×2 → off. Starbucks: breakfast sets 'one', morning items 'on'. Grains & Co: proteins 'x2', the rest 'on'.
+- Rule: no ×2 unless doubling is something people really order (extra protein; Stuff'd sauces and add-ons per their app).

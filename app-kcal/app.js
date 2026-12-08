@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.63';
+  const VERSION = '2.5.64';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1611,11 +1611,12 @@
   $('#infoBtn').addEventListener('click', () => openInfo(keyOf(new Date())));
 
   // ---------- Tick-list menus (Grains & Co bowl, Starbucks breakfast) → logged straight away, no AI ----------
-  // Items live in lib/food_library.csv as "<Restaurant> - <Section>". Tap = 1, again = ×2, again = off.
+  // Items live in lib/food_library.csv as "<Restaurant> - <Section>". Each section picks how a tap works (2.5.64):
+  // 'one' = pick one (tap another to switch), 'on' = tick on/off, 'x2' = on → ×2 → off (only where doubling is real).
   const MENUS = {
-    gc: { title: 'Grains & Co', pre: 'Grains & Co', add: 'Add bowl', sections: [['Base', 'Bases'], ['Protein', 'Proteins'], ['Supplement', 'Supplements'], ['Dressing', 'Dressings']],
+    gc: { title: 'Grains & Co', pre: 'Grains & Co', add: 'Add bowl', sections: [['Base', 'Bases', 'on'], ['Protein', 'Proteins · tap again for double', 'x2'], ['Supplement', 'Supplements', 'on'], ['Dressing', 'Dressings', 'on']],
       name: () => 'Grains & Co bowl', notes: ['Grains & Co published values; sugar and fibre are Koala estimates.'], est: ['su', 'fb'] },
-    sb: { title: 'Starbucks', pre: 'Starbucks', add: 'Add', rows: true, sections: [['Breakfast', 'Breakfast sets · with Tall brewed coffee'], ['Morning', 'Also in the morning']],
+    sb: { title: 'Starbucks', pre: 'Starbucks', add: 'Add', rows: true, sections: [['Breakfast', 'Breakfast sets · with Tall brewed coffee · pick one', 'one'], ['Morning', 'Also in the morning', 'on']],
       name: (picked) => 'Starbucks ' + picked.map((x) => x.label + (x.n > 1 ? ` ×${x.n}` : '')).join(' + '),
       notes: ['Starbucks Singapore published values; Starbucks does not publish sugar.'], na: ['su'] },
   };
@@ -1627,10 +1628,10 @@
     $('#gcTitle').textContent = m.title; $('#gcUse').textContent = m.add;
     $('#gcBody').innerHTML = m.sections.map(([sec, label]) => `<div class="eyebrow">${esc(label)}</div>
       <div class="gcchips${m.rows ? ' rows' : ''}">${menuItems(m, sec).map((e) => { const n = menuPick[e.item] || 0;
-        return `<button type="button" class="gcc${n ? ' on' : ''}" data-gc="${esc(e.item)}">${esc(menuName(m, e))}<small>${Math.round(e.kcal)}</small>${n > 1 ? `<i>×${n}</i>` : ''}</button>`; }).join('')}</div>`).join('');
+        return `<button type="button" class="gcc${n ? ' on' : ''}" data-gc="${esc(e.item)}" data-sec="${esc(sec)}">${esc(menuName(m, e))}<small>${Math.round(e.kcal)}</small>${n > 1 ? `<i>×${n}</i>` : ''}</button>`; }).join('')}</div>`).join('');
     const t = { kcal: 0, p: 0, f: 0, c: 0 }; let count = 0;
     m.sections.forEach(([sec]) => menuItems(m, sec).forEach((e) => { const n = menuPick[e.item] || 0; count += n; ['kcal', 'p', 'f', 'c'].forEach((k) => { t[k] += n * e[k]; }); }));
-    $('#gcTotal').innerHTML = count ? `<b>${Math.round(t.kcal)}</b> kcal · P ${r1(t.p)} · F ${r1(t.f)} · C ${r1(t.c)}` : 'Tap to add · tap again for ×2';
+    $('#gcTotal').innerHTML = count ? `<b>${Math.round(t.kcal)}</b> kcal · P ${r1(t.p)} · F ${r1(t.f)} · C ${r1(t.c)}` : 'Tap to add';
     $('#gcUse').disabled = !count;
   }
   function openMenu(id, from = 'log') { menu = MENUS[id]; menuFrom = from; menuPick = {}; renderMenu();
@@ -1787,7 +1788,14 @@
     if (mcView !== 'cats') { mcView = 'cats'; renderMC(); return; }
     $('#mcSheet').hidden = true; $(mcFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false;
   });
-  $('#gcBody').addEventListener('click', (e) => { const b = e.target.closest('[data-gc]'); if (!b) return; const k = b.dataset.gc; menuPick[k] = ((menuPick[k] || 0) + 1) % 3; renderMenu(); });
+  $('#gcBody').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-gc]'); if (!b) return; const k = b.dataset.gc; const n = menuPick[k] || 0;
+    const sec = menu.sections.find(([x]) => x === b.dataset.sec); const how = (sec && sec[2]) || 'on';
+    if (how === 'one') { menuItems(menu, sec[0]).forEach((x) => { delete menuPick[x.item]; }); if (!n) menuPick[k] = 1; } // tap the picked one again to clear
+    else if (how === 'x2') menuPick[k] = (n + 1) % 3;
+    else menuPick[k] = n ? 0 : 1;
+    renderMenu();
+  });
   // Add: published numbers, added up here — logged straight away, no AI call.
   $('#gcUse').addEventListener('click', () => {
     const m = menu; const items = []; const picked = []; const total = { kcal: 0, p: 0, f: 0, c: 0, su: 0, fb: 0 };
