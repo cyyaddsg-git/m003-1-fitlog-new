@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.62';
+  const VERSION = '2.5.63';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -401,14 +401,15 @@
     const chips = [['p', 'Protein'], ['f', 'Fat'], ['c', 'Carbs'], ['su', 'Sugar'], ['fb', 'Fibre']].map(([k, l]) => `<div><b>${v(t, k)}</b>${l}</div>`).join('');
     const items = (e.items || []).map((it, i) => `<div class="swr" data-i="${i}"><div class="swa">${['save', 'edit', 'del'].map((a) => `<button type="button" class="${a}" data-act="${a}" aria-label="${{ save: 'Save', edit: 'Edit', del: 'Delete' }[a]}">${IC[a]}</button>`).join('')}</div>
         <button class="mrow mit" type="button"><span class="n">${esc(cleanName(it.item))}${amtLabel(it) ? ` <span class="a">${amtLabel(it)}</span>` : ''}</span><b>${Math.round(num(it.kcal))}</b>
-        <span class="m">P ${r1(it.p)} · F ${r1(it.f)} · C ${r1(it.c)}${na.size ? '' : ` · Su ${v(it, 'su')} · Fb ${v(it, 'fb')}`}</span></button></div>`).join('');
+        <span class="m">${adjOn(it.adj) && it.adjBase ? `<span class="adl">Adjusted: ${adjLabel(it.adj)}</span> · was ${Math.round(num(it.adjBase.kcal))} · ` : ''}P ${r1(it.p)} · F ${r1(it.f)} · C ${r1(it.c)}${na.size ? '' : ` · Su ${v(it, 'su')} · Fb ${v(it, 'fb')}`}</span></button></div>`).join('');
+    const adjNotes = (e.items || []).filter((it) => adjOn(it.adj)).map((it) => `<div class="anote"><i class="ade">*</i><span>${esc(cleanName(it.item))} adjusted by you (${adjLabel(it.adj)}): estimate.</span></div>`).join('');
     const notes = [...(e.notes || []), ...(e.input ? [`You wrote: “${e.input}”`] : [])];
     $('#mealBody').innerHTML = `<div class="mh"><h3>${esc(e.name)}</h3><div class="sub">${day} · ${timeOf(e)}</div>
         <div class="kc">${Math.round(num(t.kcal)).toLocaleString()} <small>kcal</small></div></div>
       <div class="chips">${chips}</div>
       ${items ? `<div class="eyebrow">Items</div><div class="card mits">${items}</div>` : ''}
       ${e.model === 'restaurant' ? (e.notes || []).map((n) => `<div class="anote"><i>${(e.est || []).length ? '*' : '✓'}</i><span>${esc(n)}</span></div>`).join('')
-        : notes.map((n, i) => `<div class="anote">${i < (e.notes || []).length ? '<i>AI</i>' : '<i>✎</i>'}<span>${esc(n)}</span></div>`).join('')}`;
+        : notes.map((n, i) => `<div class="anote">${i < (e.notes || []).length ? '<i>AI</i>' : '<i>✎</i>'}<span>${esc(n)}</span></div>`).join('')}${adjNotes}`;
     document.querySelectorAll('.sheet-bg').forEach((x) => { x.hidden = true; });
     $('#mealSheet').hidden = false;
   }
@@ -440,19 +441,43 @@
   const IF = () => [...document.querySelectorAll('#itNums input')];
   function openItem(i) {
     const m = mealOpen; const fm = m && findMeal(m.id); const it = fm && fm.e.items[i]; if (!it) return;
-    const amt = num(it.amount); const cnt = num(it.count);
-    itEd = { id: m.id, hist: m.hist, i, orig: JSON.parse(JSON.stringify(it)), per: amt ? scale(V(it), 1 / amt, true) : null, perPc: cnt && amt ? amt / cnt : null };
+    const amt = num(it.amount); const cnt = num(it.count); const base = it.adjBase || it; // numbers below are before any Adjust
+    itEd = { id: m.id, hist: m.hist, i, orig: JSON.parse(JSON.stringify(it)), per: amt ? scale(V(base), 1 / amt, true) : null, perPc: cnt && amt ? amt / cnt : null,
+      adj: { f: 0, c: 0, por: 1, ...(it.adj || {}) } };
     $('#itName').textContent = cleanName(it.item);
-    $('#itAmt').hidden = !amt; $('#itCountF').hidden = !itEd.perPc; $('#itAmt').classList.toggle('two', !!itEd.perPc);
+    $('#itAmt').hidden = false; $('#itAmt .itrow').hidden = !amt; $('#itCountF').hidden = !itEd.perPc; $('#itAmt').classList.toggle('two', !!itEd.perPc);
     $('#itUnit').textContent = it.unit || 'g';
     $('#itW').value = amt ? r1(amt) : ''; $('#itC').value = cnt ? r1(cnt) : '';
-    IF().forEach((x) => { x.value = x.dataset.k === 'kcal' ? Math.round(num(it.kcal)) : r1(it[x.dataset.k]); });
+    IF().forEach((x) => { x.value = x.dataset.k === 'kcal' ? Math.round(num(base.kcal)) : r1(base[x.dataset.k]); });
     $('#itWas').textContent = `Logged: ${amtLabel(it) ? amtLabel(it) + ' · ' : ''}${Math.round(num(it.kcal))} kcal`;
     $('#itNums').hidden = !!amt; $('#itFold').hidden = !amt; $('#itFold').setAttribute('aria-expanded', 'false');
     renderItOut(); closeSheets(); $('#itSheet').hidden = false;
   }
   const itVals = () => { const o = {}; IF().forEach((x) => { o[x.dataset.k] = x.dataset.k === 'kcal' ? Math.round(num(x.value)) : r1(x.value); }); return o; };
-  function renderItOut() { const v = itVals(); $('#itOut').innerHTML = `<b>${v.kcal} kcal</b><div>P ${v.p} · F ${v.f} · C ${v.c} · Su ${v.su} · Fb ${v.fb}</div>`; }
+  // Adjust (2.5.63): general one-tap changes on any item — less fat / less carbs / part portion. The numbers above
+  // stay the base (official or analysed); the item keeps them in adjBase and is shown as "adjusted · estimate".
+  const ADJ = [['f', 'Less fat', 'skin off, less oil', [[0.25, '−25%'], [0.5, '−50%']]], ['c', 'Less carbs', 'half bun / rice', [[0.25, '−25%'], [0.5, '−50%']]],
+    ['por', 'Portion', 'ate part of it', [[0.75, '¾'], [0.5, '½']]]];
+  const adjOn = (a) => !!a && (a.f > 0 || a.c > 0 || (a.por > 0 && a.por < 1));
+  function applyAdj(v, a) {
+    const por = a.por > 0 ? a.por : 1; const o = {}; KEYS.forEach((k) => { o[k] = num(v[k]) * por; });
+    const fCut = o.f * (a.f || 0); const cCut = o.c * (a.c || 0);
+    o.f -= fCut; o.c -= cCut; o.kcal = Math.max(0, o.kcal - 9 * fCut - 4 * cCut);
+    KEYS.forEach((k) => { o[k] = k === 'kcal' ? Math.round(o[k]) : r1(o[k]); }); return o;
+  }
+  const adjLabel = (a) => [a.f > 0 && `less fat −${a.f * 100}%`, a.c > 0 && `less carbs −${a.c * 100}%`, a.por > 0 && a.por < 1 && `portion ${a.por === 0.5 ? '½' : '¾'}`].filter(Boolean).join(', ');
+  function renderItOut() {
+    const v = itVals(); const a = itEd && itEd.adj; const on = adjOn(a); const o = on ? applyAdj(v, a) : v;
+    const d = (k) => (on && o[k] !== v[k] ? ` class="adn"` : '');
+    $('#itOut').innerHTML = `<b>${on ? `<s>${v.kcal}</s> ` : ''}${o.kcal} kcal</b><div><span${d('p')}>P ${o.p}</span> · <span${d('f')}>F ${o.f}</span> · <span${d('c')}>C ${o.c}</span> · Su ${o.su} · Fb ${o.fb}</div>${on ? '<span class="adtag">Adjusted · estimate</span>' : ''}`;
+    if (!a) return;
+    $('#itAdj').innerHTML = `<div class="eyebrow adeb">Adjust<span>skin off, less sauce, half rice…</span></div><div class="card adj">${ADJ.map(([k, l, sub, opts]) => `<span><b>${l}</b><small>${sub}</small></span>
+      <div class="adch">${opts.map(([x, t]) => `<button type="button" class="gcc${a[k] === x ? ' on' : ''}" data-adj="${k}" data-v="${x}">${t}</button>`).join('')}</div>`).join('')}</div>`;
+  }
+  $('#itAdj').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-adj]'); if (!b || !itEd) return; const k = b.dataset.adj; const x = +b.dataset.v;
+    itEd.adj[k] = itEd.adj[k] === x ? (k === 'por' ? 1 : 0) : x; renderItOut();
+  });
   function itScale() { // weight changed → every number follows
     const w = num($('#itW').value); if (!itEd.per) return;
     const v = scale(itEd.per, w); IF().forEach((x) => { x.value = v[x.dataset.k]; }); renderItOut();
@@ -473,7 +498,8 @@
     const fm = findMeal(ed.id); const e = fm && fm.e;
     if (e && e.items[ed.i]) {
       const w = num($('#itW').value);
-      const upd = { ...ed.orig, ...itVals() }; delete upd.kcalAI;
+      const base = itVals(); const upd = { ...ed.orig, ...base }; delete upd.kcalAI; delete upd.adj; delete upd.adjBase;
+      if (adjOn(ed.adj)) { upd.adjBase = base; upd.adj = { ...ed.adj }; Object.assign(upd, applyAdj(base, ed.adj)); }
       if (num(ed.orig.amount) && w) upd.amount = r1(w);
       if (ed.perPc) upd.count = r1(num($('#itC').value));
       if (JSON.stringify(upd) !== JSON.stringify(ed.orig)) {

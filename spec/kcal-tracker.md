@@ -148,3 +148,12 @@ Script only, no AI call (free, instant, offline). Today only; hidden on past day
   (~50 g tortilla chips + their salsa and sour cream); kept in `app.js`, not the CSV, and the entry is marked estimated.
   "Meal it" set: not included.
 - Re-checked 2026-12-08: all 44 CSV rows match the live official page (apart from the two typo fixes).
+
+## Adjust a logged item (2.5.63)
+
+- Item sheet (tap an item in a logged meal, or swipe → ✎) has an Adjust card: Less fat −25% / −50%, Less carbs −25% / −50%,
+  Portion ¾ / ½. General: same for every restaurant and food, no per-food data.
+- Maths: portion scales everything; then fat and carbs are cut and kcal drops 9 per g fat and 4 per g carbs. Sugar and fibre only
+  follow the portion.
+- The item keeps `adjBase` (numbers before adjusting) and `adj` ({ f, c, por }); the amount / numbers on the sheet edit the base.
+  Meal sheet: "Adjusted: less fat −25% · was 541" on the item and a "* … adjusted by you: estimate" note.
