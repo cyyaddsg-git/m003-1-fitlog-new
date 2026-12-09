@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset="utf-8"><title>Smart suggestion v3</title><style>
 /* Smart suggestion v3 — mockup, not built. Answers one question: what should I eat next, and how much?
-   Output = kcal bar + headline (next meal + size) + focus (max one) + options (only when useful) + snack line (only when useful).
+   Output = kcal bar + fact line (max one) + ideas + snack line, each only when useful. No kcal numbers in words, no instructions.
    No grades, badges or warning flags. Goal 1,290 (fat loss, medium-carb day: P 104 · F 36 · C 138). "Yours" foods are examples. */
 :root{--bg:#f1f8f7;--ink:#0f2524;--mut:#5f7574;--line:#dcebe9;--ac:#0a9c97;--acs:#dcf4f2;--sh:0 1px 2px rgba(15,37,36,.05),0 4px 14px rgba(15,37,36,.06)}
 *{box-sizing:border-box}body{margin:0;background:#cfdcdb;font:14px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--ink);padding:28px;width:1720px}
@@ -38,7 +38,7 @@ h1{font-size:22px;margin:0 0 4px}.sub{color:#203837;margin:0 0 20px;font-size:14
 .sc .card{padding:10px 12px}.sc .hl{font-size:14.5px}.sc .fo{font-size:13px}
 .quiet{font-size:11.5px;color:#8aa09f;text-align:center;font-style:italic}
 </style></head><body>
-<h1>Smart suggestion v3: what to eat next, and how much</h1>
+<h1>Smart suggestion v3: the bar shows how much, the words only offer</h1>
 <p class="sub">Mockup, not built. Goal 1,290 kcal (fat loss, medium-carb day: P 104 · F 36 · C 138). Restaurant values: published. Hawker: estimates. "Yours" foods are examples.</p>
 <div class="top"><div class="ph" id="phone"></div><div class="tpl" id="tpl"></div></div>
 <div class="grid" id="grid"></div>
@@ -64,29 +64,29 @@ const I = { // idea rows: name, line, tag, ask
   yChk: ['Chicken breast 150 g + rice + veg', '~470 kcal · P 50 · F 8 · C 45', 'you', ''],
   yStf: ["Stuff'd Chicken Daily Bowl", '~590 kcal · P 42 · F 24 · C 50', 'you', ''],
 };
-const S = [ // [time, situation, eaten, bar{m,l,s,o}, home, headline, focus, ideas[], snack[line, chips], button]
-  ['7:30 am', 'Nothing yet', 0, { m: 400, l: 890 }, '🌅 Breakfast ~400 · start with protein', 'Breakfast, around 400 kcal.', '<b>Start with protein:</b> eggs, yogurt or a protein wrap.', ['yOat', 'sbW', 'mcE']],
-  ['9:00 am', 'Normal breakfast (380), all fine', 380, { m: 450, l: 460 }, '🍽️ Lunch ~450', 'Lunch, around 450 kcal.'],
-  ['9:30 am', 'Big breakfast (700)', 700, { m: 300, l: 290 }, '🍽️ Light lunch ~300 · protein-led', 'A light lunch, around 300 kcal.', '<b>Keep it protein-led</b> with lots of veg and a small portion of carbs.', ['gcLite', 'swWrap', 'swSal']],
-  ['10:30 am', 'Rich breakfast, fat 25 of 36 g', 450, { m: 450, l: 390 }, '🍽️ Lunch ~450 · keep it lean', 'Lunch, around 450 kcal.', '<b>Keep it lean:</b> grilled, steamed or soup; skip fried and creamy.', ['sw6', 'gcR', 'fish']],
-  ['12:30 pm', 'Skipped breakfast, nothing yet', 0, { m: 550, l: 740 }, '🍽️ Lunch ~550 · room for a proper meal', 'Lunch, around 550 kcal. Room for a proper meal.', '<b>Start with protein.</b>', ['gcRm', 'sw6', 'cr']],
-  ['1:00 pm', 'Lunch done, all balanced', 750, { m: 450, s: 90 }, '🍽️ Dinner ~450', 'Dinner, around 450 kcal.'],
-  ['1:30 pm', 'Lunch done, protein low (28 of 104 g)', 650, { m: 500, s: 140 }, '🍽️ Dinner ~500 · protein first', 'Dinner, around 500 kcal.', '<b>Protein first:</b> about 1½ palms of chicken, fish or tofu.', ['yChk', 'sw6', 'gcS']],
-  ['2:00 pm', 'Carb-heavy lunch (110 of 138 g carbs)', 760, { m: 450, s: 80 }, '🍽️ Dinner ~450 · easy on carbs', 'Dinner, around 450 kcal.', '<b>Easy on carbs:</b> a small scoop of rice, or swap it for extra veg.', ['gcLow', 'swSal', 'fishS']],
-  ['3:00 pm', 'Lots of room (350 eaten), macros fine', 350, { m: 700, s: 240 }, '🙂 Plenty of room · dinner ~700', 'Plenty of room left. Skipped lunch, or saving it for dinner?', '', [], ['A snack is fine if you like:', ['Greek yogurt · 112', 'Apple + 10 almonds · 150', '2 boiled eggs · 150']], 'Log a meal'],
-  ['3:00 pm', 'Lots of room (350 eaten), protein low', 350, { m: 700, s: 240 }, '🙂 Plenty of room · protein first', 'Plenty of room left. Skipped lunch, or saving it for dinner?', '<b>Make protein the star at dinner.</b>', [], ['A snack is fine if you like:', ['Whey shake · 120', 'Greek yogurt · 112', '2 boiled eggs · 150']], 'Log a meal'],
-  ['2:44 pm', 'Your day: 937 eaten, carbs 103 of 138 g', 937, { m: 350 }, '🍽️ Dinner ~350 · easy on carbs', 'Dinner, around 350 kcal.', '<b>Easy on carbs:</b> a small scoop of rice, with protein as the main thing.', ['gcR', 'swWrap', 'fishS'], ['Fancy a bite before then?', ['Cucumber sticks', 'Teh O kosong', '1 boiled egg · 75']]],
-  ['4:00 pm', 'Little room: 1,150 eaten, 140 left', 1150, { m: 140 }, '🍽️ Light dinner ~140', 'A light dinner, around 140 kcal.', '<b>Keep it protein-led:</b> a clear soup with tofu or egg, or a salad with chicken.', ['swSal1', 'ytf'], ['Hungry later?', ['Plain tea', 'Cucumber sticks']]],
-  ['4:30 pm', 'Fat used up (36 of 36 g), 450 left', 840, { m: 450 }, '🍽️ Dinner ~450 · keep it lean', 'Dinner, around 450 kcal.', '<b>Keep it lean:</b> steamed, grilled or soup; no fried or creamy sauces.', ['sw6', 'fish']],
-  ['5:00 pm', 'Had a snack, still fine (850 eaten)', 850, { m: 400, s: 40 }, '🍽️ Dinner ~400', 'Dinner, around 400 kcal.'],
-  ['6:30 pm', 'Dinner time, all balanced (800 eaten)', 800, { m: 450, s: 40 }, '🍽️ Dinner ~450', 'Dinner, around 450 kcal.', '', ['yChk', 'gcS', 'sw6']],
-  ['7:30 pm', 'Dinner done, 150 left', 1140, { s: 150 }, '✅ Meals done · ~150 spare', "That's today's meals. About 150 spare if you're peckish later.", '', [], ['If you fancy something:', ['Greek yogurt · 112', 'Apple · 80']]],
-  ['8:00 pm', 'Dinner done, 500 left, macros fine', 790, { s: 500 }, '✅ Meals done · room to spare', "That's today's meals, with room to spare. No need to use it.", '', [], ['A snack is fine if you like:', ['Greek yogurt · 112', 'Fruit + almonds · 150']]],
-  ['8:00 pm', 'Dinner done, protein behind (70 of 104 g)', 990, { s: 300 }, '✅ Meals done · room for protein', "That's today's meals.", "<b>If you'd like a snack, make it protein:</b> it helps close the gap.", [], ['', ['Whey shake · 120 · P 24', 'Greek yogurt · 112 · P 19']]],
-  ['9:00 pm', 'On target (1,270)', 1270, {}, '😊 Right on target', 'Right on target today.'],
-  ['9:30 pm', 'Over by 200 (1,490)', 1490, { o: 200 }, '🌱 A little over · fresh start tomorrow', "A little over today, and that's okay. Tomorrow's a fresh day."],
-  ['10:00 pm', 'Nothing logged since lunch (600)', 600, { s: 690 }, '🍽️ Nothing since lunch?', 'Nothing logged since lunch. Forgot dinner?', '', [], null, 'Log dinner'],
-  ['5:30 pm', 'Workout logged (+300 kcal), 900 eaten', 900, { m: 650, s: 40 }, '🍽️ Dinner ~650 · protein after your workout', 'Dinner, around 650 kcal.', '<b>Your workout added 300 kcal.</b> Protein first to help recovery.', ['yStf', 'gcRm', 'cr']],
+const S = [ // [time, situation, eaten, bar, home hint ('' = none), fact line, ideas header, ideas[], snack[line, chips], button]
+  ['7:30 am', 'Nothing yet', 0, { m: 400, l: 890 }, '🌅 Breakfast ideas', '', 'Breakfast ideas', ['yOat', 'sbW', 'mcE']],
+  ['9:00 am', 'Normal breakfast, all fine', 380, { m: 450, l: 460 }, ''],
+  ['9:30 am', 'Big breakfast (700)', 700, { m: 300, l: 290 }, '🍽️ Lighter lunch ideas', 'A big breakfast today. These lunches are on the lighter side.', 'Lunch ideas', ['gcLite', 'swWrap', 'swSal']],
+  ['10:30 am', 'Rich breakfast, fat 25 of 36 g', 450, { m: 450, l: 390 }, '🍽️ Lean lunch ideas', 'Fat is mostly used today. These lunches are grilled, steamed or soup.', 'Lunch ideas', ['sw6', 'gcR', 'fish']],
+  ['12:30 pm', 'Skipped breakfast, nothing yet', 0, { m: 550, l: 740 }, '🍽️ Lunch ideas', '', 'Lunch ideas', ['gcRm', 'sw6', 'cr']],
+  ['1:00 pm', 'Lunch done, all balanced', 750, { m: 450, s: 90 }, ''],
+  ['1:30 pm', 'Lunch done, protein low (28 of 104 g)', 650, { m: 500, s: 140 }, '🍽️ Protein-rich dinner ideas', 'Protein is a bit behind today. These dinners are protein-rich.', 'Dinner ideas', ['yChk', 'sw6', 'gcS']],
+  ['2:00 pm', 'Carb-heavy lunch (110 of 138 g)', 760, { m: 450, s: 80 }, '🍽️ Lighter-carb dinner ideas', 'Carbs are mostly used today. These dinners are lighter on rice and noodles.', 'Dinner ideas', ['gcLow', 'swSal', 'fishS']],
+  ['3:00 pm', 'Lots of room (350 eaten), macros fine', 350, { m: 700, s: 240 }, '🙂 Plenty of room left', 'Plenty of room left today. Skipped lunch?', '', [], ['If you fancy a snack:', ['Greek yogurt · 112', 'Apple + 10 almonds · 150', '2 boiled eggs · 150']], 'Log a meal'],
+  ['3:00 pm', 'Lots of room (350 eaten), protein low', 350, { m: 700, s: 240 }, '🙂 Plenty of room left', 'Plenty of room left today, and protein is a bit behind. Skipped lunch?', '', [], ['If you fancy a snack:', ['Whey shake · 120 · P 24', 'Greek yogurt · 112 · P 19', '2 boiled eggs · 150 · P 13']], 'Log a meal'],
+  ['2:44 pm', 'Your day: 937 eaten, carbs 103 of 138 g', 937, { m: 350 }, '🍽️ Lighter-carb dinner ideas', 'Carbs are mostly used today. These dinners are lighter on rice.', 'Dinner ideas', ['gcR', 'swWrap', 'fishS'], ['If you fancy a bite before dinner:', ['Cucumber sticks', 'Teh O kosong', '1 boiled egg · 75']]],
+  ['4:00 pm', 'Little room: 1,150 eaten, 140 left', 1150, { m: 140 }, '🍽️ Light dinner ideas', 'Not much room left today. These are light.', 'Dinner ideas', ['swSal1', 'ytf'], ['If you get hungry later:', ['Plain tea', 'Cucumber sticks']]],
+  ['4:30 pm', 'Fat used up (36 of 36 g)', 840, { m: 450 }, '🍽️ Lean dinner ideas', 'Fat is used up today. These dinners are grilled, steamed or soup.', 'Dinner ideas', ['sw6', 'fish']],
+  ['5:00 pm', 'Had a snack, still fine', 850, { m: 400, s: 40 }, ''],
+  ['6:30 pm', 'Dinner time, all balanced', 800, { m: 450, s: 40 }, '🍽️ Dinner ideas', '', 'Dinner ideas', ['yChk', 'gcS', 'sw6']],
+  ['7:30 pm', 'Dinner done, 150 left', 1140, { s: 150 }, '🍎 Snack ideas', '', '', [], ['If you fancy something:', ['Greek yogurt · 112', 'Apple · 80']]],
+  ['8:00 pm', 'Dinner done, 500 left, macros fine', 790, { s: 500 }, '🙂 Room to spare', 'Room to spare today. No need to use it.', '', [], ['If you fancy a snack:', ['Greek yogurt · 112', 'Fruit + almonds · 150']]],
+  ['8:00 pm', 'Dinner done, protein behind (70 of 104 g)', 990, { s: 300 }, '🍎 Protein snack ideas', 'Protein is a bit behind today.', '', [], ['If you fancy a snack:', ['Whey shake · 120 · P 24', 'Greek yogurt · 112 · P 19']]],
+  ['9:00 pm', 'On target (1,270)', 1270, {}, '😊 Right on target', 'Right on target today 🙂'],
+  ['9:30 pm', 'Over by 200', 1490, { o: 200 }, '🌱 A little over, that\'s okay', 'A little over today, and that\'s okay.'],
+  ['10:00 pm', 'Nothing logged since lunch', 600, { s: 690 }, '🍽️ Nothing since lunch?', 'Nothing logged since lunch. Forgot dinner?', '', [], null, 'Log dinner'],
+  ['5:30 pm', 'Workout logged (+300 kcal)', 900, { m: 650, s: 40 }, '💪 Workout added 300 kcal', 'Your workout added 300 kcal. These dinners are protein-rich.', 'Dinner ideas', ['yStf', 'gcRm', 'cr']],
 ];
 const W = (eat, b) => Math.max(G, eat + (b.m || 0) + (b.l || 0) + (b.s || 0));
 function bar(eat, b) { const w = W(eat, b); const pc = (v) => `${(v / w) * 100}%`;
@@ -98,39 +98,34 @@ function bar(eat, b) { const w = W(eat, b); const pc = (v) => `${(v / w) * 100}%
 const T = { you: ['t-you', 'Yours'], off: ['t-off', 'Official'], est: ['t-est', 'Est.'] };
 const row = (k) => { const [n, s, t, a] = I[k]; return `<div class="id"><span><span class="n">${n}</span><span class="tag ${T[t][0]}">${T[t][1]}</span><small>${s}</small>${a ? `<span class="ask">${a}</span>` : ''}</span><span class="p">＋</span></div>`; };
 function body(x, big) {
-  const [, , eat, b, , hl, fo, ideas = [], snack, btn] = x;
-  return `<div class="card">${bar(eat, b)}<div class="hl" style="margin-top:9px">${hl}</div>${fo ? `<div class="fo">${fo}</div>` : ''}${btn ? `<span class="btn">${btn}</span>` : ''}</div>`
-    + (ideas.length ? `<div class="eb">Ideas</div><div class="card ideas">${ideas.map(row).join('')}</div>` : '')
+  const [, , eat, b, , fact, ih, ideas = [], snack, btn] = x;
+  return `<div class="card">${bar(eat, b)}${fact ? `<div class="fo" style="margin-top:9px">${fact}</div>` : ''}${btn ? `<span class="btn">${btn}</span>` : ''}</div>`
+    + (ideas.length ? `<div class="eb">${ih}</div><div class="card ideas">${ideas.map(row).join('')}</div>` : '')
     + (snack ? `<div class="card"><div class="sn">${snack[0]}</div><div class="chips">${snack[1].map((c) => `<span>${c}</span>`).join('')}</div></div>` : '')
-    + (!fo && !ideas.length && !snack && !btn && !big ? '<div class="quiet">Nothing else to say.</div>' : '');
+    + (!fact && !ideas.length && !snack && !btn && !big ? '<div class="quiet">Nothing to say: just the bar.</div>' : '');
 }
 const me = S[10];
 document.getElementById('phone').innerHTML = `<div class="hero"><div class="l"><b>353</b><span>kcal left · goal 1,290</span></div><div class="hint"><span>${me[4]}</span><span>›</span></div></div>
   <div class="sh"><div class="hdl"></div><div class="st"><span class="x">✕</span><h2>Smart suggestion</h2><span></span></div>${body(me, true)}</div>`;
 document.getElementById('tpl').innerHTML = `<h3>Response templates</h3>
-<p style="margin:0 0 6px;color:var(--mut)">Phone: your day at 2:44 pm (card 11). One voice, top to bottom: bar → headline → one focus → ideas → snack line. Parts with nothing useful to say are left out.</p>
-<h4>Headline (always, one)</h4><table>
-<tr><td>Next meal</td><td><code>{Meal}, around {N} kcal.</code></td></tr>
-<tr><td>Small next meal (&lt; 300)</td><td><code>A light {meal}, around {N} kcal.</code></td></tr>
-<tr><td>First meal, late</td><td><code>{Meal}, around {N} kcal. Room for a proper meal.</code></td></tr>
-<tr><td>Well behind pace</td><td><code>Plenty of room left. Skipped {meal}, or saving it for {next}?</code> + Log a meal</td></tr>
-<tr><td>Meals done</td><td><code>That's today's meals[, with room to spare. No need to use it.]</code></td></tr>
-<tr><td>On target</td><td><code>Right on target today.</code></td></tr>
-<tr><td>Over</td><td><code>A little over today, and that's okay. Tomorrow's a fresh day.</code></td></tr>
+<p style="margin:0 0 6px;color:var(--mut)">Phone: your day at 2:44 pm (card 11). The bar shows the numbers; the words don't repeat them and never tell you what to do. Each part appears only when there's something worth saying. Otherwise: just the bar, and no hint on home.</p>
+<h4>Fact line (at most one; first that applies)</h4><table>
+<tr><td>Fat mostly / all used</td><td><code>Fat is {mostly used / used up} today. These {meal}s are grilled, steamed or soup.</code></td></tr>
+<tr><td>Carbs mostly used</td><td><code>Carbs are mostly used today. These {meal}s are lighter on rice and noodles.</code></td></tr>
+<tr><td>Protein behind</td><td><code>Protein is a bit behind today. These {meal}s are protein-rich.</code></td></tr>
+<tr><td>Not much room</td><td><code>Not much room left today. These are light.</code></td></tr>
+<tr><td>Big earlier meal</td><td><code>A big {meal} today. These {next}es are on the lighter side.</code></td></tr>
+<tr><td>Lots of room</td><td><code>Plenty of room left today. Skipped {meal}?</code> + Log a meal</td></tr>
+<tr><td>Meals done, room left</td><td><code>Room to spare today. No need to use it.</code></td></tr>
+<tr><td>Workout</td><td><code>Your workout added {N} kcal.</code></td></tr>
+<tr><td>On target · Over</td><td><code>Right on target today 🙂</code> · <code>A little over today, and that's okay.</code></td></tr>
 <tr><td>Long gap, late</td><td><code>Nothing logged since {meal}. Forgot {next}?</code> + Log {next}</td></tr></table>
-<h4>Focus (at most one, first that applies; none → say nothing)</h4><table>
-<tr><td>Fat nearly / used up</td><td><code>Keep it lean: grilled, steamed or soup; skip fried and creamy.</code></td></tr>
-<tr><td>Carbs nearly used</td><td><code>Easy on carbs: a small scoop of rice, or swap it for extra veg.</code></td></tr>
-<tr><td>Protein behind</td><td><code>Protein first: about 1½ palms of chicken, fish or tofu.</code></td></tr>
-<tr><td>Small next meal</td><td><code>Keep it protein-led: …</code></td></tr>
-<tr><td>Workout logged</td><td><code>Your workout added {N} kcal. Protein first to help recovery.</code></td></tr>
-<tr><td>First meal of the day</td><td><code>Start with protein.</code></td></tr></table>
-<h4>Ideas (2–3, only when a focus applies or the meal is within ~1 h)</h4>
-<p style="margin:0">Yours first (foods you eat at this meal), then restaurants with published values, at most one hawker dish (soup, steamed or grilled). Complete meals sized to the meal. Never a snack as a meal.</p>
-<h4>Snack line (only when useful)</h4><table>
-<tr><td>Little room</td><td><code>Fancy a bite before then?</code> / <code>Hungry later?</code> light bites (≤ 75 kcal)</td></tr>
-<tr><td>Room to spare</td><td><code>A snack is fine if you like:</code> healthy snacks</td></tr>
-<tr><td>Protein behind</td><td>protein snacks</td></tr>
-<tr><td>Over target</td><td>nothing</td></tr></table>`;
-document.getElementById('grid').innerHTML = S.map((x, i) => `<div class="sc"><div class="h"><b>${i + 1} · ${x[0]}</b><span>${x[1]}</span></div><div class="home">${x[4]}</div>${body(x)}</div>`).join('');
+<h4>Ideas (2–3)</h4>
+<p style="margin:0">Only with a fact line, or when the meal is within about an hour. Sized to fit the bar's next-meal space. Yours first, then restaurants with published values, at most one hawker dish (soup, steamed or grilled). Never a snack as a meal.</p>
+<h4>Snack line</h4><table>
+<tr><td>Little room</td><td><code>If you fancy a bite before dinner:</code> / <code>If you get hungry later:</code> light bites</td></tr>
+<tr><td>Room to spare</td><td><code>If you fancy a snack:</code> healthy snacks (protein ones when protein is behind)</td></tr>
+<tr><td>Over target</td><td>nothing</td></tr></table>
+<h4>Home hint</h4><p style="margin:0">A short label of what's inside ("Lighter-carb dinner ideas", "Plenty of room left"). No kcal numbers. No hint when there's nothing to say.</p>`;
+document.getElementById('grid').innerHTML = S.map((x, i) => `<div class="sc"><div class="h"><b>${i + 1} · ${x[0]}</b><span>${x[1]}</span></div><div class="home"${x[4] ? '' : ' style="color:#8aa09f;font-weight:500"'}>${x[4] || 'No hint on home'}</div>${body(x)}</div>`).join('');
 </script></body></html>
