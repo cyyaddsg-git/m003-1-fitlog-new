@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.65
+agent: Claude
+change: Starbucks menu now covers food beyond breakfast: Bakery (croissants, bagels, muffins, foldover, sausage roll), Sandwiches & light bites (sriracha chicken pita, tuna & cheese sandwich, yogurt parfait), Pies & quiche, Cakes & cookies. All tick on/off, official Starbucks Singapore values per serving. Left out: 4 cakes with no published fat, and all drinks (by choice: no push toward sweet drinks). Three items have no published fibre (pita, 2 Christmas cookies): fibre is an estimate and the entry says so. Starbucks items now also show up in search.
+
 version: v2.5.64
 agent: Claude
 change: Simpler tapping in tick-list menus. Starbucks breakfast sets: pick one (tap another to switch; nothing is logged until Add); morning items: tick on/off. Grains & Co: bases, supplements and dressings tick on/off; only proteins keep "tap again for double". Checked the other menus: Subway (one sub/bread/cheese), McDonald's (cart quantities) and Stuff'd (counts match their ordering app) were already right.

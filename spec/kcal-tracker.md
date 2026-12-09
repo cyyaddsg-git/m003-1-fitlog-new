@@ -163,3 +163,11 @@ Script only, no AI call (free, instant, offline). Today only; hidden on past day
 - Per section in `MENUS`: 'one' = pick one (tap another to switch, tap the picked one to clear), 'on' = tick on/off,
   'x2' = on → ×2 → off. Starbucks: breakfast sets 'one', morning items 'on'. Grains & Co: proteins 'x2', the rest 'on'.
 - Rule: no ×2 unless doubling is something people really order (extra protein; Stuff'd sauces and add-ons per their app).
+
+## Starbucks food (2.5.65)
+
+- Source: starbucks.com.sg item pages (per serving: kcal, protein, fat, carbs, fibre; no sugar → `na: ['su']`).
+- Sections after Breakfast/Morning: Bakery, Lunch ("Sandwiches & light bites"), Pies, Desserts ("Cakes & cookies"), all 'on'.
+- Not added: cakes without a published fat figure (Cookie Crumble / NY cheesecake, Signature Chocolate, Tiramisu),
+  items with no nutrition, and all drinks (product choice: don't encourage sweet drinks).
+- No published fibre → CSV `Estimated` = Fiber; the logged entry gets `est: ['fb']` and a note naming those items.
