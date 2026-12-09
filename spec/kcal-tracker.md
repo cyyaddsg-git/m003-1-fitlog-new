@@ -182,3 +182,26 @@ Script only, no AI call (free, instant, offline). Today only; hidden on past day
 - Sugar (kopi, teh, yuan yang): added sugar = sugar × (O 1, C 0.7, plain 0.78; the rest is milk sugar);
   siew dai −50%, kosong −100% (O and C only); kcal −4 per g. Entry est: kcal, c, su (+ all for iced).
 - Builder: Drink → Milk (first 5 drinks) → Cup (only cups on their sheet) → Sugar; total line, Add logs at once.
+
+## Smart suggestion v3 (2.5.67) — replaces the v2 status / meal-slot design
+
+- Goal: help decide what to eat next. Today only, re-read after every log. Tone: states a fact and offers; never grades,
+  never instructs, no kcal numbers in words (the bar shows eaten / left). Mockups: spec/mockups/suggest-v3.*.
+- Hint on home = `ic + short`; tap → sheet: bar (eaten / left, or goal / over) + one message (+ Log a meal button) +
+  at most one list (ideas or snacks) + footer.
+- First check that applies (smartPlan): nothing logged (before 12: rotating tip + breakfast ideas; later: "log it when
+  you can") · over (> 50; "a little over" ≤ 300) · on target (± 50) · nothing logged for ≥ 6 h after 19:00 · left < 250
+  (light bites) · fat / carbs mostly used (≥ 85%, or ≥ 65% with < 12 g fat / < 40 g carbs left; fuller one wins; carbs
+  mention konjac) · sugar ≥ 85% · protein < kcal share − 15 points and > 15 g left (ideas; after 20:00 protein snacks) ·
+  last log ≥ 50% of the target within 3 h (lighter ideas) · fibre < 50% after 18:00 · after 20:00 (room to spare, snacks) ·
+  after 15:00 with < 45% eaten (plenty of room) · protein share ≥ kcal share + 10 points (great protein) · balanced.
+  Meal ideas are not shown after 20:00.
+- Meal ideas (mealIdeas): sized hi = min(left × 1.1 + 20, 750; morning 500), lo = max(200, min(hi × 0.45, 250)); filters
+  by mode (lean: fat ≤ fat left + 3; lighter carbs: carbs ≤ carbs left + 5; protein: ≥ 28% kcal from protein; morning:
+  morning foods only); never fat > 45% of kcal (morning 35%), never something already eaten today, never a single saved
+  food or a library item. Score = protein density + protein fit − distance from 85% of what's left − fat / carb overshoot,
+  + yours 0.4 / official 0.25. Pick 3: ≤ 2 per source, ≤ 1 hawker.
+- Sources: your logged meals (Yours) · COMBOS from published parts (Grains & Co, Subway) and Starbucks / McDonald's
+  breakfasts (Official) · EAT_OUT estimates (complete meals, hawker flagged; no "no rice" dishes) · SNACKS light / fine.
+- Snack picks: light = cucumber, plain tea, 1 boiled egg; otherwise your own small logged meal (≤ 250) first, a library
+  protein item when protein is behind, then boiled eggs, soy milk, apple + almonds.

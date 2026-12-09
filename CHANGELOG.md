@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.67
+agent: Claude
+change: Smart suggestion rebuilt around one question: what to eat next. No more grades (On track / Tight / Over), no meal slots and no per-meal kcal: the bar shows eaten and left, and the hint gives one friendly fact about the day so far, re-read after every log. In order: nothing logged (morning tip + protein-rich breakfast ideas, or a gentle "log it when you can"), nothing logged for 6 h in the evening, over / on target, little room (light bites), fat or carbs mostly used (lean or lighter-carb ideas; konjac rice / noodles as a swap), sugar mostly used (kopi O kosong, plain tea), protein behind (protein-rich ideas, or protein snacks in the evening), a hearty meal (lighter ideas), fibre low by evening, room to spare in the evening (healthy snacks), plenty of room, great protein, nicely balanced. Ideas are sized to what's left: your own logged meals first, then restaurant builds from published values (Grains & Co, Subway, Starbucks / McDonald's breakfasts), then a few estimates with at most one hawker dish; "no rice" dishes are gone, snacks never show as meals, nothing fat-heavy.
+
 version: v2.5.66
 agent: Claude
 change: Ya Kun added under Restaurants (or type "ya kun"): pick drink (kopi, teh, yuan yang, Milo, Horlicks, lemon tea, barley, honey lemon), milk (plain = condensed, C, O), cup (hot 6/8/12 oz, iced 12/22 oz) and sugar (normal, siew dai, kosong for O and C). Official Ya Kun values per 100 mL (their HPB Siew Dai nutrition sheet) × cup. Estimates, marked on the entry: siew dai / kosong (half / all of the added sugar out) and iced cups (about 2/3 drink, 1/3 ice). Left out: ginger tea, ginger water, soya series and hot honey lemon (their own numbers don't add up); Ya Kun publishes nothing for food. Typing "kopi c" also lists the Ya Kun cups. Fix: 2.5.65 had put all Starbucks items (cakes too) into Smart suggestion ideas; back to breakfast only.
