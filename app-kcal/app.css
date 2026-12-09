@@ -698,3 +698,28 @@ button.cd2.pick { box-shadow: inset 0 0 0 2px #d99a00; background: #fff8e6; }
 .itag { display: inline-block; font-style: normal; font-size: .62rem; font-weight: 750; border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; }
 .itag.you { background: #e8f0ff; color: #2f5bd3; } .itag.off { background: #e3f6e9; color: #12804f; } .itag.est { background: #eef1f1; color: var(--muted); }
 .iask { display: block; font-style: normal; font-size: .72rem; font-weight: 650; color: var(--accent); margin-top: 1px; }
+
+/* 2.5.68 · Healthy facts (from Smart suggestion): tabs, horizontal tables, vitamin cards */
+#factsBtn em { font-style: normal; display: flex; flex-direction: column; } #factsBtn em small { font-weight: 500; color: var(--muted); font-size: .76rem; }
+.ftabs { display: flex; gap: 6px; }
+.ftabs button { flex: 1; border: 0; background: var(--card); box-shadow: var(--shadow); border-radius: 99px; padding: 8px 0; font-size: .84rem; font-weight: 650; }
+.ftabs button.on { background: var(--accent); color: #fff; }
+.fbody { display: flex; flex-direction: column; gap: 8px; }
+.fhd { font-weight: 750; font-size: .98rem; padding: 2px 2px 0; } .fhd small { display: block; font-weight: 500; font-size: .74rem; color: var(--muted); }
+.ftab { border-collapse: collapse; width: 100%; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.ftab th { font-size: .66rem; color: var(--muted); font-weight: 650; text-align: right; padding: 0 3px 6px; line-height: 1.15; vertical-align: bottom; }
+.ftab td { text-align: right; padding: 8px 3px; border-top: 1px solid var(--line); white-space: nowrap; }
+.ftab th:first-child, .ftab td:first-child { text-align: left; padding-left: 0; }
+.ftab td.fb { color: var(--hero-a); font-weight: 800; }
+.fnm { display: flex; align-items: center; gap: 6px; font-weight: 650; }
+.fnm img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; } .fem { font-size: 1.1rem; }
+.fsrc { font-size: .68rem; color: #8aa09f; margin-top: 6px; line-height: 1.35; }
+.vgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vcard { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); padding: 8px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.vcard img { width: 100%; height: 92px; object-fit: cover; border-radius: 11px; background: var(--accent-soft); }
+.vcard > div { display: flex; flex-direction: column; gap: 1px; padding: 0 4px 2px; }
+.vcard .vl { width: 30px; height: 30px; border-radius: 9px; background: var(--accent-soft); color: #08635f; font-weight: 850; display: grid; place-items: center; font-size: .84rem; margin-bottom: 4px; }
+.vcard b { font-size: .86rem; } .vcard p { margin: 0; font-size: .78rem; } .vcard p em { font-style: normal; font-weight: 800; color: var(--hero-a); }
+.vcard small { font-size: .72rem; color: var(--muted); }
+.vcard.wide { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+.vcard.wide img { width: 46%; height: 112px; flex: none; }

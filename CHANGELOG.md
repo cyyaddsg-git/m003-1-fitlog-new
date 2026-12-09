@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.68
+agent: Claude
+change: Healthy facts, a page inside Smart suggestion (tap "Healthy facts" at the bottom). Three tabs, numbers only: Flours (almond vs oat flour per 100 g), Berries (blueberry vs raspberry vs blackberry: kcal, carbs, fibre, sugar, protein, then vitamin C, vitamin K, manganese and anthocyanins) and Vitamin stars (A, B3, C, D, E: a photo of the best everyday food, amount per 100 g and % of daily need). Best value in each column in teal. All values from USDA FoodData Central and the USDA flavonoid database; photos from Wikimedia Commons, credited on the page.
+
 version: v2.5.67
 agent: Claude
 change: Smart suggestion rebuilt around one question: what to eat next. No more grades (On track / Tight / Over), no meal slots and no per-meal kcal: the bar shows eaten and left, and the hint gives one friendly fact about the day so far, re-read after every log. In order: nothing logged (morning tip + protein-rich breakfast ideas, or a gentle "log it when you can"), nothing logged for 6 h in the evening, over / on target, little room (light bites), fat or carbs mostly used (lean or lighter-carb ideas; konjac rice / noodles as a swap), sugar mostly used (kopi O kosong, plain tea), protein behind (protein-rich ideas, or protein snacks in the evening), a hearty meal (lighter ideas), fibre low by evening, room to spare in the evening (healthy snacks), plenty of room, great protein, nicely balanced. Ideas are sized to what's left: your own logged meals first, then restaurant builds from published values (Grains & Co, Subway, Starbucks / McDonald's breakfasts), then a few estimates with at most one hawker dish; "no rice" dishes are gone, snacks never show as meals, nothing fat-heavy.

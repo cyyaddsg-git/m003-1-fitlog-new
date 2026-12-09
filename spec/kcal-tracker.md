@@ -205,3 +205,12 @@ Script only, no AI call (free, instant, offline). Today only; hidden on past day
   breakfasts (Official) · EAT_OUT estimates (complete meals, hawker flagged; no "no rice" dishes) · SNACKS light / fine.
 - Snack picks: light = cucumber, plain tea, 1 boiled egg; otherwise your own small logged meal (≤ 250) first, a library
   protein item when protein is behind, then boiled eggs, soy milk, apple + almonds.
+
+## Healthy facts (2.5.68)
+- Static page reached only from the Smart suggestion sheet ("🥗 Healthy facts ›" above the footer), so it follows Smart suggestion's access. Back (‹) returns to Smart suggestion.
+- Tabs: Flours · Berries · Vitamins. Tables are horizontal (one row per food, one column per measure), no prose. Best value per column in teal (lowest for kcal / fat / carbs / sugar, highest for protein / fibre / vitamins / minerals / anthocyanins).
+- Flours (per 100 g, USDA Foundation Foods): almond flour 2261420, oat flour whole grain 2261421. kcal = specific Atwater factors.
+- Berries (per 100 g, fresh, USDA SR Legacy 171711 / 167755 / 173946). Benefits: vitamin C, vitamin K, manganese; anthocyanins = sum of the six anthocyanidins in the USDA Flavonoid Database 3.2 (blueberry 163, blackberry 101, raspberry 49 mg).
+- Vitamin stars: A sweet potato baked 961 µg (107%), B3 chicken breast roasted 13.7 mg (86%), C guava 228 mg (253%), D farmed salmon cooked 13.1 µg (66%), E almonds 25.6 mg (171%). % of FDA daily values (A 900 µg, B3 16 mg, C 90 mg, D 20 µg, E 15 mg). Star foods: easy to buy in SG / MY, not supplements.
+- Photos: Wikimedia Commons (CC0 / CC BY-SA), cropped to 400×240 (cards) or 96×96 (berry thumbs), stored in app-kcal/facts/, credited at the bottom of the Berries and Vitamins tabs.
+- Nothing in it reads the log; numbers are fixed. New facts = a new tab.
