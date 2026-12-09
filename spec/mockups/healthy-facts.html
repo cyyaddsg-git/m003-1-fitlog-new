@@ -1,0 +1,105 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Healthy facts</title><style>
+/* Healthy facts — mockup, not built. Hidden page reached only from the Smart suggestion sheet (subscribers).
+   Values per 100 g, USDA FoodData Central / USDA flavonoid database, to be re-checked at build. Pictures = placeholders, real food photos at build. */
+:root{--bg:#f1f8f7;--ink:#0f2524;--mut:#5f7574;--line:#dcebe9;--ac:#0a9c97;--acs:#dcf4f2;--sh:0 1px 2px rgba(15,37,36,.05),0 4px 14px rgba(15,37,36,.06)}
+*{box-sizing:border-box}body{margin:0;background:#cfdcdb;font:14px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--ink);padding:28px;width:1800px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:#203837;margin:0 0 20px;font-size:14px}
+.row{display:flex;gap:22px;align-items:flex-start}.col{display:flex;flex-direction:column;gap:10px;width:393px;flex:none}
+.cap{font-size:13px;color:#203837;min-height:38px}.cap b{display:block;font-size:14.5px;color:var(--ink)}
+.ph{width:393px;height:852px;border-radius:48px;overflow:hidden;position:relative;background:#e9f2f1;box-shadow:0 0 0 10px #0f2524}
+.hero{margin:56px 16px 0;border-radius:22px;padding:14px 16px;color:#fff;background:linear-gradient(135deg,#08857f,#2fc4bc)}
+.hero b{font-size:24px}
+.sh{position:absolute;left:0;right:0;bottom:0;top:140px;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -6px 24px rgba(15,37,36,.18);padding:8px 16px 20px;display:flex;flex-direction:column;gap:10px}
+.sh.full{top:50px}
+.hdl{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center}
+.st{display:grid;grid-template-columns:36px 1fr 36px;align-items:center}.st h2{margin:0;text-align:center;font-size:18px}
+.x{width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;font-size:14px}
+.card{background:#fff;border-radius:16px;box-shadow:var(--sh);padding:12px 14px}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#e6efee}.bar i{display:block;height:100%}
+.lg{display:flex;gap:10px;font-size:11px;color:var(--mut);margin-top:5px}
+.msg{font-size:15px;font-weight:650;margin-top:8px}
+.eb{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);padding:2px 2px 0}
+.id{padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}.id:last-child{border:0}.id small{display:block;color:var(--mut);font-size:11.5px}
+.link{display:flex;align-items:center;gap:10px;font-weight:700;outline:2px solid #7fd3ce}.link span{font-size:22px}.link small{display:block;font-weight:500;color:var(--mut);font-size:12px}.link b{margin-left:auto;color:var(--ac)}
+.foot{font-size:11px;color:var(--mut);text-align:center}
+.tabs{display:flex;gap:6px}.tabs span{flex:1;text-align:center;background:#fff;border-radius:99px;padding:7px 0;font-size:13px;font-weight:650;color:#21413f;box-shadow:var(--sh)}.tabs span.on{background:var(--ac);color:#fff}
+.t{font-size:15px;font-weight:750;margin:2px 2px 0}.t small{display:block;font-size:11.5px;font-weight:500;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{font-size:10.5px;color:var(--mut);font-weight:650;text-align:right;padding:0 3px 6px;line-height:1.15;vertical-align:bottom}th:first-child{text-align:left}
+td{text-align:right;padding:9px 3px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}td:first-child{text-align:left;font-weight:650}
+td.b{color:#08857f;font-weight:800}
+.nm{display:flex;align-items:center;gap:7px}
+.src{font-size:10.5px;color:#8aa09f;margin-top:6px}
+.vg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vc{background:#fff;border-radius:16px;box-shadow:var(--sh);padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.vc .top{display:flex;justify-content:space-between;align-items:center}
+.vc .L{width:34px;height:34px;border-radius:10px;background:var(--acs);color:#08635f;font-weight:850;display:grid;place-items:center;font-size:15px}
+.vc .pic{width:100%;height:84px;border-radius:12px;display:grid;place-items:center;font-size:52px;margin:3px 0}
+.vc .f{font-weight:750;font-size:13.5px}.vc .a{font-size:12px;color:#21413f}.vc .a b{color:#08857f}.vc .w{font-size:11.5px;color:var(--mut)}
+.vc.wide{grid-column:1/-1;flex-direction:row;gap:12px;align-items:center}.vc.wide .pic{width:120px;height:84px;flex:none;margin:0}
+.tpl{background:#fff;border-radius:20px;padding:18px 22px;box-shadow:var(--sh);font-size:13px;line-height:1.5;flex:1}
+.tpl h3{margin:0 0 6px;font-size:16px}.tpl ul{margin:0;padding-left:18px}.tpl li{margin:3px 0}
+</style></head><body>
+<h1>Healthy facts: a hidden page inside Smart suggestion</h1>
+<p class="sub">Mockup, not built. Values per 100 g from USDA data, to be re-checked at build. Pictures are placeholders; real food photos at build. Best value in each column is in teal.</p>
+<div class="row" id="row"></div>
+<script>
+const berry = (c, d) => `<svg width="26" height="26" viewBox="0 0 26 26">${[[9,9],[17,9],[13,15],[7,16],[19,16],[13,21]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="5" fill="${c}" stroke="${d}" stroke-width="1"/>`).join('')}</svg>`;
+const BB = `<svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="14" r="10" fill="#4a5fa8"/><path d="M10 6l3 3 3-3" stroke="#2b3a70" stroke-width="2" fill="none"/></svg>`;
+const sheetTop = (full, title) => `<div class="sh ${full ? 'full' : ''}"><div class="hdl"></div><div class="st"><span class="x">${full ? '‹' : '✕'}</span><h2>${title}</h2><span></span></div>`;
+const tabs = (on) => `<div class="tabs">${['Flours', 'Berries', 'Vitamins'].map((t, i) => `<span class="${i === on ? 'on' : ''}">${t}</span>`).join('')}</div>`;
+
+const P1 = `<div class="ph"><div class="hero"><b>353 kcal left</b></div>${sheetTop(false, 'Smart suggestion')}
+<div class="card"><div class="bar"><i style="width:73%;background:#0f4f4c"></i><i style="width:27%;background:#b9e6e2"></i></div>
+<div class="lg"><span>Eaten 937</span><span>Left 353</span><span>Goal 1,290</span></div>
+<div class="msg">Nicely balanced so far 👍</div></div>
+<div class="eb">Ideas that fit</div>
+<div class="card" style="padding:4px 14px"><div class="id">Grains & Co: rosemary chicken, quinoa, broccoli<small>386 kcal · P 37 · F 11 · C 31</small></div>
+<div class="id">Subway salad, double chicken breast, egg patty<small>271 kcal · P 37 · F 5 · C 17</small></div>
+<div class="id">Sliced fish soup + half rice<small>~360 kcal · P 32 · F 7 · C 42</small></div></div>
+<div class="card link"><span>🥗</span><div>Healthy facts<small>Flours · Berries · Vitamins</small></div><b>›</b></div>
+<div class="foot">Estimates. Check labels when you can.</div></div></div>`;
+
+const P2 = `<div class="ph">${sheetTop(true, 'Healthy facts')}${tabs(0)}
+<div class="t">Almond flour vs oat flour<small>per 100 g</small></div>
+<div class="card"><table><tr><th></th><th>kcal</th><th>Protein</th><th>Fat</th><th>Carbs</th><th>Fibre</th><th>Sugar</th></tr>
+<tr><td><div class="nm">🌰 Almond</div></td><td>580</td><td class="b">21 g</td><td>50 g</td><td class="b">21 g</td><td class="b">10 g</td><td>4 g</td></tr>
+<tr><td><div class="nm">🌾 Oat</div></td><td class="b">400</td><td>14 g</td><td class="b">9 g</td><td>66 g</td><td>7 g</td><td class="b">1 g</td></tr></table>
+<div class="src">Teal = better for a calorie-controlled day. Source: USDA.</div></div></div>`;
+
+const P3 = `<div class="ph">${sheetTop(true, 'Healthy facts')}${tabs(1)}
+<div class="t">Blueberry vs raspberry vs blackberry<small>per 100 g, fresh</small></div>
+<div class="card"><table><tr><th></th><th>kcal</th><th>Carbs</th><th>Fibre</th><th>Sugar</th><th>Protein</th></tr>
+<tr><td><div class="nm">${BB} Blue</div></td><td>57</td><td>14.5 g</td><td>2.4 g</td><td>10.0 g</td><td>0.7 g</td></tr>
+<tr><td><div class="nm">${berry('#e0485f', '#a8263a')} Rasp</div></td><td>52</td><td>11.9 g</td><td class="b">6.5 g</td><td class="b">4.4 g</td><td>1.2 g</td></tr>
+<tr><td><div class="nm">${berry('#3a2340', '#1c0f20')} Black</div></td><td class="b">43</td><td class="b">9.6 g</td><td>5.3 g</td><td>4.9 g</td><td class="b">1.4 g</td></tr></table></div>
+<div class="t">Benefits</div>
+<div class="card"><table><tr><th></th><th>Vit C<br>immunity</th><th>Vit K<br>bones</th><th>Manganese<br>metabolism</th><th>Anthocyanin<br>antioxidant</th></tr>
+<tr><td><div class="nm">${BB} Blue</div></td><td>10 mg</td><td>19 µg</td><td>0.34 mg</td><td class="b">163 mg</td></tr>
+<tr><td><div class="nm">${berry('#e0485f', '#a8263a')} Rasp</div></td><td class="b">26 mg</td><td>8 µg</td><td class="b">0.67 mg</td><td>49 mg</td></tr>
+<tr><td><div class="nm">${berry('#3a2340', '#1c0f20')} Black</div></td><td>21 mg</td><td class="b">20 µg</td><td>0.65 mg</td><td>101 mg</td></tr></table>
+<div class="src">Anthocyanins: the purple-blue pigments, measured antioxidants. Source: USDA.</div></div></div>`;
+
+const guava = `<svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="34" r="24" fill="#8cc152"/><circle cx="32" cy="34" r="18" fill="#f48a9a"/><g fill="#f7e4c8">${[[26,30],[36,28],[30,38],[38,38],[33,44],[24,40]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="1.8"/>`).join('')}</g></svg>`;
+const V = [
+  ['A', '#fff1e2', '🍠', 'Sweet potato, baked', '961 µg', '107%', 'Eyes, skin', 'Also: carrot, pumpkin'],
+  ['B3', '#fdf3e3', '🍗', 'Chicken breast, cooked', '13.7 mg', '86%', 'Turns food into energy', 'Also: tuna, peanuts'],
+  ['C', '#fde9ee', guava, 'Guava', '228 mg', '253%', 'Immunity, iron uptake', 'Also: red capsicum, kiwi'],
+  ['D', '#fde8e4', '🍣', 'Salmon, cooked', '13 µg', '65%', 'Bones, muscles', 'Also: eggs, sunlight'],
+  ['E', '#f6efe4', '🌰', 'Almonds', '26 mg', '171%', 'Protects cells', 'Also: sunflower seeds, avocado'],
+];
+const vcard = (v, wide) => `<div class="vc ${wide ? 'wide' : ''}"><div class="pic" style="background:${v[1]}">${v[2]}</div><div>
+<div class="top"><div class="L">${v[0]}</div></div><div class="f">${v[3]}</div><div class="a"><b>${v[4]}</b> · ${v[5]} of daily</div><div class="w">${v[6]}</div><div class="w">${v[7]}</div></div></div>`;
+const P4 = `<div class="ph">${sheetTop(true, 'Healthy facts')}${tabs(2)}
+<div class="t">Vitamin stars<small>best everyday food for each, per 100 g</small></div>
+<div class="vg">${V.slice(0, 4).map(v => vcard(v)).join('')}${vcard(V[4], true)}</div></div>`;
+
+const S = [['1 · Entry point', 'Bottom of the Smart suggestion sheet. Only subscribers can open Smart suggestion, so the page stays hidden.', P1],
+  ['2 · Flours', 'Horizontal table, no extra text.', P2], ['3 · Berries', 'Basics + benefits (vitamins, minerals, antioxidant pigments).', P3],
+  ['4 · Vitamin stars', 'One card per vitamin: star food photo, amount, % of daily need.', P4]];
+document.getElementById('row').innerHTML = S.map(s => `<div class="col"><div class="cap"><b>${s[0]}</b>${s[1]}</div>${s[2]}</div>`).join('') +
+`<div class="tpl"><h3>Notes</h3><ul><li>Tabs keep each fact on one screen. New facts are just new tabs.</li>
+<li>Daily % uses standard adult daily values (A 900 µg, B3 16 mg, C 90 mg, D 20 µg, E 15 mg).</li>
+<li>Star foods picked for SG/MY: easy to find, not supplements. Guava beats orange for vitamin C.</li>
+<li>Numbers are static. No connection to your log.</li></ul></div>`;
+</script></body></html>
