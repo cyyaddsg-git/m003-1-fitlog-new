@@ -1,0 +1,93 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Log meal: left after</title><style>
+/* Log a meal: "left after this meal" strip — mockup, not built.
+   Shows while the basket has items and nothing is logged yet. Goal 1,290 · eaten 937 · left 353 (P 32 · F 11 · C 35). */
+:root{--bg:#f1f8f7;--ink:#0f2524;--mut:#5f7574;--line:#dcebe9;--ac:#0a9c97;--acs:#dcf4f2;--red:#d9534f;--reds:#fde9e8;--sh:0 1px 2px rgba(15,37,36,.05),0 4px 14px rgba(15,37,36,.06)}
+*{box-sizing:border-box}body{margin:0;background:#cfdcdb;font:14px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--ink);padding:28px;width:1720px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:#203837;margin:0 0 20px;font-size:14px}
+.row{display:flex;gap:26px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:10px;width:393px;flex:none}
+.cap{font-size:13px;color:#203837;min-height:54px}.cap b{display:block;font-size:14.5px;color:var(--ink)}
+.ph{width:393px;height:852px;border-radius:48px;overflow:hidden;position:relative;background:#e9f2f1;box-shadow:0 0 0 10px #0f2524}
+.hero{margin:56px 16px 0;border-radius:22px;padding:14px 16px;color:#fff;background:linear-gradient(135deg,#08857f,#2fc4bc)}
+.hero .l{display:flex;justify-content:space-between;align-items:baseline}.hero .l b{font-size:26px}.hero .l span{opacity:.85;font-size:13px}
+.sh{position:absolute;left:0;right:0;bottom:0;top:150px;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -6px 24px rgba(15,37,36,.18);padding:8px 16px 20px;display:flex;flex-direction:column;gap:10px}
+.hdl{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center}
+.st{display:grid;grid-template-columns:36px 1fr 36px;align-items:center}.st h2{margin:0;text-align:center;font-size:18px}
+.x{width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;font-size:14px}
+.qbox{background:#fff;border-radius:16px;box-shadow:var(--sh);padding:10px 12px}
+.tok{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.tokc{background:var(--acs);color:#08635f;border-radius:99px;padding:4px 6px 4px 10px;font-size:12.5px;font-weight:600;display:inline-flex;gap:6px;align-items:center}
+.tokc small{color:#3d8c88;font-weight:500}.tokc i{font-style:normal;width:18px;height:18px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:10px;color:#3d8c88}
+.ta{color:#9bb0af;font-size:14px;min-height:22px}.ta.typed{color:var(--ink)}
+/* the new strip */
+.left{background:#fff;border-radius:16px;box-shadow:var(--sh);padding:10px 12px 11px;outline:2px solid #7fd3ce}
+.left .h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.left .h b{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}.left .h span{font-size:11px;color:var(--mut)}
+.mg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.m .k{font-size:11px;color:var(--mut)}
+.m .v{font-size:17px;font-weight:750;line-height:1.15}.m .v small{font-size:11px;font-weight:600;color:var(--mut)}
+.m .n{font-size:11px;color:var(--mut)}
+.mb{height:6px;border-radius:3px;background:#e6efee;margin:4px 0 3px;overflow:hidden;display:flex}
+.mb i{display:block;height:100%}.mb .u{background:#0a9c97}.mb .r{background:#b9e6e2}.mb .o{background:#f0a39f}
+.m.over .v{color:var(--red)}.m.ok .v{color:#12804f}
+.note{font-size:11.5px;color:var(--mut);margin-top:8px;border-top:1px solid var(--line);padding-top:7px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pb{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:12px;text-align:center;font-size:13px;font-weight:600;color:#21413f}
+.gc{background:#fff;border-radius:14px;box-shadow:var(--sh);padding:12px 14px;font-weight:650;display:flex;justify-content:space-between}
+.btn{background:var(--ac);color:#fff;border-radius:14px;padding:14px;text-align:center;font-weight:750;font-size:15.5px}
+.eb{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);padding:2px 2px 0}
+.again{display:flex;flex-wrap:wrap;gap:6px}.again span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:5px 10px;font-size:12px}
+.tb{text-align:center;color:#08857f;font-size:13px;font-weight:600}
+.tpl{background:#fff;border-radius:20px;padding:18px 22px;box-shadow:var(--sh);font-size:13px;line-height:1.5;flex:1;align-self:stretch}
+.tpl h3{margin:0 0 6px;font-size:16px}.tpl h4{margin:14px 0 4px;font-size:13.5px;color:#08857f}.tpl ul{margin:0;padding-left:18px}.tpl li{margin:3px 0}
+</style></head><body>
+<h1>Log a meal: see what's left before you log</h1>
+<p class="sub">Mockup, not built. Goal 1,290 kcal · eaten 937 · left 353 (P 32 · F 11 · C 35). The strip appears as soon as the basket has something, and updates on every add or ✕.</p>
+<div class="row" id="row"></div>
+<script>
+const NOW = { kcal: 353, p: 32, f: 11, c: 35 };
+const NAMES = { kcal: 'kcal', p: 'Protein', f: 'Fat', c: 'Carbs' };
+function strip(meal, note) {
+  const cells = Object.keys(NOW).map(k => {
+    const now = NOW[k], after = now - meal[k], unit = k === 'kcal' ? '' : ' g';
+    const used = Math.min(meal[k], now), over = Math.max(0, -after);
+    const tot = Math.max(now, meal[k]);
+    const bar = `<div class="mb"><i class="u" style="width:${used / tot * 100}%"></i><i class="r" style="width:${Math.max(0, after) / tot * 100}%"></i><i class="o" style="width:${over / tot * 100}%"></i></div>`;
+    let cls = '', v;
+    if (after >= 0) v = `${after}<small>${unit} left</small>`;
+    else if (k === 'p') { cls = 'ok'; v = `✓<small> goal met</small>`; }
+    else { cls = 'over'; v = `${-after}<small>${unit} over</small>`; }
+    return `<div class="m ${cls}"><div class="k">${NAMES[k]}</div><div class="v">${v}</div>${bar}<div class="n">now ${now}${unit} · this ${meal[k]}${unit}</div></div>`;
+  }).join('');
+  return `<div class="left"><div class="h"><b>Left after this meal</b><span>tap to hide</span></div><div class="mg">${cells}</div>${note ? `<div class="note">${note}</div>` : ''}</div>`;
+}
+function phone(chips, typed, meal, note, btn) {
+  const tok = chips.map(c => `<span class="tokc">${c[0]} <small>${c[1]}</small><i>✕</i></span>`).join('');
+  return `<div class="ph"><div class="hero"><div class="l"><b>353 kcal left</b><span>of 1,290</span></div></div>
+  <div class="sh"><div class="hdl"></div><div class="st"><span class="x">✕</span><h2>Log a meal</h2><span></span></div>
+  <div class="qbox"><div class="tok">${tok}</div><div class="ta ${typed ? 'typed' : ''}">${typed || 'Add more…'}</div></div>
+  ${strip(meal, note)}
+  <div class="pick"><div class="pb">📷 Take photo</div><div class="pb">🖼 Choose photo</div></div>
+  <div class="gc"><span>🍽 Restaurants</span><b>›</b></div>
+  <div class="btn">${btn}</div>
+  <div class="eb">Recent</div><div class="again"><span>Protein yogurt</span><span>2 eggs on toast</span><span>Teh O kosong</span></div>
+  <div class="tb">Enter manually</div></div></div>`;
+}
+const S = [
+  ['1 · One item in the basket', 'From Restaurants › Add, or a Recent chip. Fits: everything still has room, protein goal met.',
+    phone([['Subway salad, double chicken', '271']], '', { kcal: 271, p: 37, f: 5, c: 17 }, '', 'Add · 271 kcal')],
+  ['2 · Add another, it goes over', 'Over shows in soft red, no warning text. Tap ✕ on a chip and the strip updates.',
+    phone([['Subway salad, double chicken', '271'], ['Apple + 10 almonds', '150']], '', { kcal: 421, p: 41, f: 13, c: 38 }, '', 'Add · 421 kcal')],
+  ['3 · Typed text not yet analysed', 'Strip counts the basket only, and says so. After Analyse the typed food joins in.',
+    phone([['Subway salad, double chicken', '271']], 'teh c siew dai', { kcal: 271, p: 37, f: 5, c: 17 }, 'Counts the basket only. "teh c siew dai" joins after Analyse.', 'Analyse')],
+];
+document.getElementById('row').innerHTML = S.map(s => `<div class="col"><div class="cap"><b>${s[0]}</b>${s[1]}</div>${s[2]}</div>`).join('') +
+`<div class="tpl"><h3>How it works</h3><ul>
+<li>Shows only when the basket has items. Empty basket = sheet looks as today.</li>
+<li>Big number = what's left <b>after</b> this meal. Small line = left now · this meal.</li>
+<li>Bar: dark = this meal, light = still left after, soft red = over.</li>
+<li>Protein past the goal shows <span style="color:#12804f;font-weight:700">✓ goal met</span>, not red.</li>
+<li>No advice words. Just numbers, same as the kcal bar.</li>
+<li>Uses the day's target (carb cycling day aware), same numbers as Smart suggestion.</li>
+<li>"Tap to hide" folds it to one line: <i>after this: 82 kcal left</i>. Remembered.</li></ul>
+<h4>Later (B)</h4><ul><li>Smart suggestion ideas get an "Add to plan" that drops them into this same basket, so you can compare a few before logging.</li></ul></div>`;
+</script></body></html>
