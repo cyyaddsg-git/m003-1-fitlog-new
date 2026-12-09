@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.64';
+  const VERSION = '2.5.65';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1239,7 +1239,7 @@
       : x.kind === 'sw'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🥖 Subway</b><small>Build your sub</small></span><span class="plus1">›</span></button>`
       : x.kind === 'sb'
-      ? `<button class="frow" type="button" data-s="${i}"><span><b>☕ Starbucks</b><small>Breakfast</small></span><span class="plus1">›</span></button>`
+      ? `<button class="frow" type="button" data-s="${i}"><span><b>☕ Starbucks</b><small>Breakfast, bakery, pies, cakes</small></span><span class="plus1">›</span></button>`
       : x.kind === 'mc'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🍟 McDonald's</b><small>Burgers, fries, drinks</small></span><span class="plus1">›</span></button>`
       : x.kind === 'sf'
@@ -1610,13 +1610,14 @@
   $('#modeInfo').addEventListener('click', () => openInfo(modeKey));
   $('#infoBtn').addEventListener('click', () => openInfo(keyOf(new Date())));
 
-  // ---------- Tick-list menus (Grains & Co bowl, Starbucks breakfast) → logged straight away, no AI ----------
+  // ---------- Tick-list menus (Grains & Co bowl, Starbucks food) → logged straight away, no AI ----------
   // Items live in lib/food_library.csv as "<Restaurant> - <Section>". Each section picks how a tap works (2.5.64):
   // 'one' = pick one (tap another to switch), 'on' = tick on/off, 'x2' = on → ×2 → off (only where doubling is real).
   const MENUS = {
     gc: { title: 'Grains & Co', pre: 'Grains & Co', add: 'Add bowl', sections: [['Base', 'Bases', 'on'], ['Protein', 'Proteins · tap again for double', 'x2'], ['Supplement', 'Supplements', 'on'], ['Dressing', 'Dressings', 'on']],
       name: () => 'Grains & Co bowl', notes: ['Grains & Co published values; sugar and fibre are Koala estimates.'], est: ['su', 'fb'] },
-    sb: { title: 'Starbucks', pre: 'Starbucks', add: 'Add', rows: true, sections: [['Breakfast', 'Breakfast sets · with Tall brewed coffee · pick one', 'one'], ['Morning', 'Also in the morning', 'on']],
+    sb: { title: 'Starbucks', pre: 'Starbucks', add: 'Add', rows: true, sections: [['Breakfast', 'Breakfast sets · with Tall brewed coffee · pick one', 'one'], ['Morning', 'Also in the morning', 'on'],
+      ['Bakery', 'Bakery', 'on'], ['Lunch', 'Sandwiches & light bites', 'on'], ['Pies', 'Pies & quiche', 'on'], ['Desserts', 'Cakes & cookies', 'on']],
       name: (picked) => 'Starbucks ' + picked.map((x) => x.label + (x.n > 1 ? ` ×${x.n}` : '')).join(' + '),
       notes: ['Starbucks Singapore published values; Starbucks does not publish sugar.'], na: ['su'] },
   };
@@ -1640,7 +1641,7 @@
   // Restaurants: each one opens its own menu builder.
   const RESTAURANTS = [{ id: 'gc', name: 'Grains & Co', sub: 'Custom bowl', emoji: '🥗', open: () => openMenu('gc', 'rest') },
     { id: 'sw', name: 'Subway', sub: 'Subs, wraps · breakfast', emoji: '🥖', open: () => openSW('rest') },
-    { id: 'sb', name: 'Starbucks', sub: 'Breakfast', emoji: '☕', open: () => openMenu('sb', 'rest') },
+    { id: 'sb', name: 'Starbucks', sub: 'Breakfast, bakery, pies, cakes', emoji: '☕', open: () => openMenu('sb', 'rest') },
     { id: 'mc', name: "McDonald's", sub: 'Burgers, fries, drinks · all day', emoji: '🍟', open: () => openMC('rest') },
     { id: 'sf', name: "Stuff'd", sub: 'Kebab, burrito, quesadilla, daily bowl', emoji: '🥙', open: () => openSF('rest') }];
   $('#restBtn').addEventListener('click', () => {
@@ -1808,9 +1809,12 @@
     }));
     if (!items.length) return;
     KEYS.forEach((k) => { total[k] = k === 'kcal' ? Math.round(total[k]) : r1(total[k]); });
-    const name = m.name(picked);
+    const name = m.name(picked); const est = new Set(m.est || []); const notes = m.notes.slice();
+    // A few items have no published fibre (2.5.65): their fibre is our estimate, said per item.
+    const estFb = m.sections.flatMap(([sec]) => menuItems(m, sec).filter((e) => menuPick[e.item] && e.est.includes('fb')).map((e) => menuName(m, e)));
+    if (estFb.length) { est.add('fb'); notes.push(`Fibre for ${estFb.join(', ')} is an estimate (not published).`); }
     const entry = { id: newId(), at: new Date().toISOString(), name, input: '', items, total,
-      notes: m.notes.slice(), confidence: 'high', model: 'restaurant', est: (m.est || []).slice() };
+      notes, confidence: 'high', model: 'restaurant', est: [...est] };
     if (m.na) entry.na = m.na.slice();
     closeSheets(); addEntry(entry, dayKey(), `${name} · ${total.kcal} kcal`);
   });
@@ -2142,7 +2146,7 @@
     EAT_OUT.forEach(([name, kcal, p, f, c, su, fb]) => { const v = { kcal, p, f, c, su, fb };
       add({ src: 'out', name, label: '', v, pick: () => toBasket({ name, label: 'est.', items: [{ item: name, ...v }], total: { ...v }, est: ['kcal', 'p', 'f', 'c', 'su', 'fb'] }) }); });
     HOST_FOODS.forEach((e, i) => {
-      const src = e.cat === 'Starbucks - Breakfast' || MC_OUT.test(e.cat || '') ? 'out' : LIB_CATS.includes(e.cat) ? 'lib' : null; if (!src) return;
+      const src = /^Starbucks - /.test(e.cat || '') || MC_OUT.test(e.cat || '') ? 'out' : LIB_CATS.includes(e.cat) ? 'lib' : null; if (!src) return;
       const f = normFood(e, i); const v = f.perP || (f.perG ? scale(f.perG, 100, true) : f.v);
       add({ src, name: f.name, label: f.pName ? `1 ${f.pName}` : f.perG ? `100 ${f.unit}` : '', v, food: f, cat: e.cat });
     });
