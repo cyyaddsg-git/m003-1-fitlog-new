@@ -40,16 +40,18 @@ const P = [
     out: [['Starbucks Egg White Wrap', '336 kcal · P 24', 'off', ''], ['McDonald\'s Egg McMuffin', '289 kcal · P 18', 'off', ''],
       ['Kaya toast + 2 soft-boiled eggs', '420 kcal · P 16', 'est', 'Ask for: kaya, less butter']],
     drink: ['Ya Kun Kopi C siew dai (hot 8oz)', '143 kcal · or Kopi O kosong ~10', 'off'] },
-  { cap: ['Lunch · 12:30 pm · 400 eaten', 'Full lunches sized to about 560 kcal. The tweak to ask for keeps it a real meal (less rice, skin off) instead of no rice.'],
+  { cap: ['Lunch · 12:30 pm · 400 eaten', 'Full lunches sized to about 560 kcal. Restaurants with published values first (you can see exactly what\'s in them); one hawker dish at most, with a tweak to ask for.'],
     left: 1350, badge: 'On track', meal: 'Lunch', aim: 560, mp: 'P ≥ 35 g',
     yours: [['Grilled chicken + sweet potato', '520 kcal · P 45', 'you', 'Your usual lunch · 6×'], ['Stuff\'d Chicken Daily Bowl', '590 kcal · P 42', 'you', 'Last had 5 days ago']],
-    out: [['Steamed chicken rice', '450 kcal · P 32', 'est', 'Ask for: skin off, less rice'], ['Economy rice: 1 meat + 2 veg', '500 kcal · P 26', 'est', 'Ask for: half rice, steamed meat'],
-      ['Teriyaki chicken don', '520 kcal · P 32', 'est', 'Ask for: half rice']] },
-  { cap: ['Dinner · 6:30 pm · 1,230 eaten · fat nearly used', '"Fish soup (no rice)" is gone. Dinner ideas are full meals (fish soup + rice), with lean picks because fat is nearly used. Your yogurt shows only under Snack.'],
+    out: [['Grains & Co: rosemary chicken, garlic quinoa, broccoli, mango vinaigrette', '479 kcal · P 37 · F 18 · C 39', 'off', ''],
+      ['Subway 6-inch wheat, double chicken breast, veg', '398 kcal · P 42 · F 5 · C 48', 'off', 'Ask for: sweet onion or mustard, no mayo'],
+      ['Steamed chicken rice', '450 kcal · P 32', 'est', 'Ask for: skin off, less rice']] },
+  { cap: ['Dinner · 6:30 pm · 1,230 eaten · fat nearly used', '"Fish soup (no rice)" is gone. Restaurant meals with published values come first, sized to dinner and kept lean because fat is nearly used. At most one hawker dish. Your yogurt shows only under Snack.'],
     left: 520, badge: 'On track', flag: 'Fat nearly used', meal: 'Dinner', aim: 480, mp: 'P ≥ 35 g · F ≤ 10 g',
     yours: [['Chicken breast 150 g + rice', '470 kcal · P 50', 'you', 'Your usual dinner · 4×']],
-    out: [['Sliced fish soup + rice', '480 kcal · P 33', 'est', 'Ask for: no fried fish, no milk'], ['Yong tau foo soup + bee hoon', '430 kcal · P 24', 'est', 'Ask for: 6 pcs, non-fried'],
-      ['Herbal chicken soup + half rice', '440 kcal · P 34', 'est', '']],
+    out: [['Grains & Co: yuzu salmon, garlic quinoa, broccoli, edamame', '400 kcal · P 37 · F 12 · C 34', 'off', 'No dressing (fat is nearly used)'],
+      ['Subway wheat wrap, double chicken breast, veg', '391 kcal · P 38 · F 8 · C 39', 'off', 'Ask for: mustard, no mayo'],
+      ['Sliced fish soup + rice', '480 kcal · P 33 · F 7', 'est', 'Ask for: sliced fish, not fried']],
     gone: '<s>Sliced fish soup (no rice) 230</s> · too small for dinner, skips the carbs' },
   { cap: ['Snack · 3:30 pm · 980 eaten', 'Your protein yogurt belongs here: you log it around 3:30 pm. It shows first as your usual snack, never as a meal idea.'],
     left: 770, badge: 'On track', meal: 'Snack', aim: 200, mp: 'only if hungry', snack: true,
@@ -74,6 +76,7 @@ document.body.innerHTML = P.map((x) => `<div class="fr"><div class="ph">
     <li><b>Ideas match the meal.</b> Breakfast foods at breakfast, mains at lunch and dinner, snacks only under Snack.</li>
     <li><b>Real meal size.</b> Meal ideas are 80–110% of the meal budget (was: anything ≥ 45%).</li>
     <li><b>Eating out = complete dishes.</b> Carb + protein + veg, trimmed by an "Ask for" tweak. "No rice" isn't a default idea; it only appears when carbs are used up, with the reason.</li>
+    <li><b>Less hawker.</b> Restaurants with published values first (Grains &amp; Co, Subway, Starbucks, McDonald's, Stuff'd), built to fit the meal. At most one hawker dish, and only steamed, soup or grilled ones (hawker food is hard to keep low in oil).</li>
     <li><b>Score:</b> fit to the meal's kcal and macros first, protein second, then <b>your usual</b> (how often you eat it at this meal).</li>
     <li><b>Variety:</b> at most one soup; nothing eaten today or yesterday; the top pick rotates.</li>
     <li><b>Tags:</b> Yours · Official (restaurant data) · Est. (hawker estimate).</li></ol></div>`;

@@ -1,0 +1,79 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Snack day wording</title><style>
+/* Smart suggestion after a snack — mockup, not built. User's real day (9 Dec, 2:44 pm): 937 of 1,290 eaten,
+   yogurt 2:12 pm + buckwheat 2:44 pm. Now: "Tight · dinner ~350 · no snack today". Proposed: snack counted as done,
+   macros read as balanced, one note on the macro with the least left for dinner (carbs 35 g). */
+:root{--bg:#f1f8f7;--ink:#0f2524;--mut:#5f7574;--line:#dcebe9;--ac:#0a9c97;--acs:#dcf4f2;--sh:0 1px 2px rgba(15,37,36,.05),0 4px 14px rgba(15,37,36,.06)}
+*{box-sizing:border-box}body{margin:0;background:#cfdcdb;font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--ink);display:flex;gap:26px;padding:28px;width:max-content;align-items:flex-start}
+.fr{display:flex;flex-direction:column;align-items:center}
+.ph{width:393px;height:852px;border-radius:48px;overflow:hidden;position:relative;background:var(--bg);box-shadow:0 0 0 10px #0f2524}
+.cap{font:13px/1.45 system-ui;margin-top:16px;width:393px;color:#203837}.cap b{display:block;font-size:14px;margin-bottom:3px}
+.hero{margin:56px 16px 0;border-radius:24px;padding:16px;color:#fff;background:linear-gradient(135deg,#08857f,#2fc4bc)}
+.top{display:flex;gap:14px;align-items:center}
+.ring{width:110px;height:110px;border-radius:50%;background:conic-gradient(#fff 0 27%,rgba(255,255,255,.25) 27% 100%);display:grid;place-items:center;flex:none}
+.ring div{width:88px;height:88px;border-radius:50%;background:#16a39c;display:grid;place-items:center;text-align:center;line-height:1.05}.ring b{font-size:28px}.ring small{font-size:11px;opacity:.9}
+.kv{flex:1;font-size:14px}.kv .pl{background:rgba(255,255,255,.18);border-radius:14px;padding:5px 10px;font-size:12.5px;font-weight:650;text-align:center;margin-bottom:6px}
+.kv div.r{display:flex;justify-content:space-between;opacity:.95;padding:1px 0}.kv div.r b{font-size:16px}
+.mac{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px;font-size:11px}.mac b{display:block;font-size:13.5px}.mac small{opacity:.8}
+.mac i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.3);margin-top:4px;position:relative;overflow:hidden}.mac i::after{content:"";position:absolute;inset:0;width:var(--w);background:#fff}
+.hint{margin-top:12px;border-radius:14px;background:#fff;color:#08857f;padding:10px 12px;font-size:13.5px;font-weight:700;display:flex;justify-content:space-between;gap:8px}
+.hint.warn{color:#7a5200}
+.list{margin:14px 16px 0;background:#fff;border-radius:22px;box-shadow:var(--sh);padding:12px 16px}
+.list h3{margin:0 0 6px;font-size:17px}.ml{display:grid;grid-template-columns:52px 1fr auto;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}.ml:last-child{border:0}.ml span:first-child{color:var(--mut)}
+.ml em{font-style:normal;font-size:11px;font-weight:700;color:#12804f;background:#e3f6e9;border-radius:6px;padding:1px 6px;margin-left:6px}
+.sh{position:absolute;left:0;right:0;bottom:0;top:96px;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -6px 24px rgba(15,37,36,.18);padding:8px 16px 20px;display:flex;flex-direction:column;gap:9px}
+.hdl{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center}
+.st{display:grid;grid-template-columns:36px 1fr 36px;align-items:center}.st h2{margin:0;text-align:center;font-size:18px}
+.x{width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;font-size:14px}
+.card{background:#fff;border-radius:16px;box-shadow:var(--sh);padding:10px 14px}
+.badge{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:750;background:#dcf4f2;color:#08857f}
+.sum{font-size:13px;color:var(--mut);margin-top:6px}.sum b{color:var(--ink)}
+.mb{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px;font-size:11.5px;color:var(--mut)}.mb b{color:var(--ink);font-size:13px}
+.mb i{display:block;height:6px;border-radius:3px;background:#e6efee;margin-top:3px;position:relative;overflow:hidden}.mb i::after{content:"";position:absolute;inset:0;width:var(--w);background:var(--c)}
+.eb{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);padding:2px 4px 0}
+.plan{padding:2px 14px}.pr{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.pr:last-child{border:0}
+.pr .i{font-size:18px;text-align:center}.pr b{font-size:14px}.pr small{display:block;color:var(--mut);font-size:11.5px}.pr .k{font-weight:750;font-size:14px}.pr.done b{color:#12804f}.pr.done .k{color:var(--mut);font-weight:600}
+.tip{background:#fff8e8;border-radius:14px;padding:9px 12px;font-size:13px;color:#6b4a00}.tip b{color:#3d2a00}
+.ideas{padding:2px 14px}.id{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}.id:last-child{border:0}
+.id .n{font-weight:600}.id small{display:block;color:var(--mut);font-size:11.5px}.id .ask{display:block;color:#08857f;font-size:11.5px;font-weight:650}
+.tag{display:inline-block;border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:700;margin-left:4px;vertical-align:1px}.t-off{background:#e3f6e9;color:#12804f}.t-est{background:#f0f2f2;color:#5f7574}
+.p{width:26px;height:26px;border-radius:50%;background:var(--acs);color:var(--ac);display:grid;place-items:center;font-weight:800}
+.rules{width:330px;background:#fff;border-radius:20px;padding:18px 20px;box-shadow:var(--sh);font-size:13.5px;line-height:1.5}.rules h3{margin:0 0 8px;font-size:16px}.rules ol{margin:0;padding-left:18px}.rules li{margin-bottom:9px}.rules b{color:#08857f}
+</style></head><body>
+<script>
+const mac = [['Protein', 72, 104], ['Fat', 25, 36], ['Carbs', 103, 138], ['Sugar', 17, 40], ['Fibre', 16, 25]];
+const hero = (hint, warn) => `<div class="hero"><div class="top"><div class="ring"><div><span><b>353</b><br><small>kcal left</small></span></div></div>
+  <div class="kv"><div class="pl">Fat loss · Medium carb day</div><div class="r"><span>Goal</span><b>1,290</b></div><div class="r"><span>Eaten</span><b>937</b></div><div class="r"><span>Burned</span><b>0</b></div></div></div>
+  <div class="mac">${mac.map(([n, a, b]) => `<span>${n}<b>${a}<small>/${b}g</small></b><i style="--w:${Math.min(100, a / b * 100)}%"></i></span>`).join('')}</div>
+  <div class="hint ${warn ? 'warn' : ''}"><span>${hint}</span><span>›</span></div></div>`;
+const meals = (tag) => `<div class="list"><h3>Meals</h3>
+  <div class="ml"><span>14:44</span><span>Uolone Buckwheat…${tag ? '<em>snack</em>' : ''}</span><b>178</b></div>
+  <div class="ml"><span>14:12</span><span>Chobani Greek Yogurt${tag ? '<em>snack</em>' : ''}</span><b>112</b></div>
+  <div class="ml"><span>12:09</span><span>CBTL Chicken and C…</span><b>311</b></div></div>`;
+const phones = [
+  ['Now · 2:44 pm', 'Right after your snack it says "Tight" and "no snack today". That reads like a telling-off, and it ignores the snack you just had.',
+    hero('⚠️ Tight · dinner ~350 · no snack today', true) + meals(false)],
+  ['Proposed · home', 'The yogurt and buckwheat count as your snack (you log them between meals). Your macros are evenly used, so the status is "Balanced". The hint names the one thing to watch: carbs.',
+    hero('👍 Balanced · snack done · dinner ~350, easy on carbs', false) + meals(true)],
+  ['Proposed · tap the hint', 'Snack is ticked off. Dinner shows its limits (P ≥ 32, F ≤ 11, C ≤ 35). One note explains the carbs in plain terms. Dinner ideas: restaurants with published values first, one hawker dish at most.',
+    `<div class="sh"><div class="hdl"></div><div class="st"><span class="x">✕</span><h2>Smart suggestion</h2><span></span></div>
+    <div class="card"><span class="badge">👍 Balanced so far</span><div class="sum"><b>937 of 1,290 kcal</b> by 2:44 PM. Protein, fat and carbs are evenly used.</div>
+      <div class="mb">${[['Protein', 72, 104, '#0a9c97'], ['Fat', 25, 36, '#0a9c97'], ['Carbs', 103, 138, '#e0a100']].map(([n, a, b, c]) => `<span>${n} <b>${Math.round(a / b * 100)}%</b> · ${b - a} g left<i style="--w:${a / b * 100}%;--c:${c}"></i></span>`).join('')}</div></div>
+    <div class="eb">Rest of today</div><div class="card plan">
+      <div class="pr done"><span class="i">✅</span><span><b>Snack done</b><small>Greek yogurt 2:12 pm · buckwheat 2:44 pm</small></span><span class="k">290</span></div>
+      <div class="pr"><span class="i">🍽️</span><span><b>Dinner</b><small>P ≥ 32 g · F ≤ 11 g · C ≤ 35 g</small></span><span class="k">~350</span></div>
+      <div class="pr"><span class="i">🌙</span><span><b>After dinner</b><small>Peckish? Water or plain tea</small></span><span class="k" style="color:var(--mut)">–</span></div></div>
+    <div class="tip"><b>Take note:</b> 35 g carbs left for dinner, about half a bowl of rice. Keep the rice small, or swap it for veg.</div>
+    <div class="eb">Dinner ideas · ~350 kcal</div><div class="card ideas">
+      <div class="id"><span><span class="n">Grains &amp; Co: rosemary chicken, quinoa, broccoli</span><span class="tag t-off">Official</span><small>386 kcal · P 37 · F 11 · C 31</small><span class="ask">No dressing</span></span><span class="p">＋</span></div>
+      <div class="id"><span><span class="n">Subway wheat wrap, chicken breast, veg</span><span class="tag t-off">Official</span><small>309 kcal · P 22 · F 8 · C 36</small><span class="ask">Ask for: mustard, no mayo</span></span><span class="p">＋</span></div>
+      <div class="id"><span><span class="n">Sliced fish soup + rice</span><span class="tag t-est">Est.</span><small>~360 kcal · P 32 · F 7 · C 38</small><span class="ask">Ask for: half rice, sliced fish not fried</span></span><span class="p">＋</span></div></div>
+    </div>`],
+];
+document.body.innerHTML = phones.map(([t, c, inner]) => `<div class="fr"><div class="ph">${inner}</div><div class="cap"><b>${t}</b>${c}</div></div>`).join('')
+  + `<div class="rules"><h3>Rules behind it</h3><ol>
+  <li><b>Snack counts as done.</b> Food logged between meals (or a food you usually have as a snack, like your yogurt) fills the snack slot. The hint says "snack done", not "no snack today".</li>
+  <li><b>"Tight" only when it really is.</b> Being ahead of the usual pace because of a snack is fine. "Tight" only when dinner would drop below a real meal (under ~300 kcal) or a macro is used up.</li>
+  <li><b>Balanced check.</b> Protein, fat and carbs within ~10 points of each other → "Balanced so far".</li>
+  <li><b>One note, not a list.</b> Name the macro with the least left for dinner and say it in food terms (35 g carbs ≈ half a bowl of rice).</li>
+  <li><b>Less hawker.</b> Restaurant meals with published values first; at most one hawker dish (soup, steamed or grilled).</li></ol></div>`;
+</script></body></html>
