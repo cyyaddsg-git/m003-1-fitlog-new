@@ -171,3 +171,14 @@ Script only, no AI call (free, instant, offline). Today only; hidden on past day
 - Not added: cakes without a published fat figure (Cookie Crumble / NY cheesecake, Signature Chocolate, Tiramisu),
   items with no nutrition, and all drinks (product choice: don't encourage sweet drinks).
 - No published fibre → CSV `Estimated` = Fiber; the logged entry gets `est: ['fb']` and a note naming those items.
+
+## Ya Kun drinks (2.5.66)
+
+- Source: Ya Kun nutrition sheet (app.yakun.com/media/Yakun-NIP-…pdf, HPB Siew Dai initiative): per 100 mL, kcal / protein /
+  fat / carbs / sugar / lactose, per drink × cup (6, 8, 12 oz hot; 12, 22 oz iced; canister not used). No fibre (`na: ['fb']`), no food.
+- CSV rows `Ya Kun - <Drink>`, values per cup: hot = full cup (6 oz 177 mL, 8 oz 237, 12 oz 355); iced = 2/3 of the cup (237 / 434 mL), estimate.
+- Their kcal is used unless it is > 8% off 4p + 9f + 4c; then kcal from the macros (5 iced 22 oz rows, honey lemon iced 12 oz).
+- Left out (their kcal and macros don't match at all): ginger tea / ginger milk tea, ginger water, soya series, hot honey lemon.
+- Sugar (kopi, teh, yuan yang): added sugar = sugar × (O 1, C 0.7, plain 0.78; the rest is milk sugar);
+  siew dai −50%, kosong −100% (O and C only); kcal −4 per g. Entry est: kcal, c, su (+ all for iced).
+- Builder: Drink → Milk (first 5 drinks) → Cup (only cups on their sheet) → Sugar; total line, Add logs at once.
