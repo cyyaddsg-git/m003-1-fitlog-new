@@ -296,7 +296,17 @@ footer{margin-top:40px; color:var(--muted); font-size:13px; text-align:center}
 <!-- 8 ART -->
 <section id="art">
   <h2><span class="n">8</span>Thumbnail art</h2>
-  <p class="lead">Realistic drawing — not the mockup's simple shapes, not stick figures. It must help find the machine on the floor.</p>
+  <div class="card" style="border-left:5px solid var(--accent)">
+    <h3>v1 = placeholder (YY approved 2026-12-09)</h3>
+    <div class="steps" style="margin-bottom:6px">
+      <div class="step"><div class="ic" style="background:#fdecec" data-ic="grid"></div><b>Muscle map</b><span>open-source body map (MIT), cropped to the part that works</span></div>
+      <div class="step"><div class="ic" style="background:#fdecec" data-ic="spark"></div><b>Red = main · pink = helpers</b><span>grey = the rest</span></div>
+      <div class="step"><div class="ic" style="background:var(--machine-t)" data-ic="machine"></div><b>Machine part</b><span>bar, pads, handles, plates — small shaded sketch</span></div>
+      <div class="step"><div class="ic" style="background:#fdecec" data-ic="check"></div><b>Red arrows</b><span>the move; machine page plays it (muscle pulses)</span></div>
+    </div>
+    <p class="small muted" style="margin:0">Code: <code>app-gym/art/thumbs.js</code> (39 machines) · review page <code>app-gym/art/gallery.html</code>. The plan below (realistic drawing by a designer) is the <b>future</b> upgrade into the same slots.</p>
+  </div>
+  <p class="lead" style="margin-top:14px">Future (pro art): realistic drawing — not the mockup's simple shapes, not stick figures. It must help find the machine on the floor.</p>
   <div class="card annot">
     <svg viewBox="0 0 300 300" style="width:100%;max-width:300px;border-radius:18px">
       <rect width="300" height="300" fill="#e6f1fc"/>
