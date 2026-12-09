@@ -1,0 +1,80 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Smart ideas by meal</title><style>
+/* Smart suggestion ideas by meal — mockup, not built.
+   1. Each food gets a role (breakfast / main / snack / drink) from when YOU log it; library items get one from their category.
+   2. Meal ideas = full meals for this slot, sized 80–110% of the meal budget. Snacks only under Snack.
+   3. Eating out = complete dishes (carb + protein + veg) with an "ask for" tweak, never "no rice" as a default.
+   4. Variety: one soup at most, nothing you ate today or yesterday, top pick rotates. */
+:root{--bg:#f1f8f7;--card:#fff;--ink:#0f2524;--mut:#5f7574;--line:#dcebe9;--ac:#0a9c97;--acs:#dcf4f2;--sh:0 1px 2px rgba(15,37,36,.05),0 4px 14px rgba(15,37,36,.06)}
+*{box-sizing:border-box}body{margin:0;background:#cfdcdb;font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:var(--ink);display:flex;gap:26px;padding:28px;width:max-content;align-items:flex-start}
+.fr{display:flex;flex-direction:column;align-items:center}
+.ph{width:393px;height:852px;border-radius:48px;overflow:hidden;position:relative;background:var(--bg);box-shadow:0 0 0 10px #0f2524}
+.cap{font:13px/1.45 system-ui;margin-top:16px;width:393px;color:#203837}.cap b{display:block;font-size:14px;margin-bottom:3px}
+.hero{margin:56px 16px 0;border-radius:22px;padding:14px 16px;color:#fff;background:linear-gradient(135deg,#08857f,#2fc4bc)}
+.hero .l{display:flex;justify-content:space-between;align-items:baseline}.hero .l b{font-size:26px}.hero .l span{opacity:.85;font-size:13px}
+.sh{position:absolute;left:0;right:0;bottom:0;top:150px;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -6px 24px rgba(15,37,36,.18);padding:8px 16px 20px;display:flex;flex-direction:column;gap:9px}
+.hdl{width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center}
+.st{display:grid;grid-template-columns:36px 1fr 36px;align-items:center}.st h2{margin:0;text-align:center;font-size:18px}
+.x{width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:var(--sh);display:grid;place-items:center;font-size:14px}
+.card{background:#fff;border-radius:16px;box-shadow:var(--sh);padding:10px 14px}
+.badge{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:750;background:#dcf4f2;color:#08857f}
+.flag{display:inline-block;border-radius:99px;padding:3px 9px;font-size:12px;font-weight:650;background:#fff1d6;color:#a86a00;margin-left:6px}
+.aim{display:flex;justify-content:space-between;align-items:center;margin-top:7px;font-size:13px;color:var(--mut)}.aim b{color:var(--ink);font-size:15px}
+.eb{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);padding:2px 4px 0;display:flex;justify-content:space-between}
+.eb i{font-style:normal;text-transform:none;letter-spacing:0;font-weight:600}
+.ideas{padding:2px 14px}
+.id{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}.id:last-child{border:0}
+.id .n{font-weight:600}.id small{display:block;color:var(--mut);font-size:11.5px;margin-top:1px}
+.id .ask{display:block;color:#08857f;font-size:11.5px;font-weight:650;margin-top:2px}
+.tag{display:inline-block;border-radius:6px;padding:1px 6px;font-size:10.5px;font-weight:700;margin-left:4px;vertical-align:1px}
+.t-you{background:#e8f0ff;color:#2f5bd3}.t-off{background:#e3f6e9;color:#12804f}.t-est{background:#f0f2f2;color:#5f7574}
+.p{width:26px;height:26px;border-radius:50%;background:var(--acs);color:var(--ac);display:grid;place-items:center;font-weight:800}
+.gone{font-size:12px;color:#8a9b9a;text-align:center;padding:0 8px}.gone s{color:#b06a66}
+.rules{width:330px;background:#fff;border-radius:20px;padding:18px 20px;box-shadow:var(--sh);font-size:13.5px;line-height:1.5}
+.rules h3{margin:0 0 8px;font-size:16px}.rules ol{margin:0;padding-left:18px}.rules li{margin-bottom:9px}.rules b{color:#08857f}
+</style></head><body>
+<script>
+const P = [
+  { cap: ['Breakfast · 8:00 am · nothing eaten yet', 'Only breakfast foods. Your overnight oats is first because you usually have it at breakfast. A kopi row pairs a drink with siew dai or kosong.'],
+    left: 1750, badge: 'Fresh start', meal: 'Breakfast', aim: 420, mp: 'P ≥ 25 g',
+    yours: [['Overnight oats', '380 kcal · P 14', 'you', 'Your usual breakfast · 9×']],
+    out: [['Starbucks Egg White Wrap', '336 kcal · P 24', 'off', ''], ['McDonald\'s Egg McMuffin', '289 kcal · P 18', 'off', ''],
+      ['Kaya toast + 2 soft-boiled eggs', '420 kcal · P 16', 'est', 'Ask for: kaya, less butter']],
+    drink: ['Ya Kun Kopi C siew dai (hot 8oz)', '143 kcal · or Kopi O kosong ~10', 'off'] },
+  { cap: ['Lunch · 12:30 pm · 400 eaten', 'Full lunches sized to about 560 kcal. The tweak to ask for keeps it a real meal (less rice, skin off) instead of no rice.'],
+    left: 1350, badge: 'On track', meal: 'Lunch', aim: 560, mp: 'P ≥ 35 g',
+    yours: [['Grilled chicken + sweet potato', '520 kcal · P 45', 'you', 'Your usual lunch · 6×'], ['Stuff\'d Chicken Daily Bowl', '590 kcal · P 42', 'you', 'Last had 5 days ago']],
+    out: [['Steamed chicken rice', '450 kcal · P 32', 'est', 'Ask for: skin off, less rice'], ['Economy rice: 1 meat + 2 veg', '500 kcal · P 26', 'est', 'Ask for: half rice, steamed meat'],
+      ['Teriyaki chicken don', '520 kcal · P 32', 'est', 'Ask for: half rice']] },
+  { cap: ['Dinner · 6:30 pm · 1,230 eaten · fat nearly used', '"Fish soup (no rice)" is gone. Dinner ideas are full meals (fish soup + rice), with lean picks because fat is nearly used. Your yogurt shows only under Snack.'],
+    left: 520, badge: 'On track', flag: 'Fat nearly used', meal: 'Dinner', aim: 480, mp: 'P ≥ 35 g · F ≤ 10 g',
+    yours: [['Chicken breast 150 g + rice', '470 kcal · P 50', 'you', 'Your usual dinner · 4×']],
+    out: [['Sliced fish soup + rice', '480 kcal · P 33', 'est', 'Ask for: no fried fish, no milk'], ['Yong tau foo soup + bee hoon', '430 kcal · P 24', 'est', 'Ask for: 6 pcs, non-fried'],
+      ['Herbal chicken soup + half rice', '440 kcal · P 34', 'est', '']],
+    gone: '<s>Sliced fish soup (no rice) 230</s> · too small for dinner, skips the carbs' },
+  { cap: ['Snack · 3:30 pm · 980 eaten', 'Your protein yogurt belongs here: you log it around 3:30 pm. It shows first as your usual snack, never as a meal idea.'],
+    left: 770, badge: 'On track', meal: 'Snack', aim: 200, mp: 'only if hungry', snack: true,
+    yours: [['Protein Greek yogurt, 1 tub', '150 kcal · P 15', 'you', 'Your usual 3:30 pm snack · 12×'], ['Whey shake, 1 scoop', '120 kcal · P 24', 'you', '']],
+    out: [['Hard-boiled eggs ×2', '150 kcal · P 13', 'est', ''], ['Unsweetened soy milk, 1 bottle', '110 kcal · P 9', 'est', '']],
+    drink: ['Ya Kun Teh O kosong (hot 8oz)', '~0 kcal · if it\'s just a break', 'off'] },
+];
+const T = { you: ['t-you', 'Yours'], off: ['t-off', 'Official'], est: ['t-est', 'Est.'] };
+const row = ([n, s, t, w]) => `<div class="id"><span><span class="n">${n}</span><span class="tag ${T[t][0]}">${T[t][1]}</span><small>${s}</small>${w ? `<span class="ask">${w}</span>` : ''}</span><span class="p">＋</span></div>`;
+document.body.innerHTML = P.map((x) => `<div class="fr"><div class="ph">
+  <div class="hero"><div class="l"><b>${x.left.toLocaleString()}</b><span>kcal left · goal 1,750</span></div></div>
+  <div class="sh"><div class="hdl"></div><div class="st"><span class="x">✕</span><h2>Smart suggestion</h2><span></span></div>
+    <div class="card"><span class="badge">${x.badge}</span>${x.flag ? `<span class="flag">${x.flag}</span>` : ''}
+      <div class="aim"><span>${x.snack ? '🍎' : '🍽️'} ${x.meal} · ${x.mp}</span><b>${x.snack ? '≤ ' : '~'}${x.aim} kcal</b></div></div>
+    <div class="eb"><span>From your meals &amp; foods</span><i>${x.meal.toLowerCase()} foods</i></div><div class="card ideas">${x.yours.map(row).join('')}</div>
+    <div class="eb"><span>${x.snack ? 'Quick picks' : 'Eating out'}</span><i>${x.snack ? '' : 'full meals · ~' + x.aim}</i></div><div class="card ideas">${x.out.map(row).join('')}</div>
+    ${x.drink ? `<div class="eb"><span>Drink</span><i>less sugar</i></div><div class="card ideas">${row(x.drink)}</div>` : ''}
+    ${x.gone ? `<div class="gone">${x.gone}</div>` : ''}
+  </div></div><div class="cap"><b>${x.cap[0]}</b>${x.cap[1]}</div></div>`).join('')
+  + `<div class="rules"><h3>What changes</h3><ol>
+    <li><b>Role from your log times.</b> Logged mostly at 3:30 pm = snack. Logged around 7 pm = dinner. Foods you've never logged get a role from the library (restaurant = meal, yogurt / whey = snack or top-up).</li>
+    <li><b>Ideas match the meal.</b> Breakfast foods at breakfast, mains at lunch and dinner, snacks only under Snack.</li>
+    <li><b>Real meal size.</b> Meal ideas are 80–110% of the meal budget (was: anything ≥ 45%).</li>
+    <li><b>Eating out = complete dishes.</b> Carb + protein + veg, trimmed by an "Ask for" tweak. "No rice" isn't a default idea; it only appears when carbs are used up, with the reason.</li>
+    <li><b>Score:</b> fit to the meal's kcal and macros first, protein second, then <b>your usual</b> (how often you eat it at this meal).</li>
+    <li><b>Variety:</b> at most one soup; nothing eaten today or yesterday; the top pick rotates.</li>
+    <li><b>Tags:</b> Yours · Official (restaurant data) · Est. (hawker estimate).</li></ol></div>`;
+</script></body></html>
