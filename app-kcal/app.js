@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.65';
+  const VERSION = '2.5.66';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1228,7 +1228,8 @@
         { kind: 'sw', only: /^subway$/, word: 'subway', pre: /^Subway / },
         { kind: 'sb', only: /^(starbucks|sbux)$/, word: 'starbucks', pre: /^Starbucks / },
         { kind: 'mc', only: /^(mcd|macs?|mcdonald'?s?|mcdonalds)$/, word: "mcdonald's", pre: /^McDonald's / },
-        { kind: 'sf', only: /^(stuff'?d|stuffed)$/, word: "stuff'd", pre: /^Stuff'd / }];
+        { kind: 'sf', only: /^(stuff'?d|stuffed)$/, word: "stuff'd", pre: /^Stuff'd / },
+        { kind: 'yk', only: /^(ya ?kun)$/, word: 'ya kun', pre: /^Ya Kun / }];
       const only = RX.find((r) => r.only.test(q));
       const also = only ? [] : RX.filter((r) => q.length >= 3 && r.word.startsWith(q));
       sugView = only ? [{ kind: only.kind }]
@@ -1244,6 +1245,8 @@
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🍟 McDonald's</b><small>Burgers, fries, drinks</small></span><span class="plus1">›</span></button>`
       : x.kind === 'sf'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🥙 Stuff'd</b><small>Build your kebab, burrito or bowl</small></span><span class="plus1">›</span></button>`
+      : x.kind === 'yk'
+      ? `<button class="frow" type="button" data-s="${i}"><span><b>🫖 Ya Kun</b><small>Kopi, teh, Milo · pick cup and sugar</small></span><span class="plus1">›</span></button>`
       : `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.f.name)}</b><small>${x.f.label} · ${x.f.labelKcal} kcal</small></span><span class="plus1">›</span></button>`).join('');
     $('#suggest').hidden = !sugView.length || document.activeElement !== $('#mealText');
   }
@@ -1271,6 +1274,7 @@
     if (x.kind === 'sb') { openMenu('sb'); return; }
     if (x.kind === 'mc') { openMC(); return; }
     if (x.kind === 'sf') { openSF(); return; }
+    if (x.kind === 'yk') { openYK(); return; }
     openAmount(x.f);
   }
 
@@ -1643,7 +1647,8 @@
     { id: 'sw', name: 'Subway', sub: 'Subs, wraps · breakfast', emoji: '🥖', open: () => openSW('rest') },
     { id: 'sb', name: 'Starbucks', sub: 'Breakfast, bakery, pies, cakes', emoji: '☕', open: () => openMenu('sb', 'rest') },
     { id: 'mc', name: "McDonald's", sub: 'Burgers, fries, drinks · all day', emoji: '🍟', open: () => openMC('rest') },
-    { id: 'sf', name: "Stuff'd", sub: 'Kebab, burrito, quesadilla, daily bowl', emoji: '🥙', open: () => openSF('rest') }];
+    { id: 'sf', name: "Stuff'd", sub: 'Kebab, burrito, quesadilla, daily bowl', emoji: '🥙', open: () => openSF('rest') },
+    { id: 'yk', name: 'Ya Kun', sub: 'Kopi, teh, Milo · drinks', emoji: '🫖', open: () => openYK('rest') }];
   $('#restBtn').addEventListener('click', () => {
     $('#restList').innerHTML = RESTAURANTS.map((r) => `<button class="frow" type="button" data-r="${r.id}"><span><b>${r.emoji} ${esc(r.name)}</b><small>${esc(r.sub)}</small></span><span class="plus1">›</span></button>`).join('');
     $('#logSheet').hidden = true; $('#restSheet').hidden = false;
@@ -2011,6 +2016,65 @@
   });
   $('#sfBack').addEventListener('click', () => { $('#sfSheet').hidden = true; $(sfFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false; });
 
+  // ---------- Ya Kun (2.5.66): drink → milk → cup → sugar, logged straight away, no AI ----------
+  // Numbers: lib/food_library.csv "Ya Kun - …" = Ya Kun's nutrition sheet (per 100 mL, HPB Siew Dai initiative) × the full cup.
+  // Iced: about 2/3 of the cup is drink, the rest ice (estimate; their values are per 100 mL of drink).
+  // Left out: ginger tea, ginger water, soya series, hot honey lemon (their kcal doesn't match their own macros), canister, food (none published).
+  // Siew dai / kosong = estimate: added sugar = total sugar minus the milk's own share (condensed ~22%, evaporated ~30%);
+  // siew dai takes out half of it, kosong all of it. Kosong only for O and C (plain kopi's sugar is in the condensed milk).
+  const YK = {}; HOST_FOODS.filter((e) => /^Ya Kun - /.test(e.cat || '')).forEach((e) => { YK[e.item.replace(/^Ya Kun /, '')] = e; });
+  const YK_DRINKS = ['Kopi', 'Teh', 'Yuan Yang', 'Milo', 'Horlicks', 'Lemon Tea', 'Barley', 'Silkyz Barley', 'Honey Lemon'];
+  const YK_CUP = ['Hot 6oz', 'Hot 8oz', 'Hot 12oz', 'Iced 12oz', 'Iced 22oz'];
+  const YK_SUGAR = [['', 'Normal'], ['siew dai', 'Siew dai'], ['kosong', 'Kosong']];
+  const ykMilk = (d) => YK_DRINKS.indexOf(d) < 5;
+  const ykSugar = (d) => ['Kopi', 'Teh', 'Yuan Yang'].includes(d);
+  let yk = { d: 'Kopi', m: '', cup: 'Hot 8oz', s: '' }; let ykFrom = 'log';
+  const ykKey = (b, cup = b.cup) => `${b.d}${b.m ? ' ' + b.m : ''} (${cup})`;
+  function ykFix(b) { // keep the choices valid for this drink
+    if (!ykMilk(b.d)) b.m = '';
+    if (!ykSugar(b.d) || (b.s === 'kosong' && !b.m)) b.s = '';
+    if (!YK[ykKey(b)]) b.cup = YK_CUP.find((c) => YK[ykKey(b, c)]) || b.cup;
+    return b;
+  }
+  function ykVal(b) {
+    const e = YK[ykKey(b)]; if (!e) return null; const v = {}; KEYS.forEach((k) => { v[k] = e[k]; });
+    if (b.s) { const cut = e.su * { '': 0.78, C: 0.7, O: 1 }[b.m] * (b.s === 'kosong' ? 1 : 0.5); v.su -= cut; v.c -= cut; v.kcal -= 4 * cut; }
+    KEYS.forEach((k) => { v[k] = k === 'kcal' ? Math.max(0, Math.round(v[k])) : r1(Math.max(0, v[k])); });
+    return { e, v };
+  }
+  const ykKcal = (o) => { const r = ykVal(ykFix({ ...yk, ...o })); return r ? r.v.kcal : ''; };
+  const ykName = (b) => `${b.d}${b.m ? ' ' + b.m : ''}${b.s ? ' ' + b.s : ''}`;
+  function renderYK() {
+    const b = ykFix(yk); const r = ykVal(b);
+    const chip = (attr, val, on, label, kc) => `<button type="button" class="gcc${on ? ' on' : ''}" ${attr}="${esc(val)}">${esc(label)}<small>${kc}</small></button>`;
+    $('#ykBody').innerHTML = `<div class="eyebrow">Drink</div><div class="gcchips">${YK_DRINKS.map((d) => chip('data-ykd', d, b.d === d, d, d === b.d ? r.v.kcal : ykKcal({ d }))).join('')}</div>`
+      + (ykMilk(b.d) ? `<div class="eyebrow">Milk · plain = condensed milk, C = evaporated, O = none</div><div class="gcchips">${['', 'C', 'O'].map((m) => chip('data-ykm', m, b.m === m, `${b.d}${m ? ' ' + m : ''}`, ykKcal({ m }))).join('')}</div>` : '')
+      + `<div class="eyebrow">Cup</div><div class="gcchips">${YK_CUP.filter((c) => YK[ykKey(b, c)]).map((c) => chip('data-ykc', c, b.cup === c, c, ykKcal({ cup: c }))).join('')}</div>`
+      + (ykSugar(b.d) ? `<div class="eyebrow">Sugar</div><div class="gcchips">${YK_SUGAR.filter(([s]) => s !== 'kosong' || b.m).map(([s, l]) => chip('data-yks', s, b.s === s, l, ykKcal({ s }))).join('')}</div>` : '')
+      + `<div class="sfnote">Ya Kun published values (per 100 mL) × the cup. Iced: about ⅔ of the cup counted as drink (estimate).${ykSugar(b.d) ? ' Siew dai and kosong are estimates (less of the added sugar).' : ''}</div>`;
+    $('#ykTotal').innerHTML = `<b>${r.v.kcal}</b> kcal · P ${r.v.p} · F ${r.v.f} · C ${r.v.c} · sugar ${r.v.su} g`;
+  }
+  function openYK(from = 'log') { ykFrom = from; renderYK();
+    $('#logSheet').hidden = true; $('#restSheet').hidden = true; $('#ykSheet').hidden = false; $('#ykSheet .sheet').scrollTop = 0; }
+  $('#ykBody').addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
+    if (d.ykd !== undefined) yk.d = d.ykd; else if (d.ykm !== undefined) yk.m = d.ykm;
+    else if (d.ykc !== undefined) yk.cup = d.ykc; else if (d.yks !== undefined) yk.s = d.yks; else return;
+    renderYK();
+  });
+  $('#ykUse').addEventListener('click', () => {
+    const r = ykVal(ykFix(yk)); if (!r) return;
+    const label = `${ykName(yk)} (${yk.cup.toLowerCase()})`; const name = `Ya Kun ${label}`;
+    const ml = +((r.e.serving.match(/(\d+)\s*ml/i) || [])[1] || 0);
+    const it = { item: label, ...r.v }; if (ml) { it.amount = ml; it.unit = 'ml'; }
+    const entry = { id: newId(), at: new Date().toISOString(), name, input: '', items: [it], total: { ...r.v },
+      notes: ['Ya Kun published values (per 100 mL).'], confidence: 'high', model: 'restaurant', est: [], na: ['fb'] };
+    if (/^Iced/.test(yk.cup)) { entry.est = ['kcal', 'p', 'f', 'c', 'su']; entry.notes.push(`Iced: about ⅔ of the cup counted as drink, ${ml} mL (estimate).`); }
+    if (yk.s) { entry.est = [...new Set([...entry.est, 'kcal', 'c', 'su'])]; entry.notes.push(`${yk.s === 'kosong' ? 'Kosong' : 'Siew dai'}: estimate, ${yk.s === 'kosong' ? 'all' : 'half'} of the added sugar taken out.`); }
+    closeSheets(); addEntry(entry, dayKey(), `${name} · ${r.v.kcal} kcal`);
+  });
+  $('#ykBack').addEventListener('click', () => { $('#ykSheet').hidden = true; $(ykFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false; });
+
   // ---------- profile sheet ----------
   const PF = { sex: '#pSex', age: '#pAge', height: '#pHeight', weight: '#pWeight', act: '#pAct' };
   function renderProfile() {
@@ -2146,7 +2210,7 @@
     EAT_OUT.forEach(([name, kcal, p, f, c, su, fb]) => { const v = { kcal, p, f, c, su, fb };
       add({ src: 'out', name, label: '', v, pick: () => toBasket({ name, label: 'est.', items: [{ item: name, ...v }], total: { ...v }, est: ['kcal', 'p', 'f', 'c', 'su', 'fb'] }) }); });
     HOST_FOODS.forEach((e, i) => {
-      const src = /^Starbucks - /.test(e.cat || '') || MC_OUT.test(e.cat || '') ? 'out' : LIB_CATS.includes(e.cat) ? 'lib' : null; if (!src) return;
+      const src = e.cat === 'Starbucks - Breakfast' || MC_OUT.test(e.cat || '') ? 'out' : LIB_CATS.includes(e.cat) ? 'lib' : null; if (!src) return;
       const f = normFood(e, i); const v = f.perP || (f.perG ? scale(f.perG, 100, true) : f.v);
       add({ src, name: f.name, label: f.pName ? `1 ${f.pName}` : f.perG ? `100 ${f.unit}` : '', v, food: f, cat: e.cat });
     });

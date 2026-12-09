@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.66
+agent: Claude
+change: Ya Kun added under Restaurants (or type "ya kun"): pick drink (kopi, teh, yuan yang, Milo, Horlicks, lemon tea, barley, honey lemon), milk (plain = condensed, C, O), cup (hot 6/8/12 oz, iced 12/22 oz) and sugar (normal, siew dai, kosong for O and C). Official Ya Kun values per 100 mL (their HPB Siew Dai nutrition sheet) × cup. Estimates, marked on the entry: siew dai / kosong (half / all of the added sugar out) and iced cups (about 2/3 drink, 1/3 ice). Left out: ginger tea, ginger water, soya series and hot honey lemon (their own numbers don't add up); Ya Kun publishes nothing for food. Typing "kopi c" also lists the Ya Kun cups. Fix: 2.5.65 had put all Starbucks items (cakes too) into Smart suggestion ideas; back to breakfast only.
+
 version: v2.5.65
 agent: Claude
 change: Starbucks menu now covers food beyond breakfast: Bakery (croissants, bagels, muffins, foldover, sausage roll), Sandwiches & light bites (sriracha chicken pita, tuna & cheese sandwich, yogurt parfait), Pies & quiche, Cakes & cookies. All tick on/off, official Starbucks Singapore values per serving. Left out: 4 cakes with no published fat, and all drinks (by choice: no push toward sweet drinks). Three items have no published fibre (pita, 2 Christmas cookies): fibre is an estimate and the entry says so. Starbucks items now also show up in search.
