@@ -6,6 +6,8 @@ body{background:#cfdcdb;padding:24px;width:880px;display:flex;gap:24px;align-ite
 .ph{width:393px;height:990px;border-radius:48px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 10px #0f2524;flex:none;position:relative}
 .ph .sheet{max-height:none;height:990px;padding-top:54px;border-radius:0}
 .ftab td.no{color:#c2413b;font-weight:800}
+.rk{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--accent-soft);color:#08635f;font-size:.66rem;font-weight:800;margin-right:2px}.rk.bad{background:#fde9e8;color:#c2413b}
+.ftab td.wt{white-space:normal;text-align:left;font-size:.7rem;color:var(--muted);line-height:1.25;padding-left:8px;width:30%}.ftab td.wt.no{color:#c2413b;font-weight:700}
 .ftab tr.nt td{border-top:0;padding:0 0 7px;font-size:.68rem;color:var(--muted);white-space:normal;text-align:left;line-height:1.3}
 .ftab tr.nt + tr td{border-top:1px solid var(--line)}
 .cap{font:13px/1.4 -apple-system,system-ui,sans-serif;color:#203837;width:393px;margin-bottom:8px}.cap b{display:block;font-size:14.5px;color:#0f2524}
@@ -21,23 +23,18 @@ body{background:#cfdcdb;padding:24px;width:880px;display:flex;gap:24px;align-ite
 <tr><td><span class="fnm">Coconut</span></td><td>~380</td><td class="fb">54</td><td>—</td><td>—</td><td>—</td></tr>
 <tr><td><span class="fnm">Molasses</span></td><td class="fb">290</td><td>55</td><td class="fb">4.7 mg</td><td class="fb">1,464 mg</td><td class="fb">205 mg</td></tr></table>
 <div class="fsrc">A teaspoon is about 4–7 g, so a teaspoon of molasses gives about 0.3 mg iron. All four count as sugar. Coconut sugar: no USDA mineral data.</div></div>
-<div class="fhd">0-kcal sweeteners<small>per 100 g · sweetness vs sugar</small></div>
-<div class="card"><table class="ftab"><tr><th></th><th>kcal</th><th>GI</th><th>Sweet</th><th>Blood<br>sugar</th></tr>
-<tr><td><span class="fnm">Allulose</span></td><td>40</td><td class="fb">0</td><td>0.7×</td><td class="fb">No</td></tr>
-<tr class="nt"><td colspan="5">Rare sugar. Bloating if you have a lot.</td></tr>
-<tr><td><span class="fnm">Monk fruit</span></td><td class="fb">0</td><td class="fb">0</td><td>150–250×</td><td class="fb">No</td></tr>
-<tr class="nt"><td colspan="5">Pure extract. Most packs are mostly erythritol: read the label.</td></tr>
-<tr><td><span class="fnm">Stevia</span></td><td class="fb">0</td><td class="fb">0</td><td>200–300×</td><td class="fb">No</td></tr>
-<tr class="nt"><td colspan="5">Pure extract. Some taste a bit bitter.</td></tr>
-<tr><td><span class="fnm">Erythritol</span></td><td>20</td><td class="fb">0</td><td>0.7×</td><td class="fb">No</td></tr>
-<tr class="nt"><td colspan="5">2023 study: high blood levels linked to clotting. Still being studied.</td></tr>
-<tr><td><span class="fnm">Dextrose /<br>maltodextrin</span></td><td>~390</td><td class="no">100+</td><td>0.2–0.7×</td><td class="no">Yes</td></tr>
-<tr class="nt"><td colspan="5">Filler in many "0 kcal" packets (under 5 kcal a packet rounds to 0). Raises blood sugar like glucose.</td></tr></table>
-<div class="fsrc">Sources: USDA, FDA, University of Sydney GI database, Nature Medicine 2023.</div></div>
+<div class="fhd">0-kcal sweeteners<small>most recommended first · per 100 g · sweetness vs sugar</small></div>
+<div class="card"><table class="ftab"><tr><th></th><th>kcal</th><th>GI</th><th>Sweet</th><th>Watch</th></tr>
+<tr><td><span class="fnm"><span class="rk">1</span>Allulose</span></td><td>40</td><td class="fb">0</td><td>0.7×</td><td class="wt">Bloating if a lot</td></tr>
+<tr><td><span class="fnm"><span class="rk">2</span>Monk fruit</span></td><td class="fb">0</td><td class="fb">0</td><td>200×</td><td class="wt">Packs mostly erythritol</td></tr>
+<tr><td><span class="fnm"><span class="rk">2</span>Stevia</span></td><td class="fb">0</td><td class="fb">0</td><td>250×</td><td class="wt">Bitter aftertaste</td></tr>
+<tr><td><span class="fnm"><span class="rk">4</span>Erythritol</span></td><td>20</td><td class="fb">0</td><td>0.7×</td><td class="wt">Clotting study</td></tr>
+<tr><td><span class="fnm"><span class="rk bad">5</span>Dextrose</span></td><td>~390</td><td class="no">100+</td><td>0.7×</td><td class="wt no">Raises blood sugar</td></tr></table>
+<div class="fsrc">Monk fruit and stevia: pure extract, equal rank. Dextrose / maltodextrin: filler in many "0 kcal" packets (under 5 kcal a packet rounds to 0). Erythritol: 2023 study linked high blood levels to clotting, still debated. WHO 2023: no sweetener helps long-term weight loss.<br>Sources: USDA, FDA, WHO, University of Sydney GI database, Nature Medicine 2023.</div></div>
 </div></div></div></div>
-<div><div class="cap"><b>How the tabs look</b>4 tabs fit on one row. Same look as Flours / Berries.</div>
+<div><div class="cap"><b>Order</b></div>
 <div class="card" style="width:393px;font:14px/1.5 -apple-system,system-ui,sans-serif">
-<p style="margin:0 0 8px"><b>Best 0-kcal picks:</b> allulose, pure monk fruit, pure stevia.</p>
-<p style="margin:0 0 8px"><b>Fine in small amounts:</b> erythritol.</p>
-<p style="margin:0"><b>The one that raises blood sugar:</b> dextrose / maltodextrin hiding in "0 kcal" packets.</p></div></div>
+<p style="margin:0 0 8px"><b>Sugars:</b> least recommended first (white → molasses).</p>
+<p style="margin:0 0 8px"><b>0 kcal:</b> most recommended first, with a rank number.</p>
+<p style="margin:0">Notes moved into one short "Watch" column; the detail is one line under the table.</p></div></div>
 </body></html>
