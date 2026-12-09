@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.67';
+  const VERSION = '2.5.68';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2275,16 +2275,60 @@
     const list = (title, l) => (l.length ? `<div class="eyebrow">${esc(title)}</div><div class="card flist">${l.map(row).join('')}</div>` : '');
     $('#nextBody').innerHTML = `<div class="card nstat"><div class="nbar">${bar}</div><div class="nlg">${lg}</div><p class="nmsg">${esc(x.text)}</p>${x.logBtn ? '<button class="btn primary" type="button" id="nextLog">Log a meal</button>' : ''}</div>`
       + list(x.ih, x.ideas ? x.ideas() : []) + list(x.sh, x.snacks ? x.snacks() : [])
+      + '<button class="gcbtn" type="button" id="factsBtn"><span>🥗</span><em>Healthy facts<small>Flours · Berries · Vitamins</small></em><b>›</b></button>'
       + `<div class="nfoot">Worked out on your phone from what's left today; no AI. Restaurant and label values are published ones; the rest are estimates. Tap one to put it in Log meal; nothing is logged until you add it.</div>`;
     closeSheets(); $('#nextSheet').hidden = false;
   }
   $('#nudge').addEventListener('click', openNext);
   $('#nextBody').addEventListener('click', (e) => {
     if (e.target.closest('#nextLog')) { closeSheets(); $('#logBtn').click(); return; }
+    if (e.target.closest('#factsBtn')) { openFacts(); return; }
     const b = e.target.closest('[data-idea]'); if (!b) return; const o = ideaView[+b.dataset.idea]; if (!o) return;
     if (o.food) { openAmount(o.food); return; } // amount sheet → basket → Log meal
     o.pick(); closeSheets(); renderAgain(); $('#suggest').hidden = true; $('#logSheet').hidden = false;
   });
+
+  // ---------- Healthy facts (2.5.68): a static page, reached only from Smart suggestion. Per 100 g, USDA FoodData Central.
+  // Flours: Foundation Foods (almond 2261420, oat whole grain 2261421). Berries: SR Legacy (171711, 167755, 173946);
+  // anthocyanins: USDA Flavonoid Database 3.2 (sum of the six anthocyanidins). Vitamin stars: SR Legacy; % of FDA daily values.
+  const FACTS = {
+    flours: { cols: ['kcal', 'Protein', 'Fat', 'Carbs', 'Fibre'], best: ['lo', 'hi', 'lo', 'lo', 'hi'], unit: ['', ' g', ' g', ' g', ' g'],
+      rows: [['🌰', 'Almond', [578, 26.2, 50.2, 16.2, 9.3]], ['🌾', 'Oat', [386, 13.2, 6.3, 69.9, 10.5]]] },
+    berries: { cols: ['kcal', 'Carbs', 'Fibre', 'Sugar', 'Protein'], best: ['lo', 'lo', 'hi', 'lo', 'hi'], unit: ['', ' g', ' g', ' g', ' g'],
+      rows: [['blueberry', 'Blue', [57, 14.5, 2.4, 10, 0.7]], ['raspberry', 'Rasp', [52, 11.9, 6.5, 4.4, 1.2]], ['blackberry', 'Black', [43, 9.6, 5.3, 4.9, 1.4]]] },
+    benefits: { cols: ['Vit C|immunity', 'Vit K|bones', 'Manganese|metabolism', 'Anthocyanin|antioxidant'], best: ['hi', 'hi', 'hi', 'hi'], unit: [' mg', ' µg', ' mg', ' mg'],
+      rows: [['blueberry', 'Blue', [9.7, 19.3, 0.34, 163]], ['raspberry', 'Rasp', [26.2, 7.8, 0.67, 49]], ['blackberry', 'Black', [21, 19.8, 0.65, 101]]] },
+    vitamins: [ // letter, photo, food, amount, % daily, what it does, also in
+      ['A', 'sweet-potato', 'Sweet potato, baked', '961 µg', 107, 'Eyes, skin', 'Also: carrot, pumpkin'],
+      ['B3', 'chicken', 'Chicken breast, cooked', '13.7 mg', 86, 'Turns food into energy', 'Also: tuna, peanuts'],
+      ['C', 'guava', 'Guava', '228 mg', 253, 'Immunity, iron uptake', 'Also: red capsicum, kiwi'],
+      ['D', 'salmon', 'Salmon, cooked', '13.1 µg', 66, 'Bones, muscles', 'Also: egg yolk, sardines'],
+      ['E', 'almonds', 'Almonds', '25.6 mg', 171, 'Protects cells', 'Also: sunflower seeds, peanuts'],
+    ],
+  };
+  const FACT_IMG = (k) => `/app-kcal/facts/${k}.jpg`;
+  let factTab = 0;
+  function factTable(t) {
+    const best = t.cols.map((_, j) => { const v = t.rows.map((r) => r[2][j]); return t.best[j] === 'hi' ? Math.max(...v) : Math.min(...v); });
+    const pic = (k) => (/^\p{Extended_Pictographic}/u.test(k) ? `<span class="fem">${k}</span>` : `<img src="${FACT_IMG(k)}" alt="" loading="lazy">`);
+    return `<table class="ftab"><tr><th></th>${t.cols.map((c) => `<th>${c.split('|').map(esc).join('<br>')}</th>`).join('')}</tr>${t.rows.map((r) => `<tr><td><span class="fnm">${pic(r[0])}${esc(r[1])}</span></td>${r[2].map((v, j) => `<td${v === best[j] ? ' class="fb"' : ''}>${v.toLocaleString()}${t.unit[j]}</td>`).join('')}</tr>`).join('')}</table>`;
+  }
+  function renderFacts() {
+    document.querySelectorAll('#factTabs button').forEach((b, i) => b.classList.toggle('on', i === factTab));
+    const h = (t, s) => `<div class="fhd">${t}<small>${s}</small></div>`;
+    const src = (s) => `<div class="fsrc">${s}</div>`;
+    $('#factsBody').innerHTML = [
+      () => h('Almond flour vs oat flour', 'per 100 g') + `<div class="card">${factTable(FACTS.flours)}${src('Teal = better for a calorie-controlled day. Source: USDA FoodData Central.')}</div>`,
+      () => h('Blueberry vs raspberry vs blackberry', 'per 100 g, fresh') + `<div class="card">${factTable(FACTS.berries)}</div>`
+        + h('Benefits', '') + `<div class="card">${factTable(FACTS.benefits)}${src('Anthocyanins: the purple-blue pigments, measured antioxidants. Source: USDA.<br>Photos, Wikimedia Commons: Vaccinium corymbosum(01) (CC BY-SA 3.0); raspberries Dominique Lyon (CC0); blackberries Ivar Leidus (CC BY-SA 4.0).')}</div>`,
+      () => h('Vitamin stars', 'best everyday food for each, per 100 g') + `<div class="vgrid">${FACTS.vitamins.map((v, i) => `<div class="vcard${i === 4 ? ' wide' : ''}"><img src="${FACT_IMG(v[1])}" alt="${esc(v[2])}" loading="lazy"><div><span class="vl">${v[0]}</span><b>${esc(v[2])}</b><p><em>${v[3]}</em> · ${v[4]}% of daily</p><small>${esc(v[5])}</small><small>${esc(v[6])}</small></div></div>`).join('')}</div>`
+        + src('Daily values: A 900 µg, B3 16 mg, C 90 mg, D 20 µg, E 15 mg. Source: USDA.<br>Photos, Wikimedia Commons: sweet potato SarKaLay (CC0); chicken Infrogmation of New Orleans, salmon Petar Milošević, almonds Ivar Leidus (CC BY-SA 4.0); guava Sakurai Midori (CC BY-SA 3.0).'),
+    ][factTab]();
+    $('#factsBody').scrollTop = 0;
+  }
+  function openFacts() { closeSheets(); renderFacts(); $('#factsSheet').hidden = false; }
+  $('#factTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; factTab = +b.dataset.ft; renderFacts(); });
+  $('#factsBack').addEventListener('click', openNext);
   $('#setTargetBtn').addEventListener('click', openProfile);
   Object.entries(PF).forEach(([k, s]) => $(s).addEventListener('input', () => {
     profile[k] = $(s).value; save('profile'); renderProfile(); renderTarget(); renderWater(); renderWeight();
