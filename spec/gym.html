@@ -256,7 +256,7 @@ footer{margin-top:40px; color:var(--muted); font-size:13px; text-align:center}
   <div class="card" id="inv"></div>
   <div class="card small">
     <b>Not seen in the photos:</b> treadmill, bike, back-extension, ab machine → Core uses the cable station (crunch, woodchop) and the Chin/Dip station (knee raise).<br>
-    <b>Line names checked:</b>
+    <b>Models matched</b> by comparing YY's photos with matrixfitness.com product pictures (2026-12-09): pin machines = <b>Ultra</b> (wide dark shroud, curved placard); "?" = not certain from the photo. Matrix pictures were used only to compare, not copied into the repo.<br><b>Line names checked:</b>
     <a href="https://www.johnsonfitness.com/Matrix-Magnum-Plate-Loaded-C17066.aspx">Magnum plate-loaded</a> ·
     <a href="https://www.johnsonfitness.com/Matrix-Varsity-Series-Perfect-Squat-P25381.aspx">Varsity Perfect Squat</a> ·
     <a href="https://pdf.archiexpo.com/pdf/matrix/strength-brochure-2025/141371-449341.html">Matrix strength catalogue 2025</a>
@@ -456,32 +456,32 @@ document.getElementById('cats').innerHTML = CATS.map(([k,n,c,what,good,watch])=>
 // inventory
 const INV = [
   ['machine','Pin weights',[
-    ['Hip Adductor / Abductor','stack 4.5–104 kg',['legs','glutes']],
-    ['Leg Press (seated)','',['legs']],
-    ['Chin / Dip Assist','',['back','arms','core']],
-    ['Hip Thrust','',['glutes']],
-    ['Dependent Curl','+2.3 kg add-on',['arms']],
-    ['Pec Fly / Rear Delt','',['chest','shoulders']],
-    ['Leg Extension','',['legs']],
-    ['Chest Press','',['chest']],
-    ['Seated Leg Curl','back pad 1–8',['legs']]]],
+    ['Hip Adductor / Abductor','Ultra? or Versa VS-S74 · stack 4.5–104 kg',['legs','glutes']],
+    ['Leg Press (seated)','Ultra G7-S70',['legs']],
+    ['Chin / Dip Assist','Versa VS-S601 / Aura G3-S60?',['back','arms','core']],
+    ['Hip Thrust','Ultra G7-S79',['glutes']],
+    ['Dependent Curl','Ultra G7-S41 · +2.3 kg add-on',['arms']],
+    ['Pec Fly / Rear Delt','Ultra G7-S22',['chest','shoulders']],
+    ['Leg Extension','Ultra G7-S71',['legs']],
+    ['Chest Press','Ultra G7-S13 (converging)',['chest']],
+    ['Seated Leg Curl','Ultra G7-S72 · back pad 1–8',['legs']]]],
   ['machine','Plates',[
-    ['Hack Squat','empty 47.6 kg',['legs']],
-    ['Leg Press 45°','Magnum · empty 75.7 kg',['legs','glutes']],
-    ['Decline Press','Magnum',['chest']],
-    ['Shoulder Press','Magnum',['shoulders']],
-    ['Seated Row','Magnum',['back']],
-    ['Squat / Lunge','Magnum · empty 16.3 kg',['legs','glutes']],
-    ['Perfect Squat','Varsity',['legs','glutes']]]],
+    ['Hack Squat','Magnum MG-PL71 · empty 47.6 kg',['legs']],
+    ['Leg Press 45°','Magnum MG-PL70 · empty 75.7 kg',['legs','glutes']],
+    ['Decline Press','Magnum MG-PL15',['chest']],
+    ['Shoulder Press','Magnum MG-PL23',['shoulders']],
+    ['Seated Row','Magnum MG-PL34',['back']],
+    ['Squat / Lunge','Magnum MG-PL79 · empty 16.3 kg',['legs','glutes']],
+    ['Perfect Squat','Xult VY-400 (ex-Varsity)',['legs','glutes']]]],
   ['cable','',[
     ['Cable station (4 sides)','not photographed · lat pulldown, low row, …',['back','arms','shoulders','core','glutes']]]],
   ['free','',[
     ['Power rack + barbell + plates','ZIVA',['legs','chest','back']],
-    ['Smith machine + bench','guided bar',['chest','legs','shoulders']],
+    ['Smith machine + bench','Magnum MG-PL62? · guided bar',['chest','legs','shoulders']],
     ['Dumbbells (kg)','every group',['arms','shoulders','chest','back']]]],
   ['cardio','',[
-    ['ClimbMill','Matrix',['cardio']],
-    ['Elliptical','Matrix · touchscreen',['cardio']]]]
+    ['ClimbMill','Matrix C-PS-F / C-ES-F?',['cardio']],
+    ['Elliptical','Matrix E-PS-F / E-ES-F? · touchscreen',['cardio']]]]
 ];
 let h='', n=0;
 INV.forEach(([k,sub,items])=>{
