@@ -723,3 +723,10 @@ button.cd2.pick { box-shadow: inset 0 0 0 2px #d99a00; background: #fff8e6; }
 .vcard small { font-size: .72rem; color: var(--muted); }
 .vcard.wide { grid-column: 1 / -1; flex-direction: row; align-items: center; }
 .vcard.wide img { width: 46%; height: 112px; flex: none; }
+/* 2.5.69 · Sugar tab: rank badges, watch column, red for the one that raises blood sugar */
+.ftabs button { font-size: .8rem; }
+.ftab td.no { color: var(--bad); font-weight: 800; }
+.ftab .rk { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--accent-soft); color: #08635f; font-size: .66rem; font-weight: 800; flex: none; }
+.ftab .rk.bad { background: #fde9e8; color: var(--bad); }
+.ftab td.wt { white-space: normal; text-align: left; font-size: .7rem; color: var(--muted); line-height: 1.25; padding-left: 8px; width: 30%; }
+.ftab td.wt.no { color: var(--bad); font-weight: 700; }
