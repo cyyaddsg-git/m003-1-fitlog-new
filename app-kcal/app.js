@@ -2349,7 +2349,7 @@
     // ghee 12.8 g, desiccated coconut 2 tbsp 10 g, coconut water 1 cup 240 g, egg 50 g. Day's limit 13 g (≈6% of 2,000 kcal, AHA).
     // [name, portion, saturated fat g, cholesterol mg]
     fats: [['Prawns', '100 g', 0.1, 161], ['Coconut water', '1 cup', 0.4, 0], ['Chicken breast, no skin', '100 g', 0.6, 73], ['Canola oil', '1 tbsp', 1.0, 0],
-      ['Tofu, firm', '100 g', 1.3, 0], ['Lean beef / pork', '100 g', 1.5, 60], ['Egg', '1 egg', 1.6, 186], ['Olive oil', '1 tbsp', 1.9, 0],
+      ['Tofu, firm', '100 g', 1.3, 0], ['Lean pork (tenderloin)', '100 g', 0.7, 65], ['Lean beef (eye of round)', '100 g', 1.0, 62], ['Egg', '1 egg', 1.6, 186], ['Olive oil', '1 tbsp', 1.9, 0],
       ['Salmon', '100 g', 3.1, 55], ['Milk chocolate', '20 g', 3.7, 5], ['Chicken thigh, with skin', '100 g', 4.5, 98],
       ['Dark chocolate 70–85%', '20 g', 4.9, 1], ['Desiccated coconut', '2 tbsp', 5.7, 0], ['Palm oil', '1 tbsp', 6.7, 0], ['Butter', '1 tbsp', 7.3, 31],
       ['Beef mince, 20% fat', '100 g', 7.6, 71], ['Ghee', '1 tbsp', 7.7, 38], ['Coconut oil', '1 tbsp', 11.2, 0], ['Pork belly', '100 g', 19.3, 72],
