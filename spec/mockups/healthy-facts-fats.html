@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Healthy facts: Fats</title>
+<link rel="stylesheet" href="../../app-kcal/app.css">
+<style>
+/* Mockup, not built: 5th tab "Fats" (for high LDL) in Healthy facts. Uses the app's own CSS. Values from memory, to be checked against USDA at build. */
+body{background:#cfdcdb;padding:24px;width:441px}
+.ph{width:393px;height:1060px;border-radius:48px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 10px #0f2524;position:relative}
+.ph .sheet{max-height:none;height:1060px;padding-top:54px;border-radius:0}
+.ftabs button{font-size:.72rem}
+.ftab td.no{color:var(--bad);font-weight:800}
+.ftab .rk{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--accent-soft);color:#08635f;font-size:.62rem;font-weight:800;flex:none}
+.ftab .rk.bad{background:#fde9e8;color:var(--bad)}
+.ftab .fnm{font-size:.76rem;font-weight:600;line-height:1.15}.ftab .fnm small{display:block;font-weight:500;color:var(--muted);font-size:.64rem}
+.ftab td{padding:6px 3px}
+.bar{display:flex;align-items:center;gap:4px;justify-content:flex-end}.bar i{display:block;height:7px;border-radius:4px;background:var(--accent)}.bar i.r{background:#f0a39f}.bar span{font-size:.68rem;color:var(--muted);width:30px;text-align:right}
+</style></head><body>
+<div class="ph"><div class="sheet full"><div class="sheet-top"><button class="xbtn">‹</button><h2>Healthy facts</h2><span class="sp"></span></div>
+<div class="ftabs"><button>Flours</button><button>Berries</button><button>Vitamins</button><button>Sugar</button><button class="on">Fats</button></div>
+<div class="fbody">
+<div class="fhd">Saturated fat · for high LDL<small>per usual portion · lowest first · bar: share of a day's limit (13 g)</small></div>
+<div class="card"><table class="ftab" id="t"><tr><th></th><th>Sat fat</th><th>Day's limit</th><th>Chol.</th></tr></table>
+<div class="fsrc">Saturated fat raises LDL most; keep it under ~6% of kcal (13 g on 2,000 kcal). Chicken: the skin holds the fat. Egg white has none. Coconut and palm have no cholesterol but still raise LDL. Processed meats: keep rare.<br>Sources: USDA, American Heart Association, HPB Singapore.</div></div>
+</div></div></div>
+<script>
+const R=[['Prawns','100 g',0.1,160],['Coconut water','1 cup',0.5,0],['Chicken breast, no skin','100 g',0.6,73],['Tofu','100 g',0.7,0],['Canola oil','1 tbsp',1.0,0],['Lean beef / pork','100 g',1.5,60],['Egg','1 egg',1.6,186],['Olive oil','1 tbsp',1.9,0],['Salmon','100 g',3.0,55],['Chicken thigh, with skin','100 g',4.3,95],['Desiccated coconut','2 tbsp',5.7,0],['Palm oil','1 tbsp',6.9,0],['Butter','1 tbsp',7.2,30],['Beef mince, 20% fat','100 g',7.6,71],['Ghee','1 tbsp',8.7,36],['Coconut oil','1 tbsp',11.5,0],['Pork belly','100 g',19,72],['Santan (coconut milk)','100 ml',21,0]];
+document.getElementById('t').insertAdjacentHTML('beforeend',R.map((r,i)=>{const p=Math.round(r[2]/13*100),bad=p>50;return `<tr><td><span class="fnm" style="display:flex;gap:6px;align-items:center"><span class="rk${bad?' bad':''}">${i+1}</span><span>${r[0]}<small>${r[1]}</small></span></span></td><td class="${bad?'no':p<10?'fb':''}">${r[2]} g</td><td><div class="bar"><i class="${bad?'r':''}" style="width:${Math.min(p,100)*0.42}px"></i><span>${p}%</span></div></td><td>${r[3]?r[3]+' mg':'0'}</td></tr>`}).join(''));
+</script></body></html>
