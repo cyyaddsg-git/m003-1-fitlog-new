@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.70
+agent: Claude
+change: Raw foods in search, per 100 g from USDA with a usual portion: leafy greens, broccoli, carrot, tomato, capsicum, cucumber, mushroom, pumpkin, sweet potato, edamame, berries, banana, apple, avocado, chia seeds, egg. One row covers many names: typing siew pak choy, spinach, kailan, kangkong, choy sum, lettuce… shows "Siew pak choy (leafy greens)"; blueberry / strawberry / raspberry → berries; bell pepper → capsicum; ubi keledek → sweet potato; telur → egg. Raw rows come first in the list. Typing and tapping Analyse still goes to the AI, which now also gets the matching raw row as a hint.
+
 version: v2.5.69
 agent: Claude
 change: Healthy facts: new Sugar tab. Sugars per 100 g (white, brown, coconut, molasses): kcal, GI, iron, potassium, calcium; note that a teaspoon of molasses gives only about 0.3 mg iron. 0-kcal sweeteners ranked, most recommended first: 1 allulose, 2 monk fruit and stevia (pure extract, equal), 4 erythritol (2023 clotting study), 5 dextrose / maltodextrin in red (filler in "0 kcal" packets; raises blood sugar). Columns: kcal, GI, sweetness vs sugar, one-line "watch". Sources: USDA, FDA, WHO, University of Sydney GI database, Nature Medicine 2023.
