@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.72
+agent: Claude
+change: Healthy facts: new Fats tab, for high LDL. 21 everyday foods per usual portion (100 g meat / fish / tofu, 1 tbsp oil / butter / ghee, 1 egg, 20 g chocolate, 100 ml santan), sorted by saturated fat, lowest first, with a bar showing how much of the day's limit it uses (13 g ≈ 6% of 2,000 kcal, American Heart Association); red when one portion is more than half. Includes prawns, chicken breast vs thigh with skin, lean pork and lean beef vs beef mince and pork belly, egg, salmon, tofu, olive / canola / palm / coconut oil, butter, ghee, desiccated coconut, coconut water, santan, milk and dark chocolate. Cholesterol column with a footnote: food cholesterol does not directly become LDL; saturated fat is the main driver. Values from USDA.
+
 version: v2.5.71
 agent: Claude
 change: Potato and sweet potato fixed. Typing "potato" showed sweet potato (there was no potato row); now Potato (white, raw) comes first. Sweet potato split by colour, since they differ a lot: Sweet potato (orange flesh) 86 kcal / 100 g (USDA), Sweet potato (purple flesh) 123 kcal and Japanese sweet potato (purple skin · yellow flesh) 126 kcal (Japan's official food table, 8th ed. 2023). Also found by: kentang → potato; ubi keledek → orange; ubi ungu, purple sweet potato → purple; satsumaimo → Japanese. Japanese cucumber / kyuri → cucumber (13 vs 15 kcal per 100 g, same row). Raw rows now say what they are and where the numbers come from, e.g. "Raw broccoli · USDA", "Raw leafy greens · USDA avg", "Raw sweet potato (purple flesh) · Japan MEXT"; typed names show first: "Siew pak choy · raw leafy greens · USDA avg".
