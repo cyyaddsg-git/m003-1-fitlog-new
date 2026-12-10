@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.71';
+  const VERSION = '2.5.72';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2307,7 +2307,7 @@
     const list = (title, l) => (l.length ? `<div class="eyebrow">${esc(title)}</div><div class="card flist">${l.map(row).join('')}</div>` : '');
     $('#nextBody').innerHTML = `<div class="card nstat"><div class="nbar">${bar}</div><div class="nlg">${lg}</div><p class="nmsg">${esc(x.text)}</p>${x.logBtn ? '<button class="btn primary" type="button" id="nextLog">Log a meal</button>' : ''}</div>`
       + list(x.ih, x.ideas ? x.ideas() : []) + list(x.sh, x.snacks ? x.snacks() : [])
-      + '<button class="gcbtn" type="button" id="factsBtn"><span>🥗</span><em>Healthy facts<small>Flours · Berries · Vitamins · Sugar</small></em><b>›</b></button>'
+      + '<button class="gcbtn" type="button" id="factsBtn"><span>🥗</span><em>Healthy facts<small>Flours · Berries · Vitamins · Sugar · Fats</small></em><b>›</b></button>'
       + `<div class="nfoot">Worked out on your phone from what's left today; no AI. Restaurant and label values are published ones; the rest are estimates. Tap one to put it in Log meal; nothing is logged until you add it.</div>`;
     closeSheets(); $('#nextSheet').hidden = false;
   }
@@ -2345,6 +2345,15 @@
     sweet: [[1, 'Allulose', 40, '0', '0.7×', 'Bloating if a lot'], [2, 'Monk fruit', 0, '0', '200×', 'Packs mostly erythritol'],
       [2, 'Stevia', 0, '0', '250×', 'Bitter aftertaste'], [4, 'Erythritol', 20, '0', '0.7×', 'Clotting study'],
       [5, 'Dextrose', '~390', '100+', '0.7×', 'Raises blood sugar', 1]],
+    // Fats (2.5.72), for high LDL: saturated fat per usual portion, USDA SR Legacy. Portion weights: oil tbsp 13.6 g, butter 14.2 g,
+    // ghee 12.8 g, desiccated coconut 2 tbsp 10 g, coconut water 1 cup 240 g, egg 50 g. Day's limit 13 g (≈6% of 2,000 kcal, AHA).
+    // [name, portion, saturated fat g, cholesterol mg]
+    fats: [['Prawns', '100 g', 0.1, 161], ['Coconut water', '1 cup', 0.4, 0], ['Chicken breast, no skin', '100 g', 0.6, 73], ['Canola oil', '1 tbsp', 1.0, 0],
+      ['Tofu, firm', '100 g', 1.3, 0], ['Lean beef / pork', '100 g', 1.5, 60], ['Egg', '1 egg', 1.6, 186], ['Olive oil', '1 tbsp', 1.9, 0],
+      ['Salmon', '100 g', 3.1, 55], ['Milk chocolate', '20 g', 3.7, 5], ['Chicken thigh, with skin', '100 g', 4.5, 98],
+      ['Dark chocolate 70–85%', '20 g', 4.9, 1], ['Desiccated coconut', '2 tbsp', 5.7, 0], ['Palm oil', '1 tbsp', 6.7, 0], ['Butter', '1 tbsp', 7.3, 31],
+      ['Beef mince, 20% fat', '100 g', 7.6, 71], ['Ghee', '1 tbsp', 7.7, 38], ['Coconut oil', '1 tbsp', 11.2, 0], ['Pork belly', '100 g', 19.3, 72],
+      ['Santan (coconut milk)', '100 ml', 21.1, 0]],
   };
   const FACT_IMG = (k) => `/app-kcal/facts/${k}.jpg`;
   let factTab = 0;
@@ -2368,6 +2377,11 @@
         + h('0-kcal sweeteners', 'most recommended first · per 100 g · sweetness vs sugar')
         + `<div class="card"><table class="ftab sweet"><tr><th></th><th>kcal</th><th>GI</th><th>Sweet</th><th>Watch</th></tr>${FACTS.sweet.map((r) => `<tr><td><span class="fnm"><span class="rk${r[6] ? ' bad' : ''}">${r[0]}</span>${esc(r[1])}</span></td><td${r[2] === 0 ? ' class="fb"' : ''}>${esc(String(r[2]))}</td><td class="${r[6] ? 'no' : 'fb'}">${esc(r[3])}</td><td>${esc(r[4])}</td><td class="wt${r[6] ? ' no' : ''}">${esc(r[5])}</td></tr>`).join('')}</table>`
         + src('Monk fruit and stevia: pure extract, equal rank. Dextrose / maltodextrin: filler in many "0 kcal" packets (under 5 kcal a packet rounds to 0). Erythritol: a 2023 study linked high blood levels to clotting, still debated. WHO 2023: no sweetener helps long-term weight loss.<br>Sources: USDA, FDA, WHO, University of Sydney GI database, Nature Medicine 2023.') + '</div>',
+      () => h('Saturated fat · for high LDL', 'per usual portion · lowest first · bar: share of a day\'s limit (13 g)')
+        + `<div class="card"><table class="ftab fats"><tr><th></th><th>Sat fat</th><th>Day's limit</th><th>Chol.*</th></tr>${FACTS.fats.slice().sort((a, b) => a[2] - b[2]).map((r, i) => {
+          const pc = Math.round((r[2] / 13) * 100); const bad = pc > 50;
+          return `<tr><td><span class="fnm"><span class="rk${bad ? ' bad' : ''}">${i + 1}</span><span>${esc(r[0])}<small>${esc(r[1])}</small></span></span></td><td class="${bad ? 'no' : pc < 10 ? 'fb' : ''}">${r[2]} g</td><td><span class="fbar"><i class="${bad ? 'r' : ''}" style="width:${Math.min(pc, 100) * 0.42}px"></i><em>${pc}%</em></span></td><td>${r[3] ? r[3] + ' mg' : '0'}</td></tr>`; }).join('')}</table>`
+        + src('* Cholesterol in food does not directly become LDL. Saturated fat is the main thing that raises LDL: keep it under ~6% of kcal (13 g on 2,000 kcal). Chicken: the skin holds the fat. Egg white has none. Coconut and palm have no cholesterol but still raise LDL. Chocolate: look for cocoa butter, not vegetable fat. Processed meats: keep rare.<br>Sources: USDA, American Heart Association.') + '</div>',
     ][factTab]();
     $('#factsBody').scrollTop = 0;
   }
