@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.71
+agent: Claude
+change: Potato and sweet potato fixed. Typing "potato" showed sweet potato (there was no potato row); now Potato (white, raw) comes first. Sweet potato split by colour, since they differ a lot: Sweet potato (orange flesh) 86 kcal / 100 g (USDA), Sweet potato (purple flesh) 123 kcal and Japanese sweet potato (purple skin · yellow flesh) 126 kcal (Japan's official food table, 8th ed. 2023). Also found by: kentang → potato; ubi keledek → orange; ubi ungu, purple sweet potato → purple; satsumaimo → Japanese.
+
 version: v2.5.70
 agent: Claude
 change: Raw foods in search, per 100 g from USDA with a usual portion: leafy greens, broccoli, carrot, tomato, capsicum, cucumber, mushroom, pumpkin, sweet potato, edamame, berries, banana, apple, avocado, chia seeds, egg. One row covers many names: typing siew pak choy, spinach, kailan, kangkong, choy sum, lettuce… shows "Siew pak choy (leafy greens)"; blueberry / strawberry / raspberry → berries; bell pepper → capsicum; ubi keledek → sweet potato; telur → egg. Raw rows come first in the list. Typing and tapping Analyse still goes to the AI, which now also gets the matching raw row as a hint.
