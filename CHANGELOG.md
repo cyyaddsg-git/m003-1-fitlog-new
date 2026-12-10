@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.69
+agent: Claude
+change: Healthy facts: new Sugar tab. Sugars per 100 g (white, brown, coconut, molasses): kcal, GI, iron, potassium, calcium; note that a teaspoon of molasses gives only about 0.3 mg iron. 0-kcal sweeteners ranked, most recommended first: 1 allulose, 2 monk fruit and stevia (pure extract, equal), 4 erythritol (2023 clotting study), 5 dextrose / maltodextrin in red (filler in "0 kcal" packets; raises blood sugar). Columns: kcal, GI, sweetness vs sugar, one-line "watch". Sources: USDA, FDA, WHO, University of Sydney GI database, Nature Medicine 2023.
+
 version: v2.5.68
 agent: Claude
 change: Healthy facts, a page inside Smart suggestion (tap "Healthy facts" at the bottom). Three tabs, numbers only: Flours (almond vs oat flour per 100 g), Berries (blueberry vs raspberry vs blackberry: kcal, carbs, fibre, sugar, protein, then vitamin C, vitamin K, manganese and anthocyanins) and Vitamin stars (A, B3, C, D, E: a photo of the best everyday food, amount per 100 g and % of daily need). Best value in each column in teal. All values from USDA FoodData Central and the USDA flavonoid database; photos from Wikimedia Commons, credited on the page.

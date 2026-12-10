@@ -214,3 +214,7 @@ Script only, no AI call (free, instant, offline). Today only; hidden on past day
 - Vitamin stars: A sweet potato baked 961 µg (107%), B3 chicken breast roasted 13.7 mg (86%), C guava 228 mg (253%), D farmed salmon cooked 13.1 µg (66%), E almonds 25.6 mg (171%). % of FDA daily values (A 900 µg, B3 16 mg, C 90 mg, D 20 µg, E 15 mg). Star foods: easy to buy in SG / MY, not supplements.
 - Photos: Wikimedia Commons (CC0 / CC BY-SA), cropped to 400×240 (cards) or 96×96 (berry thumbs), stored in app-kcal/facts/, credited at the bottom of the Berries and Vitamins tabs.
 - Nothing in it reads the log; numbers are fixed. New facts = a new tab.
+
+### Sugar tab (2.5.69)
+- Sugars (per 100 g, least recommended first): white 387 kcal GI 65; brown 380, GI 64; coconut ~380 (labels; no USDA record), GI 54 (University of Sydney); molasses 290, GI 55. Iron / potassium / calcium from USDA SR Legacy (169655, 168833, 168820); coconut minerals shown as "—". Footnote: a teaspoon of molasses ≈ 0.3 mg iron.
+- 0-kcal sweeteners, ranked most recommended first: 1 allulose (40 kcal / 100 g, FDA 0.4 kcal/g; bloating if a lot), 2 monk fruit and 2 stevia (pure extract, equal rank), 4 erythritol (20 kcal / 100 g; 2023 Nature Medicine clotting study), 5 dextrose / maltodextrin (in red: GI 100+, filler in "0 kcal" packets). Columns: kcal, GI, sweetness vs sugar, one short "Watch" note. One-line footnote; WHO 2023: no sweetener helps long-term weight loss.

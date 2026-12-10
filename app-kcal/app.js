@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.68';
+  const VERSION = '2.5.69';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2275,7 +2275,7 @@
     const list = (title, l) => (l.length ? `<div class="eyebrow">${esc(title)}</div><div class="card flist">${l.map(row).join('')}</div>` : '');
     $('#nextBody').innerHTML = `<div class="card nstat"><div class="nbar">${bar}</div><div class="nlg">${lg}</div><p class="nmsg">${esc(x.text)}</p>${x.logBtn ? '<button class="btn primary" type="button" id="nextLog">Log a meal</button>' : ''}</div>`
       + list(x.ih, x.ideas ? x.ideas() : []) + list(x.sh, x.snacks ? x.snacks() : [])
-      + '<button class="gcbtn" type="button" id="factsBtn"><span>🥗</span><em>Healthy facts<small>Flours · Berries · Vitamins</small></em><b>›</b></button>'
+      + '<button class="gcbtn" type="button" id="factsBtn"><span>🥗</span><em>Healthy facts<small>Flours · Berries · Vitamins · Sugar</small></em><b>›</b></button>'
       + `<div class="nfoot">Worked out on your phone from what's left today; no AI. Restaurant and label values are published ones; the rest are estimates. Tap one to put it in Log meal; nothing is logged until you add it.</div>`;
     closeSheets(); $('#nextSheet').hidden = false;
   }
@@ -2305,13 +2305,22 @@
       ['D', 'salmon', 'Salmon, cooked', '13.1 µg', 66, 'Bones, muscles', 'Also: egg yolk, sardines'],
       ['E', 'almonds', 'Almonds', '25.6 mg', 171, 'Protects cells', 'Also: sunflower seeds, peanuts'],
     ],
+    // Sugar (2.5.69): SR Legacy granulated 169655, brown 168833, molasses 168820. GI: University of Sydney (white 65, coconut 54),
+    // brown 64, molasses 55 (University of Wisconsin). Coconut sugar: no USDA record, kcal from labels.
+    sugars: { cols: ['kcal', 'GI', 'Iron', 'Potassium', 'Calcium'], best: ['lo', 'lo', 'hi', 'hi', 'hi'], unit: ['', '', ' mg', ' mg', ' mg'],
+      rows: [['', 'White', [387, 65, 0.05, 2, 1]], ['', 'Brown', [380, 64, 0.7, 133, 83]], ['', 'Coconut', ['~380', 54, null, null, null]], ['', 'Molasses', [290, 55, 4.7, 1460, 205]]] },
+    // 0-kcal sweeteners, most recommended first: rank, name, kcal per 100 g (FDA: allulose 0.4 kcal/g, erythritol 0.2), GI, sweetness vs sugar, watch, bad.
+    sweet: [[1, 'Allulose', 40, '0', '0.7×', 'Bloating if a lot'], [2, 'Monk fruit', 0, '0', '200×', 'Packs mostly erythritol'],
+      [2, 'Stevia', 0, '0', '250×', 'Bitter aftertaste'], [4, 'Erythritol', 20, '0', '0.7×', 'Clotting study'],
+      [5, 'Dextrose', '~390', '100+', '0.7×', 'Raises blood sugar', 1]],
   };
   const FACT_IMG = (k) => `/app-kcal/facts/${k}.jpg`;
   let factTab = 0;
   function factTable(t) {
-    const best = t.cols.map((_, j) => { const v = t.rows.map((r) => r[2][j]); return t.best[j] === 'hi' ? Math.max(...v) : Math.min(...v); });
-    const pic = (k) => (/^\p{Extended_Pictographic}/u.test(k) ? `<span class="fem">${k}</span>` : `<img src="${FACT_IMG(k)}" alt="" loading="lazy">`);
-    return `<table class="ftab"><tr><th></th>${t.cols.map((c) => `<th>${c.split('|').map(esc).join('<br>')}</th>`).join('')}</tr>${t.rows.map((r) => `<tr><td><span class="fnm">${pic(r[0])}${esc(r[1])}</span></td>${r[2].map((v, j) => `<td${v === best[j] ? ' class="fb"' : ''}>${v.toLocaleString()}${t.unit[j]}</td>`).join('')}</tr>`).join('')}</table>`;
+    const best = t.cols.map((_, j) => { const v = t.rows.map((r) => r[2][j]).filter((x) => typeof x === 'number'); return t.best[j] === 'hi' ? Math.max(...v) : Math.min(...v); });
+    const pic = (k) => (!k ? '' : /^\p{Extended_Pictographic}/u.test(k) ? `<span class="fem">${k}</span>` : `<img src="${FACT_IMG(k)}" alt="" loading="lazy">`);
+    const cell = (v, j) => (v == null ? '—' : typeof v === 'string' ? esc(v) : `${v.toLocaleString()}${t.unit[j]}`);
+    return `<table class="ftab"><tr><th></th>${t.cols.map((c) => `<th>${c.split('|').map(esc).join('<br>')}</th>`).join('')}</tr>${t.rows.map((r) => `<tr><td><span class="fnm">${pic(r[0])}${esc(r[1])}</span></td>${r[2].map((v, j) => `<td${v === best[j] ? ' class="fb"' : ''}>${cell(v, j)}</td>`).join('')}</tr>`).join('')}</table>`;
   }
   function renderFacts() {
     document.querySelectorAll('#factTabs button').forEach((b, i) => b.classList.toggle('on', i === factTab));
@@ -2323,6 +2332,10 @@
         + h('Benefits', '') + `<div class="card">${factTable(FACTS.benefits)}${src('Anthocyanins: the purple-blue pigments, measured antioxidants. Source: USDA.<br>Photos, Wikimedia Commons: Vaccinium corymbosum(01) (CC BY-SA 3.0); raspberries Dominique Lyon (CC0); blackberries Ivar Leidus (CC BY-SA 4.0).')}</div>`,
       () => h('Vitamin stars', 'best everyday food for each, per 100 g') + `<div class="vgrid">${FACTS.vitamins.map((v, i) => `<div class="vcard${i === 4 ? ' wide' : ''}"><img src="${FACT_IMG(v[1])}" alt="${esc(v[2])}" loading="lazy"><div><span class="vl">${v[0]}</span><b>${esc(v[2])}</b><p><em>${v[3]}</em> · ${v[4]}% of daily</p><small>${esc(v[5])}</small><small>${esc(v[6])}</small></div></div>`).join('')}</div>`
         + src('Daily values: A 900 µg, B3 16 mg, C 90 mg, D 20 µg, E 15 mg. Source: USDA.<br>Photos, Wikimedia Commons: sweet potato SarKaLay (CC0); chicken Infrogmation of New Orleans, salmon Petar Milošević, almonds Ivar Leidus (CC BY-SA 4.0); guava Sakurai Midori (CC BY-SA 3.0).'),
+      () => h('Sugars', 'per 100 g · GI: how fast it raises blood sugar (glucose = 100)') + `<div class="card">${factTable(FACTS.sugars)}${src('A teaspoon is about 4–7 g: a teaspoon of molasses gives about 0.3 mg iron. All four count as sugar. Coconut sugar: no USDA mineral data.')}</div>`
+        + h('0-kcal sweeteners', 'most recommended first · per 100 g · sweetness vs sugar')
+        + `<div class="card"><table class="ftab sweet"><tr><th></th><th>kcal</th><th>GI</th><th>Sweet</th><th>Watch</th></tr>${FACTS.sweet.map((r) => `<tr><td><span class="fnm"><span class="rk${r[6] ? ' bad' : ''}">${r[0]}</span>${esc(r[1])}</span></td><td${r[2] === 0 ? ' class="fb"' : ''}>${esc(String(r[2]))}</td><td class="${r[6] ? 'no' : 'fb'}">${esc(r[3])}</td><td>${esc(r[4])}</td><td class="wt${r[6] ? ' no' : ''}">${esc(r[5])}</td></tr>`).join('')}</table>`
+        + src('Monk fruit and stevia: pure extract, equal rank. Dextrose / maltodextrin: filler in many "0 kcal" packets (under 5 kcal a packet rounds to 0). Erythritol: a 2023 study linked high blood levels to clotting, still debated. WHO 2023: no sweetener helps long-term weight loss.<br>Sources: USDA, FDA, WHO, University of Sydney GI database, Nature Medicine 2023.') + '</div>',
     ][factTab]();
     $('#factsBody').scrollTop = 0;
   }
