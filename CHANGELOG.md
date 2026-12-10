@@ -8,7 +8,7 @@ change: <summary>
 
 version: v2.5.71
 agent: Claude
-change: Potato and sweet potato fixed. Typing "potato" showed sweet potato (there was no potato row); now Potato (white, raw) comes first. Sweet potato split by colour, since they differ a lot: Sweet potato (orange flesh) 86 kcal / 100 g (USDA), Sweet potato (purple flesh) 123 kcal and Japanese sweet potato (purple skin · yellow flesh) 126 kcal (Japan's official food table, 8th ed. 2023). Also found by: kentang → potato; ubi keledek → orange; ubi ungu, purple sweet potato → purple; satsumaimo → Japanese.
+change: Potato and sweet potato fixed. Typing "potato" showed sweet potato (there was no potato row); now Potato (white, raw) comes first. Sweet potato split by colour, since they differ a lot: Sweet potato (orange flesh) 86 kcal / 100 g (USDA), Sweet potato (purple flesh) 123 kcal and Japanese sweet potato (purple skin · yellow flesh) 126 kcal (Japan's official food table, 8th ed. 2023). Also found by: kentang → potato; ubi keledek → orange; ubi ungu, purple sweet potato → purple; satsumaimo → Japanese. Japanese cucumber / kyuri → cucumber (13 vs 15 kcal per 100 g, same row).
 
 version: v2.5.70
 agent: Claude

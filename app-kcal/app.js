@@ -604,7 +604,7 @@
     Berries: ['mixed berries', 'blueberry', 'blueberries', 'raspberry', 'raspberries', 'blackberry', 'blackberries', 'strawberry', 'strawberries'],
     Capsicum: ['bell pepper', 'red pepper', 'green pepper', 'yellow pepper', 'peppers'],
     Broccoli: ['brocolli', 'brocoli'], Carrot: ['carrots', 'lobak merah'], Tomato: ['tomatoes', 'cherry tomato', 'cherry tomatoes'],
-    Cucumber: ['cucumbers', 'timun'], Mushroom: ['mushrooms', 'button mushroom', 'white mushroom'], Pumpkin: ['labu'],
+    Cucumber: ['cucumbers', 'timun', 'japanese cucumber', 'kyuri', 'timun jepun'], Mushroom: ['mushrooms', 'button mushroom', 'white mushroom'], Pumpkin: ['labu'],
     Potato: ['potatoes', 'white potato', 'kentang'],
     'Sweet potato (orange flesh)': ['orange sweet potato', 'ubi keledek', 'keledek'],
     'Sweet potato (purple flesh)': ['purple sweet potato', 'ubi ungu', 'okinawan sweet potato', 'murasaki'],
