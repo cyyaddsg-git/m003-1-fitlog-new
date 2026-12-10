@@ -600,16 +600,16 @@
   // Raw foods (2.5.70): one generic row answers many names. Typing an alias shows the row under that name,
   // e.g. "siew pak choy" → "Siew pak choy (leafy greens)"; the AI gets the row as LIBRARY_CONTEXT too.
   const RAW_ALIAS = {
-    'Leafy greens': ['spinach', 'baby spinach', 'bayam', 'siew pak choy', 'pak choy', 'bok choy', 'nai bai', 'choy sum', 'cai xin', 'kailan', 'kai lan', 'gai lan', 'kangkong', 'water spinach', 'lettuce', 'romaine', 'watercress', 'sweet potato leaves', 'greens'],
-    Berries: ['mixed berries', 'blueberry', 'blueberries', 'raspberry', 'raspberries', 'blackberry', 'blackberries', 'strawberry', 'strawberries'],
-    Capsicum: ['bell pepper', 'red pepper', 'green pepper', 'yellow pepper', 'peppers'],
-    Broccoli: ['brocolli', 'brocoli'], Carrot: ['carrots', 'lobak merah'], Tomato: ['tomatoes', 'cherry tomato', 'cherry tomatoes'],
-    Cucumber: ['cucumbers', 'timun', 'japanese cucumber', 'kyuri', 'timun jepun'], Mushroom: ['mushrooms', 'button mushroom', 'white mushroom'], Pumpkin: ['labu'],
-    Potato: ['potatoes', 'white potato', 'kentang'],
-    'Sweet potato (orange flesh)': ['orange sweet potato', 'ubi keledek', 'keledek'],
-    'Sweet potato (purple flesh)': ['purple sweet potato', 'ubi ungu', 'okinawan sweet potato', 'murasaki'],
-    'Japanese sweet potato (purple skin · yellow flesh)': ['satsumaimo', 'yellow sweet potato'], 'Chia seeds': ['chia'], Banana: ['bananas', 'pisang'],
-    Apple: ['apples'], Avocado: ['avocados', 'avo'], Egg: ['eggs', 'telur'],
+    'Raw leafy greens · USDA avg': ['spinach', 'baby spinach', 'bayam', 'siew pak choy', 'pak choy', 'bok choy', 'nai bai', 'choy sum', 'cai xin', 'kailan', 'kai lan', 'gai lan', 'kangkong', 'water spinach', 'lettuce', 'romaine', 'watercress', 'sweet potato leaves', 'greens'],
+    'Raw berries · USDA avg': ['mixed berries', 'blueberry', 'blueberries', 'raspberry', 'raspberries', 'blackberry', 'blackberries', 'strawberry', 'strawberries'],
+    'Raw capsicum · USDA avg': ['bell pepper', 'red pepper', 'green pepper', 'yellow pepper', 'peppers'],
+    'Raw broccoli · USDA': ['brocolli', 'brocoli'], 'Raw carrot · USDA': ['carrots', 'lobak merah'], 'Raw tomato · USDA': ['tomatoes', 'cherry tomato', 'cherry tomatoes'],
+    'Raw cucumber · USDA': ['cucumbers', 'timun', 'japanese cucumber', 'kyuri', 'timun jepun'], 'Raw mushroom · USDA': ['mushrooms', 'button mushroom', 'white mushroom'], 'Raw pumpkin · USDA': ['labu'],
+    'Raw potato · USDA': ['potatoes', 'white potato', 'kentang'],
+    'Raw sweet potato (orange flesh) · USDA': ['orange sweet potato', 'ubi keledek', 'keledek'],
+    'Raw sweet potato (purple flesh) · Japan MEXT': ['purple sweet potato', 'ubi ungu', 'okinawan sweet potato', 'murasaki'],
+    'Raw Japanese sweet potato (purple skin · yellow flesh) · Japan MEXT': ['satsumaimo', 'yellow sweet potato'], 'Chia seeds (dried) · USDA': ['chia'], 'Raw banana · USDA': ['bananas', 'pisang'],
+    'Raw apple · USDA': ['apples'], 'Raw avocado · USDA': ['avocados', 'avo'], 'Raw egg · USDA': ['eggs', 'telur'],
   };
   const RAW_ROW = (item) => HOST_FOODS.findIndex((e) => e.item === item && /^Raw - /.test(e.cat));
   function rawAliasHits(q) { // typed segment → [{ i, alias }] (one alias per row)
@@ -1249,10 +1249,10 @@
       const words = q.split(/\s+/).filter(Boolean);
       const hit = (name) => words.every((w) => name.toLowerCase().includes(w));
       const named = [...mine, ...host].filter((f) => hit(f.name));
-      const rawFirst = named.some((f) => /^host-\d+$/.test(f.id) && /^Raw - /.test(HOST_FOODS[+f.id.slice(5)].cat || '') && f.name.toLowerCase().startsWith(q));
-      const raw = rawAliasHits(q).filter((a) => !named.includes(host[a.i]) && (a.whole || !rawFirst)).map((a) => ({ ...host[a.i], name: /\(/.test(host[a.i].name) ? `${cap(a.alias)} · ${host[a.i].name.toLowerCase()}` : `${cap(a.alias)} (${host[a.i].name.toLowerCase()})` }));
+      const rawFirst = named.some((f) => /^host-\d+$/.test(f.id) && /^Raw - /.test(HOST_FOODS[+f.id.slice(5)].cat || '') && f.name.toLowerCase().replace(/^raw /, '').startsWith(q));
+      const raw = rawAliasHits(q).filter((a) => !named.includes(host[a.i]) && (a.whole || !rawFirst)).map((a) => ({ ...host[a.i], name: `${cap(a.alias)} · ${host[a.i].name.charAt(0).toLowerCase()}${host[a.i].name.slice(1)}` }));
       const isRaw = (f) => /^host-\d+$/.test(f.id) && /^Raw - /.test(HOST_FOODS[+f.id.slice(5)].cat || '');
-      const starts = (f) => (f.name.toLowerCase().startsWith(q) ? 0 : 1);
+      const starts = (f) => (f.name.toLowerCase().replace(/^raw /, '').startsWith(q) ? 0 : 1);
       const rawNamed = named.filter(isRaw).sort((a, b) => starts(a) - starts(b));
       const foods = [...raw, ...rawNamed, ...named.filter((f) => !isRaw(f))].slice(0, 8).map((f) => ({ kind: 'food', f }));
       // "grains" / "g&c" → the bowl form; "subway" → the sub builder (not their single components)
