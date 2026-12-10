@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.70';
+  const VERSION = '2.5.71';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -600,20 +600,23 @@
   // Raw foods (2.5.70): one generic row answers many names. Typing an alias shows the row under that name,
   // e.g. "siew pak choy" → "Siew pak choy (leafy greens)"; the AI gets the row as LIBRARY_CONTEXT too.
   const RAW_ALIAS = {
-    'Leafy greens': ['spinach', 'baby spinach', 'bayam', 'siew pak choy', 'pak choy', 'bok choy', 'nai bai', 'choy sum', 'cai xin', 'kailan', 'kai lan', 'gai lan', 'kangkong', 'water spinach', 'lettuce', 'romaine', 'watercress', 'sweet potato leaves', 'greens'],
-    Berries: ['mixed berries', 'blueberry', 'blueberries', 'raspberry', 'raspberries', 'blackberry', 'blackberries', 'strawberry', 'strawberries'],
-    Capsicum: ['bell pepper', 'red pepper', 'green pepper', 'yellow pepper', 'peppers'],
-    Broccoli: ['brocolli', 'brocoli'], Carrot: ['carrots', 'lobak merah'], Tomato: ['tomatoes', 'cherry tomato', 'cherry tomatoes'],
-    Cucumber: ['cucumbers', 'timun'], Mushroom: ['mushrooms', 'button mushroom', 'white mushroom'], Pumpkin: ['labu'],
-    'Sweet potato': ['sweet potatoes', 'ubi keledek', 'keledek'], 'Chia seeds': ['chia'], Banana: ['bananas', 'pisang'],
-    Apple: ['apples'], Avocado: ['avocados', 'avo'], Egg: ['eggs', 'telur'],
+    'Raw leafy greens · USDA avg': ['spinach', 'baby spinach', 'bayam', 'siew pak choy', 'pak choy', 'bok choy', 'nai bai', 'choy sum', 'cai xin', 'kailan', 'kai lan', 'gai lan', 'kangkong', 'water spinach', 'lettuce', 'romaine', 'watercress', 'sweet potato leaves', 'greens'],
+    'Raw berries · USDA avg': ['mixed berries', 'blueberry', 'blueberries', 'raspberry', 'raspberries', 'blackberry', 'blackberries', 'strawberry', 'strawberries'],
+    'Raw capsicum · USDA avg': ['bell pepper', 'red pepper', 'green pepper', 'yellow pepper', 'peppers'],
+    'Raw broccoli · USDA': ['brocolli', 'brocoli'], 'Raw carrot · USDA': ['carrots', 'lobak merah'], 'Raw tomato · USDA': ['tomatoes', 'cherry tomato', 'cherry tomatoes'],
+    'Raw cucumber · USDA': ['cucumbers', 'timun', 'japanese cucumber', 'kyuri', 'timun jepun'], 'Raw mushroom · USDA': ['mushrooms', 'button mushroom', 'white mushroom'], 'Raw pumpkin · USDA': ['labu'],
+    'Raw potato · USDA': ['potatoes', 'white potato', 'kentang'],
+    'Raw sweet potato (orange flesh) · USDA': ['orange sweet potato', 'ubi keledek', 'keledek'],
+    'Raw sweet potato (purple flesh) · Japan MEXT': ['purple sweet potato', 'ubi ungu', 'okinawan sweet potato', 'murasaki'],
+    'Raw Japanese sweet potato (purple skin · yellow flesh) · Japan MEXT': ['satsumaimo', 'yellow sweet potato'], 'Chia seeds (dried) · USDA': ['chia'], 'Raw banana · USDA': ['bananas', 'pisang'],
+    'Raw apple · USDA': ['apples'], 'Raw avocado · USDA': ['avocados', 'avo'], 'Raw egg · USDA': ['eggs', 'telur'],
   };
   const RAW_ROW = (item) => HOST_FOODS.findIndex((e) => e.item === item && /^Raw - /.test(e.cat));
   function rawAliasHits(q) { // typed segment → [{ i, alias }] (one alias per row)
     const t = String(q || '').trim().toLowerCase(); if (t.length < 3) return [];
     return Object.entries(RAW_ALIAS).map(([item, al]) => {
-      const a = al.find((x) => (t.length >= 3 && x.startsWith(t)) || new RegExp(`(^|[^a-z])${x}([^a-z]|$)`).test(t));
-      return a ? { i: RAW_ROW(item), alias: a } : null;
+      const whole = al.find((x) => new RegExp(`(^|[^a-z])${x}([^a-z]|$)`).test(t)); const a = whole || al.find((x) => x.startsWith(t));
+      return a ? { i: RAW_ROW(item), alias: a, whole: !!whole } : null;
     }).filter((x) => x && x.i >= 0);
   }
   const fmtFood = (e) => `${e.brand ? e.brand + ' ' : ''}${e.item} | ${e.serving || [e.qty, e.unit].filter(Boolean).join(' ') || '1 serving'}${e.portion ? ` (usual portion: ${e.portion})` : ''} | ${Math.round(num(e.kcal))} kcal, P ${r1(e.p)}, F ${r1(e.f)}, C ${r1(e.c)}, Su ${e.suNA ? '?' : r1(e.su) + ((e.est || []).includes('su') ? ' (est)' : '')}, Fb ${e.fbNA ? '?' : r1(e.fb) + ((e.est || []).includes('fb') ? ' (est)' : '')}`;
@@ -1246,9 +1249,12 @@
       const words = q.split(/\s+/).filter(Boolean);
       const hit = (name) => words.every((w) => name.toLowerCase().includes(w));
       const named = [...mine, ...host].filter((f) => hit(f.name));
-      const raw = rawAliasHits(q).filter((a) => !named.includes(host[a.i])).map((a) => ({ ...host[a.i], name: `${cap(a.alias)} (${host[a.i].name.toLowerCase()})` }));
+      const rawFirst = named.some((f) => /^host-\d+$/.test(f.id) && /^Raw - /.test(HOST_FOODS[+f.id.slice(5)].cat || '') && f.name.toLowerCase().replace(/^raw /, '').startsWith(q));
+      const raw = rawAliasHits(q).filter((a) => !named.includes(host[a.i]) && (a.whole || !rawFirst)).map((a) => ({ ...host[a.i], name: `${cap(a.alias)} · ${host[a.i].name.charAt(0).toLowerCase()}${host[a.i].name.slice(1)}` }));
       const isRaw = (f) => /^host-\d+$/.test(f.id) && /^Raw - /.test(HOST_FOODS[+f.id.slice(5)].cat || '');
-      const foods = [...raw, ...named.filter(isRaw), ...named.filter((f) => !isRaw(f))].slice(0, 8).map((f) => ({ kind: 'food', f }));
+      const starts = (f) => (f.name.toLowerCase().replace(/^raw /, '').startsWith(q) ? 0 : 1);
+      const rawNamed = named.filter(isRaw).sort((a, b) => starts(a) - starts(b));
+      const foods = [...raw, ...rawNamed, ...named.filter((f) => !isRaw(f))].slice(0, 8).map((f) => ({ kind: 'food', f }));
       // "grains" / "g&c" → the bowl form; "subway" → the sub builder (not their single components)
       const RX = [{ kind: 'gc', only: /^(g\s*&\s*c|gnc|grains?( (&|and|n) ?(co)?)?)\.?$/, word: 'grains & co', pre: /^Grains & Co / },
         { kind: 'sw', only: /^subway$/, word: 'subway', pre: /^Subway / },
