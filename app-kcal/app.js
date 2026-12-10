@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.69';
+  const VERSION = '2.5.70';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -597,6 +597,25 @@
     }).filter((e) => e.item);
   }
   const HOST_FOODS = parseHostCsv();
+  // Raw foods (2.5.70): one generic row answers many names. Typing an alias shows the row under that name,
+  // e.g. "siew pak choy" → "Siew pak choy (leafy greens)"; the AI gets the row as LIBRARY_CONTEXT too.
+  const RAW_ALIAS = {
+    'Leafy greens': ['spinach', 'baby spinach', 'bayam', 'siew pak choy', 'pak choy', 'bok choy', 'nai bai', 'choy sum', 'cai xin', 'kailan', 'kai lan', 'gai lan', 'kangkong', 'water spinach', 'lettuce', 'romaine', 'watercress', 'sweet potato leaves', 'greens'],
+    Berries: ['mixed berries', 'blueberry', 'blueberries', 'raspberry', 'raspberries', 'blackberry', 'blackberries', 'strawberry', 'strawberries'],
+    Capsicum: ['bell pepper', 'red pepper', 'green pepper', 'yellow pepper', 'peppers'],
+    Broccoli: ['brocolli', 'brocoli'], Carrot: ['carrots', 'lobak merah'], Tomato: ['tomatoes', 'cherry tomato', 'cherry tomatoes'],
+    Cucumber: ['cucumbers', 'timun'], Mushroom: ['mushrooms', 'button mushroom', 'white mushroom'], Pumpkin: ['labu'],
+    'Sweet potato': ['sweet potatoes', 'ubi keledek', 'keledek'], 'Chia seeds': ['chia'], Banana: ['bananas', 'pisang'],
+    Apple: ['apples'], Avocado: ['avocados', 'avo'], Egg: ['eggs', 'telur'],
+  };
+  const RAW_ROW = (item) => HOST_FOODS.findIndex((e) => e.item === item && /^Raw - /.test(e.cat));
+  function rawAliasHits(q) { // typed segment → [{ i, alias }] (one alias per row)
+    const t = String(q || '').trim().toLowerCase(); if (t.length < 3) return [];
+    return Object.entries(RAW_ALIAS).map(([item, al]) => {
+      const a = al.find((x) => (t.length >= 3 && x.startsWith(t)) || new RegExp(`(^|[^a-z])${x}([^a-z]|$)`).test(t));
+      return a ? { i: RAW_ROW(item), alias: a } : null;
+    }).filter((x) => x && x.i >= 0);
+  }
   const fmtFood = (e) => `${e.brand ? e.brand + ' ' : ''}${e.item} | ${e.serving || [e.qty, e.unit].filter(Boolean).join(' ') || '1 serving'}${e.portion ? ` (usual portion: ${e.portion})` : ''} | ${Math.round(num(e.kcal))} kcal, P ${r1(e.p)}, F ${r1(e.f)}, C ${r1(e.c)}, Su ${e.suNA ? '?' : r1(e.su) + ((e.est || []).includes('su') ? ' (est)' : '')}, Fb ${e.fbNA ? '?' : r1(e.fb) + ((e.est || []).includes('fb') ? ' (est)' : '')}`;
   // LIBRARY_CONTEXT: only the few saved / default foods whose names match the typed text (none for a
   // photo with no text). Picked foods are chips and never reach the AI, so this only covers foods typed by hand.
@@ -607,7 +626,11 @@
     const hits = [...myFoods.slice().reverse(), ...HOST_FOODS].map((e) => {
       const nw = libWords(`${e.brand || ''} ${e.item}`); const m = nw.filter((w) => words.has(w)).length;
       return { e, m, s: nw.length ? m / nw.length : 0 };
-    }).filter((x) => x.m && x.s >= 0.5).sort((a, b) => b.s - a.s || b.m - a.m).slice(0, 10).map((x) => x.e);
+    }).filter((x) => x.m && x.s >= 0.5).sort((a, b) => b.s - a.s || b.m - a.m).map((x) => x.e);
+    const low = String(text).toLowerCase();
+    Object.entries(RAW_ALIAS).forEach(([item, al]) => { const i = RAW_ROW(item);
+      if (i >= 0 && !hits.includes(HOST_FOODS[i]) && al.some((x) => new RegExp(`(^|[^a-z])${x}([^a-z]|$)`).test(low))) hits.unshift(HOST_FOODS[i]); });
+    hits.splice(10);
     return (hits.length ? '\n\nLIBRARY_CONTEXT (item | serving | values per that serving; ? = not published, estimate it):\n' + hits.map(fmtFood).join('\n') : '');
   }
 
@@ -1095,7 +1118,7 @@
   //   perG = values per 1 g|ml (when the weight is known), perP = values per 1 portion,
   //   pName / pW = the natural logging unit ("slice", 30) — from the row's Portion, or its Size.
   const SING = { pcs: 'piece', pc: 'piece', pieces: 'piece', serv: 'serving', servings: 'serving', slices: 'slice', biscuits: 'biscuit', cookies: 'cookie', scoops: 'scoop', sachets: 'sachet', packs: 'pack', cans: 'can', bottles: 'bottle', glasses: 'glass', cups: 'cup', bags: 'bag' };
-  const PLUR = { piece: 'pieces', serving: 'servings', slice: 'slices', biscuit: 'biscuits', cookie: 'cookies', scoop: 'scoops', sachet: 'sachets', pack: 'packs', can: 'cans', bottle: 'bottles', glass: 'glasses', cup: 'cups', bag: 'bags', tbsp: 'tbsp' };
+  const PLUR = { piece: 'pieces', serving: 'servings', slice: 'slices', biscuit: 'biscuits', cookie: 'cookies', scoop: 'scoops', sachet: 'sachets', pack: 'packs', can: 'cans', bottle: 'bottles', glass: 'glasses', cup: 'cups', bag: 'bags', tbsp: 'tbsp', tomato: 'tomatoes', potato: 'potatoes' };
   function parseSize(str) { // "100g" · "1 can (250ml)" · "3 pcs" · "1 sachet (2 pcs)" · "1 serv (28g)"
     const t = String(str || '').trim(); const o = {};
     let m = t.match(/^(\d+(?:\.\d+)?)\s*(g|ml)$/i); if (m) return { w: +m[1], unit: m[2].toLowerCase() };
@@ -1222,7 +1245,10 @@
     else {
       const words = q.split(/\s+/).filter(Boolean);
       const hit = (name) => words.every((w) => name.toLowerCase().includes(w));
-      const foods = [...mine, ...host].filter((f) => hit(f.name)).slice(0, 8).map((f) => ({ kind: 'food', f }));
+      const named = [...mine, ...host].filter((f) => hit(f.name));
+      const raw = rawAliasHits(q).filter((a) => !named.includes(host[a.i])).map((a) => ({ ...host[a.i], name: `${cap(a.alias)} (${host[a.i].name.toLowerCase()})` }));
+      const isRaw = (f) => /^host-\d+$/.test(f.id) && /^Raw - /.test(HOST_FOODS[+f.id.slice(5)].cat || '');
+      const foods = [...raw, ...named.filter(isRaw), ...named.filter((f) => !isRaw(f))].slice(0, 8).map((f) => ({ kind: 'food', f }));
       // "grains" / "g&c" → the bowl form; "subway" → the sub builder (not their single components)
       const RX = [{ kind: 'gc', only: /^(g\s*&\s*c|gnc|grains?( (&|and|n) ?(co)?)?)\.?$/, word: 'grains & co', pre: /^Grains & Co / },
         { kind: 'sw', only: /^subway$/, word: 'subway', pre: /^Subway / },
