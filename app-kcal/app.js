@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.72';
+  const VERSION = '2.5.73';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2135,6 +2135,12 @@
   // Tapping an idea puts it in the Log basket; nothing is logged until Add.
   const hourOf = (d) => d.getHours() + d.getMinutes() / 60;
   // [name, kcal, P, F, C, Su, Fb, hawker, morning] — complete meals, typical portions, Koala estimates. At most one hawker dish per list.
+  // Muscle build (2.5.73): fuller plates, only offered when the day's goal is muscle build. Estimates.
+  const EAT_OUT_BUILD = [
+    ['Steamed chicken rice, regular + egg', 680, 38, 22, 80, 2, 1, 1], ['Sliced fish soup + rice + extra fish', 600, 48, 9, 72, 2, 2, 1],
+    ['Yong tau foo dry, 8 pcs + noodles', 620, 32, 16, 80, 6, 5, 1], ['Teriyaki chicken don, full rice', 690, 36, 14, 100, 12, 2, 0],
+    ['Salmon poke bowl, full rice', 640, 34, 18, 82, 7, 4, 0],
+  ];
   const EAT_OUT = [
     ['Sliced fish soup + rice', 480, 33, 7, 70, 2, 2, 1], ['Sliced fish soup + half rice', 360, 32, 7, 42, 2, 2, 1],
     ['Yong tau foo clear soup, 6 pcs + bee hoon', 430, 24, 10, 55, 4, 4, 1], ['Steamed chicken rice, skin off, less rice', 450, 32, 11, 55, 1, 1, 1],
@@ -2158,6 +2164,8 @@
   const SNACKS = {
     light: [['Cucumber sticks, 1 cup', 16, 0.7, 0.1, 3.8, 1.7, 0.5], ['Plain tea or Teh O kosong', 2, 0, 0, 0.4, 0, 0], ['Boiled egg ×1', 75, 6.3, 5.3, 0.6, 0.6, 0]],
     fine: [['Boiled eggs ×2', 150, 12.6, 10.6, 1.2, 1.2, 0], ['Unsweetened soy milk, 1 bottle', 110, 9, 5, 6, 1, 2], ['Apple + 10 almonds', 150, 3, 6.3, 24, 17, 5]],
+    // Muscle build (2.5.73): bigger snacks, ~250 kcal.
+    build: [['Greek yoghurt 170 g + granola 30 g', 265, 20, 9, 26, 12, 2], ['Milk 250 ml + banana', 265, 9.6, 9.3, 39, 26, 3], ['Peanut butter toast, 2 slices', 235, 11, 10, 27, 4, 5]],
   };
   const TIPS = ['A protein-rich breakfast keeps you full for longer.', 'Start fresh with a glass of water.', "Eggs, yogurt or tofu in the morning make the day's protein easier."];
   const LIB_CATS = ['Protein Whey', 'Dairy', 'Ready-to-Eat', 'Superfoods'];
@@ -2201,7 +2209,9 @@
     const left = Math.max(0, Math.round(R.kcal)); const late = h >= 20;
     const day = (log[dayKey()] || []).filter((x) => x.at).sort((a, b) => String(a.at).localeCompare(String(b.at)));
     const last = day[day.length - 1]; const since = last ? (now - new Date(last.at)) / 36e5 : null;
-    const x = { t, e, R, h, left, fr };
+    // Goal (2.5.73): fat loss keeps the original wording; maintain / muscle build get their own where it matters.
+    const g = goalOn(dayKey()) || 'cut'; const B = g === 'build';
+    const x = { t, e, R, h, left, fr, g, B };
     const say = (ic, hint, text, more = {}) => Object.assign(x, { ic, hint, text }, more);
     const ideas = (mode, ih) => ({ ideas: () => mealIdeas(x, mode), ih });
     const snacks = (kind, sh) => ({ snacks: () => snackPicks(x, kind), sh });
@@ -2209,9 +2219,11 @@
       if (h < 12) { const tip = TIPS[Math.floor(now / 864e5) % TIPS.length]; return say('🌅', tip, tip, ideas('am', 'Protein-rich breakfast ideas')); }
       return say('🍽️', 'Nothing logged yet today', 'Nothing logged yet today. Had something? Log it when you can 🙂', { logBtn: true });
     }
+    if (B && R.kcal < -50 && -R.kcal <= 300) return say('💪', 'A little over · fine for building', "A little over today, and that's fine when building muscle.");
     if (R.kcal < -50) { const a = -R.kcal <= 300 ? 'A little over' : 'Over'; return say('🌱', `${a} today, that's okay`, `${a} today, and that's okay. Tomorrow's a fresh day.`); }
     if (R.kcal <= 50) return say('😊', 'Right on target today', 'Right on target today 🙂');
     if (h >= 19 && since != null && since >= 6) return say('🍽️', `Nothing logged since ${timeOf(last)}`, `Nothing logged since ${timeOf(last)}. Had something since?`, { logBtn: true });
+    if (left < 250 && B) return say('🥛', `${left} kcal to go · protein snack`, `${left} kcal still to go today. A protein snack finishes the day well.`, snacks('p', 'Protein-rich snacks'));
     if (left < 250) return say('🍃', 'Light bites if hungry later', "Most of today's room is used.", snacks('light', "Light bites, if you're hungry later"));
     // Fat / carbs "mostly used": ≥ 85%, or ≥ 65% with less left than a normal meal has (fat 12 g, carbs 40 g). The fuller one wins.
     const used = (k, lim) => t[k] && (fr(k) >= 0.85 || (fr(k) >= 0.65 && R[k] < lim));
@@ -2223,10 +2235,13 @@
     if (fr('p') < fr('kcal') - 0.15 && R.p > 15) return late
       ? say('🍗', 'Protein a bit behind · snack ideas', 'Protein is a bit behind today.', snacks('p', 'Protein-rich snacks, if you fancy one'))
       : say('🍗', 'Protein a bit behind · ideas', 'Protein is a bit behind so far.', ideas('p', 'Protein-rich ideas for later'));
-    if (last && since < 3 && num(last.total?.kcal) >= t.kcal * 0.5) return say('🍽️', 'A hearty one · lighter ideas', 'That was a hearty one.', late ? {} : ideas('', 'Lighter ideas for later'));
+    if (!B && last && since < 3 && num(last.total?.kcal) >= t.kcal * 0.5) return say('🍽️', 'A hearty one · lighter ideas', 'That was a hearty one.', late ? {} : ideas('', 'Lighter ideas for later'));
     if (h >= 18 && t.fb && fr('fb') < 0.5) return say('🥦', 'Fibre a bit low today', 'Fibre is a bit low today. Veg or fruit later is an easy way to add some.');
+    if (late && B) return say('🥛', `${n0(left)} kcal still to eat`, `${n0(left)} kcal still to eat today. Muscle needs the food: a snack before bed helps.`, snacks('', 'Snack ideas'));
+    if (late && g === 'maintain') return say('🙂', 'Room to spare today', "Room to spare today. A snack is fine if you're hungry.", snacks('', 'If you fancy a snack'));
     if (late) return say('🙂', 'Room to spare today', 'Room to spare today. No need to use it.', snacks('', 'If you fancy a snack'));
-    if (h >= 15 && fr('kcal') < 0.45) return say('🙂', 'Plenty of room left', 'Plenty of room left today. A proper meal later fits easily.', ideas('', 'Ideas for later'));
+    if (h >= 15 && fr('kcal') < 0.45) return B ? say('🍽️', 'Plenty still to eat', 'Plenty still to eat today. A proper meal later gets you there.', ideas('', 'Ideas for later'))
+      : say('🙂', 'Plenty of room left', 'Plenty of room left today. A proper meal later fits easily.', ideas('', 'Ideas for later'));
     if (fr('p') >= fr('kcal') + 0.1 && e.p >= 20) return say('💪', 'Great protein so far', 'Great protein so far 💪');
     return say('👍', 'Nicely balanced so far', 'Nicely balanced so far 👍');
   }
@@ -2248,13 +2263,13 @@
     const total = {}; KEYS.forEach((k) => { total[k] = k === 'kcal' ? Math.round(v[k]) : r1(v[k]); });
     return { src: 'off', name, v, ask, pick: () => toBasket({ name, label: '', items: its, total }) };
   }
-  function ideaPool() {
+  function ideaPool(B) {
     const out = []; const seen = new Set();
     const add = (o) => { if (!o) return; const k = o.name.trim().toLowerCase(); if (seen.has(k) || !(o.v.kcal > 0)) return; seen.add(k); out.push(o); };
     recentMeals(30).forEach((m) => add({ src: 'mine', name: m.name, v: V(m.total), am: !!m.at && hourOf(new Date(m.at)) < 11, pick: () => toBasket(mealChip(m)) }));
     myFoods.map(normFood).reverse().forEach((f) => { const v = f.perP || (f.perG ? scale(f.perG, 100, true) : f.v); add({ src: 'mine', name: f.name, v, food: f, part: true }); }); // a single food, not a meal
     COMBOS.forEach((c) => add(comboIdea(c)));
-    EAT_OUT.forEach((r) => add(estIdea(r)));
+    (B ? [...EAT_OUT_BUILD, ...EAT_OUT] : EAT_OUT).forEach((r) => add(estIdea(r)));
     HOST_FOODS.forEach((e, i) => {
       const am = e.cat === 'Starbucks - Breakfast' || e.cat === "McDonald's - Breakfast";
       const src = am || MC_OUT.test(e.cat || '') ? 'off' : LIB_CATS.includes(e.cat) ? 'lib' : null; if (!src) return;
@@ -2266,9 +2281,9 @@
   const dens = (v) => (v.kcal ? (v.p * 4) / v.kcal : 0); // share of kcal from protein
   // Meal ideas sized to what's left (not to a meal slot). mode: 'am' breakfast · 'f' lean · 'c' lighter carbs · 'p' protein-rich.
   function mealIdeas(x, mode) {
-    const pool = ideaPool(); const today = new Set((log[dayKey()] || []).map((e) => String(e.name || '').trim().toLowerCase()));
-    const hi = Math.min(x.left * 1.1 + 20, mode === 'am' ? 500 : 750); const lo = mode === 'am' ? 150 : Math.max(200, Math.min(hi * 0.45, 250));
-    const T = Math.min(x.left, 600) * 0.85; const R = x.R;
+    const pool = ideaPool(x.B); const today = new Set((log[dayKey()] || []).map((e) => String(e.name || '').trim().toLowerCase()));
+    const hi = Math.min(x.left * 1.1 + 20, mode === 'am' ? (x.B ? 700 : 500) : (x.B ? 1000 : 750)); const lo = mode === 'am' ? 150 : Math.max(200, Math.min(hi * 0.45, 250));
+    const T = Math.min(x.left, x.B ? 900 : 600) * 0.85; const R = x.R;
     const ok = (o) => { const v = o.v; if (o.src === 'lib' || o.part || v.kcal < lo || v.kcal > hi || today.has(o.name.trim().toLowerCase())) return false;
       if (o.src !== 'mine' && v.f * 9 > v.kcal * (mode === 'am' ? 0.35 : 0.45)) return false; // nothing where fat is most of the kcal (morning: stricter)
       if (mode === 'am') return !!o.am;
@@ -2277,7 +2292,7 @@
       if (mode === 'c') return v.c <= Math.max(R.c, 10) + 5;
       if (mode === 'p') return dens(v) >= 0.28;
       return true; };
-    const score = (o) => { const v = o.v; return 2 * dens(v) + Math.min(v.p, Math.max(R.p, 0)) / Math.max(R.p, 20) - Math.abs(v.kcal - T) / Math.max(T, 200)
+    const score = (o) => { const v = o.v; return 2 * dens(v) + Math.min(v.p, Math.max(R.p, 0)) / Math.max(R.p, 20) - (x.B ? 2 : 1) * Math.abs(v.kcal - T) / Math.max(T, 200)
       - Math.max(0, v.f - Math.max(R.f, 0)) / 15 - Math.max(0, v.c - Math.max(R.c, 0)) / 30 + (o.src === 'mine' ? 0.4 : o.src === 'off' ? 0.25 : 0); };
     const list = pool.filter(ok).map((o) => ({ ...o, s: score(o) })).sort((a, b) => b.s - a.s);
     const r = []; let hawk = 0; const per = {};
@@ -2287,18 +2302,18 @@
   // Snack picks: 'light' (little room) · '' (room to spare) · 'p' (protein-rich). Your own small foods first.
   function snackPicks(x, kind) {
     if (kind === 'light') return SNACKS.light.map(estIdea);
-    const cap = Math.min(250, x.left); const pool = ideaPool(); const pr = (v) => kind !== 'p' || dens(v) >= 0.3;
+    const cap = Math.min(x.B ? 400 : 250, x.left); const pool = ideaPool(x.B); const pr = (v) => kind !== 'p' || dens(v) >= 0.3;
     const own = pool.filter((o) => ((o.src === 'mine' && !o.part) || o.src === 'lib') && o.v.kcal >= 50 && o.v.kcal <= cap && pr(o.v)).sort((a, b) => dens(b.v) - dens(a.v));
-    const fixed = SNACKS.fine.map(estIdea).filter((o) => o.v.kcal <= cap && pr(o.v));
+    const fixed = [...(x.B ? SNACKS.build : []), ...SNACKS.fine].map(estIdea).filter((o) => o.v.kcal <= cap && pr(o.v));
     return [...own.filter((o) => o.src === 'mine').slice(0, 1), ...(kind === 'p' ? own.filter((o) => o.src === 'lib').slice(0, 1) : []), ...fixed].slice(0, 3);
   }
   let ideaView = [];
   function openNext() {
     const x = smartPlan(); if (!x) return;
     const T = x.t.kcal; const E = x.e.kcal; const W = Math.max(T, E) || 1; const pc = (v) => `${Math.max(0, (v / W) * 100).toFixed(1)}%`;
-    const over = E > T;
-    const bar = over ? `<i class="ne" style="width:${pc(T)}"></i><i class="no" style="width:${pc(E - T)}"></i>` : `<i class="ne" style="width:${pc(E)}"></i><i class="ns" style="width:${pc(T - E)}"></i>`;
-    const lg = over ? `<span style="--c:#0f4f4c">Goal ${n0(T)}</span><span style="--c:#e5484d">Over ${n0(E - T)}</span>`
+    const over = E > T; const okOver = x.B && E - T <= 300; // muscle build: a little over is on plan (not red)
+    const bar = over ? `<i class="ne" style="width:${pc(T)}"></i><i class="${okOver ? 'nl' : 'no'}" style="width:${pc(E - T)}"></i>` : `<i class="ne" style="width:${pc(E)}"></i><i class="ns" style="width:${pc(T - E)}"></i>`;
+    const lg = over ? `<span style="--c:#0f4f4c">Goal ${n0(T)}</span><span style="--c:${okOver ? '#5cbfb9' : '#e5484d'}">Over ${n0(E - T)}</span>`
       : `<span style="--c:#0f4f4c">Eaten ${n0(E)}</span><span style="--c:#a7e3de">Left ${n0(T - E)}</span>`;
     ideaView = [];
     const tag = (o) => (o.src === 'mine' ? '<i class="itag you">Yours</i>' : o.src === 'est' ? '<i class="itag est">Est.</i>' : '<i class="itag off">Official</i>');
@@ -2357,8 +2372,8 @@
   };
   const FACT_IMG = (k) => `/app-kcal/facts/${k}.jpg`;
   let factTab = 0;
-  function factTable(t) {
-    const best = t.cols.map((_, j) => { const v = t.rows.map((r) => r[2][j]).filter((x) => typeof x === 'number'); return t.best[j] === 'hi' ? Math.max(...v) : Math.min(...v); });
+  function factTable(t, noKcal) { // noKcal (2.5.73): not fat loss, so lowest kcal isn't marked best
+    const best = t.cols.map((_, j) => { if (noKcal && t.cols[j] === 'kcal') return NaN; const v = t.rows.map((r) => r[2][j]).filter((x) => typeof x === 'number'); return t.best[j] === 'hi' ? Math.max(...v) : Math.min(...v); });
     const pic = (k) => (!k ? '' : /^\p{Extended_Pictographic}/u.test(k) ? `<span class="fem">${k}</span>` : `<img src="${FACT_IMG(k)}" alt="" loading="lazy">`);
     const cell = (v, j) => (v == null ? '—' : typeof v === 'string' ? esc(v) : `${v.toLocaleString()}${t.unit[j]}`);
     return `<table class="ftab"><tr><th></th>${t.cols.map((c) => `<th>${c.split('|').map(esc).join('<br>')}</th>`).join('')}</tr>${t.rows.map((r) => `<tr><td><span class="fnm">${pic(r[0])}${esc(r[1])}</span></td>${r[2].map((v, j) => `<td${v === best[j] ? ' class="fb"' : ''}>${cell(v, j)}</td>`).join('')}</tr>`).join('')}</table>`;
@@ -2367,9 +2382,10 @@
     document.querySelectorAll('#factTabs button').forEach((b, i) => b.classList.toggle('on', i === factTab));
     const h = (t, s) => `<div class="fhd">${t}<small>${s}</small></div>`;
     const src = (s) => `<div class="fsrc">${s}</div>`;
+    const cutNow = (goalOn(keyOf(new Date())) || 'cut') === 'cut';
     $('#factsBody').innerHTML = [
-      () => h('Almond flour vs oat flour', 'per 100 g') + `<div class="card">${factTable(FACTS.flours)}${src('Teal = better for a calorie-controlled day. Source: USDA FoodData Central.')}</div>`,
-      () => h('Blueberry vs raspberry vs blackberry', 'per 100 g, fresh') + `<div class="card">${factTable(FACTS.berries)}</div>`
+      () => h('Almond flour vs oat flour', 'per 100 g') + `<div class="card">${factTable(FACTS.flours, !cutNow)}${src(cutNow ? 'Teal = better for a calorie-controlled day. Source: USDA FoodData Central.' : 'Teal = best per column. Source: USDA FoodData Central.')}</div>`,
+      () => h('Blueberry vs raspberry vs blackberry', 'per 100 g, fresh') + `<div class="card">${factTable(FACTS.berries, !cutNow)}</div>`
         + h('Benefits', '') + `<div class="card">${factTable(FACTS.benefits)}${src('Anthocyanins: the purple-blue pigments, measured antioxidants. Source: USDA.<br>Photos, Wikimedia Commons: Vaccinium corymbosum(01) (CC BY-SA 3.0); raspberries Dominique Lyon (CC0); blackberries Ivar Leidus (CC BY-SA 4.0).')}</div>`,
       () => h('Vitamin stars', 'best everyday food for each, per 100 g') + `<div class="vgrid">${FACTS.vitamins.map((v, i) => `<div class="vcard${i === 4 ? ' wide' : ''}"><img src="${FACT_IMG(v[1])}" alt="${esc(v[2])}" loading="lazy"><div><span class="vl">${v[0]}</span><b>${esc(v[2])}</b><p><em>${v[3]}</em> · ${v[4]}% of daily</p><small>${esc(v[5])}</small><small>${esc(v[6])}</small></div></div>`).join('')}</div>`
         + src('Daily values: A 900 µg, B3 16 mg, C 90 mg, D 20 µg, E 15 mg. Source: USDA.<br>Photos, Wikimedia Commons: sweet potato SarKaLay (CC0); chicken Infrogmation of New Orleans, salmon Petar Milošević, almonds Ivar Leidus (CC BY-SA 4.0); guava Sakurai Midori (CC BY-SA 3.0).'),

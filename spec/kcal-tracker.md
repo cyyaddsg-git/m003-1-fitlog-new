@@ -231,3 +231,10 @@ Script only, no AI call (free, instant, offline). Today only; hidden on past day
 - For high LDL. One table, one row per food, sorted by saturated fat per usual portion (lowest first): rank, name, portion, sat fat g, bar of the day's limit (13 g ≈ 6% of 2,000 kcal, AHA; red when > 50%), cholesterol mg ("Chol.*").
 - Footnote: food cholesterol does not directly become LDL; saturated fat is the main driver. Chicken skin holds the fat; egg white has none; coconut and palm have no cholesterol but raise LDL; chocolate: cocoa butter, not vegetable fat; processed meats rare.
 - USDA SR Legacy FDC IDs: prawns 175179, coconut water 170174, chicken breast 171077, canola 172336, tofu firm 172475, pork tenderloin 168249, beef eye of round lean (select) 171761, egg 171287, olive 171413, salmon farmed 175167, milk chocolate 167587, chicken thigh with skin 172385, dark chocolate 70–85% 170273, desiccated coconut 170170, palm 171015, butter 173410, beef mince 80/20 174036, ghee 171314, coconut oil 171412, pork belly 167812, coconut milk 170172. Portions: oil tbsp 13.6 g, butter 14.2 g, ghee 12.8 g, desiccated coconut 2 tbsp 10 g, coconut water 1 cup 240 g, egg 50 g.
+
+## Smart suggestion by goal (2.5.73)
+- Goal = the day's plan goal (goalOn), default fat loss. Fat loss keeps every message as before.
+- Muscle build: over by ≤ 300 kcal → "A little over · fine for building" (bar extra in light teal, not red); < 250 kcal left → protein snack picks; the "hearty one · lighter ideas" check is skipped; ≥ 20:00 with food left → "<n> kcal still to eat" + snacks; 15:00+ under 45% → "Plenty still to eat".
+- Muscle build sizes: meal ideas hi ≤ 1,000 kcal (breakfast 700), aim min(left, 900) × 0.85, size miss weighted ×2; snacks ≤ 400 kcal with SNACKS.build first (yoghurt + granola, milk + banana, peanut butter toast); pool adds EAT_OUT_BUILD (fuller plates, estimates).
+- Maintain: ≥ 20:00 with room → "A snack is fine if you're hungry" + snacks.
+- Healthy facts: on Flours and Berries the kcal column is marked best (teal) only for fat loss; otherwise "Teal = best per column".
