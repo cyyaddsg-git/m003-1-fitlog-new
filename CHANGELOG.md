@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.73
+agent: Claude
+change: Smart suggestion follows your goal. Fat loss is unchanged. Muscle build: late in the day with food left it says "700 kcal still to eat" with bigger snacks (Greek yoghurt + granola, milk + banana, peanut butter toast); under 250 kcal left suggests a protein snack instead of cucumber and tea; no "lighter ideas" after a big meal; up to 300 kcal over is "fine when building muscle" and the bar isn't red; meal ideas go up to 1,000 kcal (breakfast 700, snacks 400) and include fuller plates (chicken rice + egg, fish soup + extra fish, teriyaki don full rice, poke bowl full rice, yong tau foo dry). Maintain: "Room to spare" now says a snack is fine if hungry. Healthy facts: lowest kcal is marked teal on Flours and Berries only for fat loss.
+
 version: v2.5.72
 agent: Claude
 change: Healthy facts: new Fats tab, for high LDL. 21 everyday foods per usual portion (100 g meat / fish / tofu, 1 tbsp oil / butter / ghee, 1 egg, 20 g chocolate, 100 ml santan), sorted by saturated fat, lowest first, with a bar showing how much of the day's limit it uses (13 g ≈ 6% of 2,000 kcal, American Heart Association); red when one portion is more than half. Includes prawns, chicken breast vs thigh with skin, lean pork and lean beef vs beef mince and pork belly, egg, salmon, tofu, olive / canola / palm / coconut oil, butter, ghee, desiccated coconut, coconut water, santan, milk and dark chocolate. Cholesterol column with a footnote: food cholesterol does not directly become LDL; saturated fat is the main driver. Values from USDA.
