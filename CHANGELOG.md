@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.83
+agent: Claude
+change: Health check + release gate. Leaving McDonald's or a Grains & Co / Starbucks menu with items picked now asks first (the picks were cleared silently). Healthy facts tile icon class renamed (shared a name with the facts table). New tests/kcal (node tests/kcal/run.js): static checks (duplicate function names, ids, versions), key flows incl. today's bugs, and a tap-everything test; AGENTS.md: feature freeze, release checklist, known traps, what cannot be verified here.
+
 version: v2.5.82
 agent: Claude
 change: Fix — foods picked as chips were counted twice when a photo or text also went to the AI (it saw them in the photo and added them again, e.g. "energy rice and millet mix", "carrot", tofu). The AI now gets the picked foods as ALREADY_COUNTED and must not return them, under any name (prompt kcal-3.7).
