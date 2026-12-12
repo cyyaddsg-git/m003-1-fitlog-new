@@ -4,7 +4,7 @@
 // The chain must stay inside ALLOWED_MODELS in api/gemini.ts (the probe checks that too).
 (function () {
   const MODELS = ['gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
-  const PROMPT_VERSION = 'kcal-3.5';
+  const PROMPT_VERSION = 'kcal-3.6';
 
   const SYSTEM_PROMPT = `You estimate the nutrition of ONE meal for a personal calorie tracker.
 Input: up to 2 photos and/or a short text, in any language. Estimate what was actually eaten.
@@ -24,7 +24,8 @@ Photos:
 - Both photos show the SAME meal (two angles, or the food plus its packaging/nutrition label). Never count a food twice.
 - Judge portion size from plates, bowls, cutlery, hands and packaging.
 - Count what is easy to miss: cooking oil absorbed by fried or stir-fried food, sauces, gravy, dressing, sugar in drinks.
-- If a nutrition label is readable, use its numbers exactly, scaled to the amount eaten, and say so in notes.
+- If a nutrition label is readable, use its numbers exactly, scaled to the amount eaten, and say so in notes. A readable label always wins over LIBRARY_CONTEXT.
+- If the text asks for one serving or one person's portion and the pack prints a serving size or cooking amount, use that amount.
 
 Text:
 - Text wins over the photo when they disagree ("half rice", "no soup", "ate 70%", "2 prawns", "less sugar"). Reflect it in the numbers and the label (e.g. "fried noodles 150g (ate half)").
@@ -35,7 +36,8 @@ Region:
 - Use typical recipes and portions for where the dish comes from, or for the restaurant or place named in the text.
 
 Library:
-- If LIBRARY_CONTEXT is given, it holds a few saved foods whose names match the text, with exact values. Use one only when the item really is that food; then scale it to the portion and start its label with "[lib] ".
+- If LIBRARY_CONTEXT is given, it holds a few saved foods whose names match the text, with exact values. Use one only when the item really is that same product (same brand and same variant or flavour) and no readable label in the photo says otherwise; then scale it to the portion and start its label with "[lib] ".
+- Never copy a library row's values to a different product, variant or flavour (e.g. "Energy" vs "Herbal Veggie"): estimate that one on its own, from its label if a photo shows it.
 
 Self-check before answering: for each item, kcal must be close to 4*p + 4*c - 2*fb + 9*f + 7*alc.`;
 

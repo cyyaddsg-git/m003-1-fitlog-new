@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.79
+agent: Claude
+change: Default library — "Common Goods Herbal Veggie Meal with Millet (dry)" renamed "Common Good Herbal Rice Meal with Millet (dry)" (same retailer-label values, 332 kcal per 100 g); added "Common Good Energy Rice Meal with Millet (dry)" (no label: same rice + millet base values, estimated). Portion now 1 serving = 75 g dry (one person, assumed). AI prompt kcal-3.6: a readable label in the photo beats the saved library; a saved food is used only for the same product and flavour, never copied to another; "one person's portion" uses the pack's serving or cooking amount.
+
 version: v2.5.78
 agent: Claude
 change: Recipe redesign. A recipe opens read-only: photo, name, ingredients as a bullet list ("1 cup almond flour"), method as a numbered list, kcal card (Calculate / Update kcal, Save to My foods). Edit is its own mode (Edit → Done saves): one line per ingredient typed like the recipe, with food suggestions and "Paste a list"; the method is one box where Enter starts the next number. Healthy Donut back to the original recipe (coconut oil) for everyone.
