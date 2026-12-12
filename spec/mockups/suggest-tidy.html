@@ -1,0 +1,64 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Smart suggestion tidy</title>
+<link rel="stylesheet" href="../../app-kcal/app.css">
+<style>
+/* Mockup, not built: tidier Smart suggestion. Headline coloured by message type, short sub line, compact idea rows, Healthy facts as its own tinted tile, one-line footer. */
+body{background:#cfdcdb;padding:24px;display:flex;gap:26px;align-items:flex-start;width:max-content}
+.col{display:flex;flex-direction:column;gap:10px}.cap{font:700 15px/1.3 -apple-system,sans-serif;color:#0f2524;width:393px}.cap small{display:block;font-weight:500;color:#41605e}
+.ph{width:393px;height:900px;border-radius:48px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 10px #0f2524}
+.ph .sheet{max-height:none;height:100%;padding-top:54px;border-radius:0;overflow:hidden}
+.shot{width:393px;border-radius:38px;box-shadow:0 0 0 10px #0f2524;display:block}
+/* status card, tinted by type */
+.st{border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.st.amber{background:#fff6e6;border:1px solid #f6dfb5}.st.teal{background:#e7f7f5;border:1px solid #c6ebe7}.st.coral{background:#fdeeed;border:1px solid #f6cfcc}
+.hd{display:flex;align-items:center;gap:10px}.hd i{font-style:normal;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.hd b{font-size:1.08rem;line-height:1.2}.amber .hd b{color:#a85d00}.teal .hd b{color:#0b6f6b}.coral .hd b{color:#c0352f}
+.sub{font-size:.84rem;color:#5f6b6a;margin:0 0 4px 44px;line-height:1.35}
+.nbar{background:rgba(255,255,255,.8)}
+.nlg{font-size:.72rem}
+/* ideas */
+.eyebrow{display:flex;justify-content:space-between}
+.il{padding:2px 14px}
+.ir{display:grid;grid-template-columns:1fr 34px;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.ir:last-child{border-bottom:0}
+.ir .nm{font-weight:700;font-size:.9rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ir .mt{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:.72rem;color:var(--muted)}
+.ir .mt b{color:var(--ink);font-size:.8rem;margin-right:2px}.ir .mt em{font-style:normal;background:var(--bg);border-radius:6px;padding:1px 6px}
+.ir .tg{font-size:.6rem;font-weight:750;border-radius:6px;padding:1px 6px;margin-left:auto}.tg.off{background:#e3f6e9;color:#12804f}.tg.est{background:#eef1f1;color:var(--muted)}
+.ir .ask{font-size:.7rem;color:#0b6f6b;background:#e7f7f5;border-radius:6px;padding:1px 6px}
+.ir .nt{font-size:.7rem;color:#0b6f6b;display:flex;gap:6px;align-items:center}.ir .nt i{font-style:normal;font-weight:700;font-size:.62rem;border-radius:5px;padding:1px 5px}.nt i.off{background:#e3f6e9;color:#12804f}.nt i.est{background:#eef1f1;color:var(--muted)}
+.ir .plus1{width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:800;grid-row:1/4;grid-column:2}
+/* facts tile */
+.ft{border-radius:20px;padding:14px 16px;background:linear-gradient(135deg,#efeafd,#e6f1ff);border:1px solid #ddd6f6;display:flex;align-items:center;gap:12px}
+.ft b{display:block;font-size:1rem;color:#4b3a9a}.ft small{font-size:.74rem;color:#6a6390}
+.ft .em{display:flex;gap:3px;margin-top:6px}.ft .em span{width:28px;height:28px;border-radius:9px;background:#fff;display:grid;place-items:center;font-size:15px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.ft .go{margin-left:auto;color:#6a6390;font-size:1.2rem}
+.nf{font-size:.7rem;color:var(--muted);text-align:center}
+.mini3{display:flex;flex-direction:column;gap:8px}
+</style></head><body>
+
+
+<div class="col"><div class="cap">Proposed<small>Coloured headline · short line · compact ideas · Healthy facts in its own colour · one-line footer</small></div>
+<div class="ph"><div class="sheet full"><div class="sheet-top"><button class="xbtn">✕</button><h2>Smart suggestion</h2><span class="sp"></span></div>
+<div class="st amber">
+ <div class="hd"><i>🥗</i><b>Fat mostly used</b></div>
+ <p class="sub">Grilled, steamed or soup picks fit later.</p>
+ <div class="nbar"><i class="ne" style="width:56%"></i><i class="ns" style="width:44%"></i></div>
+ <div class="nlg"><span style="--c:#0f4f4c">Eaten 778</span><span style="--c:#a7e3de">Left 606</span></div>
+</div>
+<div class="eyebrow">Lean ideas for later</div>
+<div class="card il">
+ <div class="ir"><span class="nm">Subway 6-inch wheat, double chicken, veg</span><span class="plus1">＋</span><span class="mt"><b>390 kcal</b> · P 42 · F 5 · C 44</span><span class="nt"><i class="off">Official</i> Mustard, no mayo</span></div>
+ <div class="ir"><span class="nm">Subway salad, double chicken, egg</span><span class="plus1">＋</span><span class="mt"><b>272 kcal</b> · P 38 · F 6 · C 18</span><span class="nt"><i class="off">Official</i> Mustard, no mayo</span></div>
+ <div class="ir"><span class="nm">Sliced fish soup + rice</span><span class="plus1">＋</span><span class="mt"><b>480 kcal</b> · P 33 · F 7 · C 70</span><span class="nt"><i class="est">Estimate</i></span></div>
+</div>
+<div class="ft"><span><b>Healthy facts</b><small>Flours · Berries · Vitamins · Sugar · Fats</small><span class="em"><span>🌾</span><span>🫐</span><span>💊</span><span>🍬</span><span>🥑</span></span></span><span class="go">›</span></div>
+<div class="nf">No AI · from what's left today · nothing logged until you tap ＋</div>
+</div></div></div>
+
+<div class="col"><div class="cap">Headline colours by message<small>Amber = watch · Teal = good / room · Coral = over</small></div>
+<div class="mini3">
+<div class="st amber"><div class="hd"><i>🍚</i><b>Carbs mostly used</b></div><p class="sub" style="margin-bottom:0">Konjac rice or noodles are an easy swap.</p></div>
+<div class="st teal"><div class="hd"><i>🍗</i><b>Protein a bit behind</b></div><p class="sub" style="margin-bottom:0">Protein-rich ideas for later below.</p></div>
+<div class="st teal"><div class="hd"><i>👍</i><b>Nicely balanced</b></div><p class="sub" style="margin-bottom:0">606 kcal left · protein 40 g to go.</p></div>
+<div class="st coral"><div class="hd"><i>🌱</i><b>A little over today</b></div><p class="sub" style="margin-bottom:0">That's okay. Tomorrow's a fresh day.</p></div>
+</div></div>
+</body></html>
