@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.73';
+  const VERSION = '2.5.74';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2175,31 +2175,37 @@
   const IDEA_CODE = '3e57126d5ea44862158f32c94f1c47b9fcbfd76356a8e0c30e188c666ea1f184';
   const IDEA_FREE = ['cyy.add@gmail.com'];
   const ideaFree = () => !!(user && IDEA_FREE.includes(String(user.email || '').toLowerCase()));
-  const ideaSubbed = () => ideaFree() || !!profile.ideaSub;
+  // Subscriptions (2.5.74): each has its own code (only its SHA-256 is here) and its own switch, grouped in Profile.
+  const REC_CODE = 'e51da0dda6c3c09e3f53c678140e4001832f273c1e73314557fa199e0cf4151e';
+  const SUBS = [
+    { k: 'idea', name: 'Smart suggestion', where: 'a hint on the Today card', pitch: 'Ideas for your next meal, sized to the kcal and protein you have left.', hash: IDEA_CODE, sub: 'ideaSub', on: 'ideaOn' },
+    { k: 'rec', name: 'My recipes', where: 'in Log a meal', pitch: 'Save your own recipes and get the kcal per piece.', hash: REC_CODE, sub: 'recSub', on: 'recOn' },
+  ];
+  const subbed = (s) => ideaFree() || !!profile[s.sub];
+  const ideaSubbed = () => subbed(SUBS[0]);
   const ideasOn = () => !!user && ideaSubbed() && profile.ideaOn !== false;
+  const recipesOn = () => !!user && subbed(SUBS[1]) && profile.recOn !== false;
   async function sha256(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
   function renderIdeaCard() {
     const el = $('#ideaCard'); if (!el) return;
     if (!user) { el.innerHTML = '<p class="muted small">Sign in to subscribe.</p>'; return; }
-    if (ideaSubbed()) {
-      const on = profile.ideaOn !== false;
-      el.innerHTML = `<div class="cycrow ideatop"><span>Smart suggestion<small>${ideaFree() ? 'Included with your account' : 'Subscribed'} · a hint on the Today card</small></span><button type="button" class="tog${on ? ' on' : ''}" id="ideaTog" role="switch" aria-checked="${on}"></button></div>`;
-    } else {
-      el.innerHTML = `<p class="small ideatxt">Ideas for your next meal, sized to the kcal and protein you have left.</p>
-        <div class="ideasub"><input id="ideaCode" type="text" placeholder="Code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn primary" type="button" id="ideaGo">Subscribe</button></div>`;
-    }
+    el.innerHTML = SUBS.map((s) => { const on = profile[s.on] !== false;
+      return subbed(s)
+        ? `<div class="subrow"><div class="cycrow ideatop"><span>${s.name}<small>${ideaFree() ? 'Included with your account' : 'Subscribed'} · ${s.where}</small></span><button type="button" class="tog${on ? ' on' : ''}" id="${s.k}Tog" data-tog="${s.k}" role="switch" aria-checked="${on}"></button></div></div>`
+        : `<div class="subrow"><p class="small ideatxt"><b>${s.name}</b> · ${s.pitch}</p>
+          <div class="ideasub"><input id="${s.k}Code" data-code="${s.k}" type="text" placeholder="Code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn primary" type="button" id="${s.k}Go" data-go="${s.k}">Subscribe</button></div></div>`; }).join('');
   }
-  async function ideaSubscribe() {
-    const v = ($('#ideaCode')?.value || '').trim().toUpperCase(); if (!v) { toast('Enter your code'); return; }
-    if (await sha256(v) !== IDEA_CODE) { toast('That code is not valid'); return; }
-    profile.ideaSub = { at: new Date().toISOString() }; profile.ideaOn = true; save('profile');
-    renderIdeaCard(); renderNudge(); toast('Subscribed · Smart suggestion is on');
+  async function subscribe(k) {
+    const s = SUBS.find((x) => x.k === k); const v = ($(`#${k}Code`)?.value || '').trim().toUpperCase(); if (!v) { toast('Enter your code'); return; }
+    if (await sha256(v) !== s.hash) { toast('That code is not valid'); return; }
+    profile[s.sub] = { at: new Date().toISOString() }; profile[s.on] = true; save('profile');
+    renderIdeaCard(); renderNudge(); toast(`Subscribed · ${s.name} is on`);
   }
   $('#ideaCard').addEventListener('click', (e) => {
-    if (e.target.closest('#ideaGo')) { ideaSubscribe(); return; }
-    if (e.target.closest('#ideaTog')) { profile.ideaOn = profile.ideaOn === false; save('profile'); renderIdeaCard(); renderNudge(); }
+    const g = e.target.closest('[data-go]'); if (g) { subscribe(g.dataset.go); return; }
+    const t = e.target.closest('[data-tog]'); if (t) { const s = SUBS.find((x) => x.k === t.dataset.tog); profile[s.on] = profile[s.on] === false; save('profile'); renderIdeaCard(); renderNudge(); }
   });
-  $('#ideaCard').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'ideaCode') ideaSubscribe(); });
+  $('#ideaCard').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.code) subscribe(e.target.dataset.code); });
   // The one message for today so far: first check that applies wins. Ideas / snacks are functions (worked out on tap).
   function smartPlan() {
     const t = currentTarget(); if (!user || !t || dayOffset !== 0 || !ideasOn()) return null;
@@ -2247,6 +2253,7 @@
   }
   const n0 = (v) => Math.round(v).toLocaleString();
   function renderNudge() {
+    $('#recBtn').hidden = !recipesOn();
     const x = smartPlan(); const el = $('#nudge');
     if (!x) { el.hidden = true; return; }
     el.hidden = false; el.className = 'nudge on';
@@ -2333,6 +2340,244 @@
     const b = e.target.closest('[data-idea]'); if (!b) return; const o = ideaView[+b.dataset.idea]; if (!o) return;
     if (o.food) { openAmount(o.food); return; } // amount sheet → basket → Log meal
     o.pick(); closeSheets(); renderAgain(); $('#suggest').hidden = true; $('#logSheet').hidden = false;
+  });
+
+  // ---------- My recipes (2.5.74): own subscription. Name · optional photo · Makes · Ingredients · Process · Kcal.
+  // Stored in users/{uid}/data/v3Recipes (with a small thumbnail); the full photo in v3RecipePhoto-<id>.
+  // Kcal: ingredients picked from the library / My foods (or named exactly like one) with a weight or count are worked
+  // out on the phone ("Library"); the rest go to the AI in one call, one item per line ("AI estimate").
+  let recipes = null; let rec = null; let recDirty = false; let recPhotoNew; // undefined = unchanged, null = removed, dataURL = new
+  const recDoc = () => dataDoc('v3Recipes'); const recPhotoDoc = (id) => dataDoc('v3RecipePhoto-' + id);
+  async function loadRecipes() {
+    if (recipes) return recipes;
+    const snap = await recDoc().get(); let r = [];
+    if (snap.exists) { try { r = JSON.parse(snap.data().payload) || []; } catch { r = []; } }
+    recipes = Array.isArray(r) ? r : []; return recipes;
+  }
+  async function writeRecipes(mutate) {
+    const snap = await recDoc().get(); let r = [];
+    if (snap.exists) { try { r = JSON.parse(snap.data().payload) || []; } catch { r = []; } }
+    recipes = mutate(Array.isArray(r) ? r : []);
+    await recDoc().set({ payload: JSON.stringify(recipes), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+  }
+  const recTotal = (r) => { const t = {}; KEYS.forEach((k) => { t[k] = r.ings.reduce((s, x) => s + (x.v ? num(x.v[k]) : 0), 0); }); return t; };
+  const recMakes = (r) => Math.max(1, num(r.makes) || 1);
+  const recUnit = (r) => String(r.unit || '').trim() || 'pieces';
+  const unitOne = (u) => { const t = u.toLowerCase(); return SING[t] || (t.endsWith('ies') ? t.slice(0, -3) + 'y' : t.endsWith('s') && !t.endsWith('ss') ? t.slice(0, -1) : t); };
+  const recReady = (r) => r.calc && r.ings.some((x) => x.v);
+  const recLine = (r) => (recReady(r) ? `${n0(recMakes(r))} ${recUnit(r)} · ${Math.round(recTotal(r).kcal / recMakes(r))} kcal each` : 'Kcal not calculated yet');
+
+  async function openRecipes() {
+    closeSheets(); $('#recListSheet').hidden = false;
+    if (!recipes) $('#recList').innerHTML = '<div class="rempty">Loading…</div>';
+    try { await loadRecipes(); renderRecipes(); } catch (e) { console.error(e); $('#recList').innerHTML = `<div class="rempty">Could not load (${esc(e.code || e.message)})</div>`; }
+  }
+  function renderRecipes() {
+    const l = (recipes || []).slice().sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')));
+    $('#recList').innerHTML = l.length ? l.map((r) => `<button class="rrow" type="button" data-rid="${esc(r.id)}">${r.thumb ? `<img class="rth" src="${esc(r.thumb)}" alt="">` : `<span class="rth">${esc((r.name || '?').trim().charAt(0).toUpperCase() || '?')}</span>`}<span><b>${esc(r.name || 'Untitled')}</b><small>${esc(recLine(r))}</small></span><span class="go">›</span></button>`).join('')
+      : '<div class="rempty">No recipes yet. Tap ＋ to add your first.</div>';
+  }
+  $('#recBtn').addEventListener('click', openRecipes);
+  $('#recListBack').addEventListener('click', () => { closeSheets(); $('#logSheet').hidden = false; });
+  $('#recNew').addEventListener('click', () => openRecipe(null));
+  $('#recList').addEventListener('click', (e) => { const b = e.target.closest('[data-rid]'); if (b) openRecipe(b.dataset.rid); });
+
+  function openRecipe(id) {
+    const src = id && (recipes || []).find((r) => r.id === id);
+    rec = src ? JSON.parse(JSON.stringify(src)) : { id: 'r-' + newId(), name: '', makes: '', unit: '', ings: [{ item: '', por: '' }, { item: '', por: '' }, { item: '', por: '' }], steps: [''], calc: null, isNew: true };
+    if (!rec.ings.length) rec.ings.push({ item: '', por: '' }); if (!rec.steps.length) rec.steps.push('');
+    recDirty = false; recPhotoNew = undefined;
+    $('#recName').value = rec.name || ''; $('#recMakes').value = rec.makes || ''; $('#recUnit').value = rec.unit || '';
+    $('#recDel').hidden = !!rec.isNew;
+    renderRecPhoto(rec.thumb || null); renderIngs(); renderSteps(); renderRecKcal();
+    closeSheets(); $('#recSheet').hidden = false; $('#recSheet .sheet').scrollTop = 0;
+    if (rec.photo) recPhotoDoc(rec.id).get().then((s) => { if (rec && rec.id === id && recPhotoNew === undefined && s.exists) { try { renderRecPhoto(JSON.parse(s.data().payload)); } catch {} } }).catch(() => {});
+  }
+  function renderRecPhoto(url) {
+    $('#recPhoto').querySelectorAll(':scope > :not(input)').forEach((n) => n.remove());
+    $('#recPhoto').insertAdjacentHTML('beforeend', url ? `<img src="${esc(url)}" alt=""><span class="chg">📷 Change</span><button class="rm" type="button" id="recPhotoRm" aria-label="Remove photo">✕</button>` : '<span class="rpadd">📷 Add photo <small>optional</small></span>');
+  }
+  const ingDot = (x) => (x.v ? (x.src === 'lib' ? 'lib' : 'ai') : '');
+  function renderIngs() {
+    $('#recIngs').innerHTML = rec.ings.map((x, i) => `<div class="ringi" data-i="${i}"><span class="d ${ingDot(x)}"></span><input class="it" type="text" value="${esc(x.item)}" placeholder="Ingredient" autocomplete="off" enterkeyhint="next"><input class="po" type="text" value="${esc(x.por)}" placeholder="100 g" autocomplete="off"><span class="k">${x.v ? `${Math.round(x.v.kcal)}<small>kcal</small>` : ''}</span><button class="x" type="button" aria-label="Remove">✕</button></div>`).join('');
+    const n = rec.ings.filter((x) => x.item.trim()).length; $('#recIngN').textContent = n ? `${n} item${n === 1 ? '' : 's'}` : '';
+  }
+  function renderSteps() {
+    $('#recSteps').innerHTML = rec.steps.map((t, i) => `<div class="rstep" data-i="${i}"><b>${i + 1}</b><textarea rows="1" placeholder="${i ? 'Next step' : 'First step'}">${esc(t)}</textarea><button class="x" type="button" aria-label="Remove">✕</button></div>`).join('');
+    $('#recSteps').querySelectorAll('textarea').forEach(grow);
+    const n = rec.steps.filter((t) => t.trim()).length; $('#recStepN').textContent = n ? `${n} step${n === 1 ? '' : 's'}` : '';
+  }
+  function grow(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+  function renderRecKcal() {
+    const ready = recReady(rec); const stale = ready && rec.ings.some((x) => x.item.trim() && !x.v);
+    const t = recTotal(rec); const m = recMakes(rec); const u = unitOne(recUnit(rec));
+    const mac = (o, d) => `P ${r1(o.p / d)} · F ${r1(o.f / d)} · C ${r1(o.c / d)}`;
+    $('#recKcal').className = 'rkg' + (stale ? ' stale' : '');
+    $('#recKcal').innerHTML = ready ? `<div><small>Whole batch</small><b>${n0(t.kcal)}</b><span>${mac(t, 1)}</span></div><div><small>Per ${esc(u)}</small><b>${Math.round(t.kcal / m)}</b><span>${mac(t, m)}</span></div>`
+      : '<div class="none">Add the ingredients, then tap Calculate kcal.</div>';
+    $('#recKNote').textContent = stale ? 'Ingredients changed · tap Update kcal' : ready ? 'calculated' : '';
+    $('#recCalc').textContent = rec.calc ? 'Update kcal' : 'Calculate kcal';
+    $('#recFood').disabled = !ready || stale;
+  }
+  const recChanged = () => { recDirty = true; };
+  $('#recName').addEventListener('input', () => { rec.name = $('#recName').value; recChanged(); });
+  $('#recMakes').addEventListener('input', () => { rec.makes = $('#recMakes').value; recChanged(); renderRecKcal(); });
+  $('#recUnit').addEventListener('input', () => { rec.unit = $('#recUnit').value; recChanged(); renderRecKcal(); });
+  $('#recIngs').addEventListener('input', (e) => {
+    const row = e.target.closest('.ringi'); if (!row) return; const x = rec.ings[+row.dataset.i];
+    if (e.target.classList.contains('it')) { x.item = e.target.value; delete x.fid; recSuggest(e.target, x); } else x.por = e.target.value;
+    if (x.v) { x.v = null; x.src = null; row.querySelector('.d').className = 'd'; row.querySelector('.k').innerHTML = ''; }
+    recChanged(); renderRecKcal();
+    const n = rec.ings.filter((y) => y.item.trim()).length; $('#recIngN').textContent = n ? `${n} item${n === 1 ? '' : 's'}` : '';
+  });
+  $('#recIngs').addEventListener('focusin', (e) => { if (e.target.classList.contains('it')) recSuggest(e.target, rec.ings[+e.target.closest('.ringi').dataset.i]); });
+  $('#recIngs').addEventListener('focusout', () => setTimeout(() => { const f = document.activeElement; if (!recSugDown && !(f && f.classList.contains('it') && f.closest('#recIngs'))) $('#recSug').hidden = true; }, 200));
+  $('#recIngs').addEventListener('click', (e) => {
+    const b = e.target.closest('.x'); if (!b) return; const i = +b.closest('.ringi').dataset.i;
+    rec.ings.splice(i, 1); if (!rec.ings.length) rec.ings.push({ item: '', por: '' }); recChanged(); renderIngs(); renderRecKcal();
+  });
+  $('#recAddIng').addEventListener('click', () => { rec.ings.push({ item: '', por: '' }); renderIngs(); $('#recIngs').lastElementChild.querySelector('.it').focus(); });
+  $('#recSteps').addEventListener('input', (e) => { const r = e.target.closest('.rstep'); if (!r) return; rec.steps[+r.dataset.i] = e.target.value; grow(e.target); recChanged();
+    const n = rec.steps.filter((t) => t.trim()).length; $('#recStepN').textContent = n ? `${n} step${n === 1 ? '' : 's'}` : ''; });
+  $('#recSteps').addEventListener('click', (e) => { const b = e.target.closest('.x'); if (!b) return; rec.steps.splice(+b.closest('.rstep').dataset.i, 1); if (!rec.steps.length) rec.steps.push(''); recChanged(); renderSteps(); });
+  $('#recAddStep').addEventListener('click', () => { rec.steps.push(''); renderSteps(); $('#recSteps').lastElementChild.querySelector('textarea').focus(); });
+
+  // Type-ahead for an ingredient: raw foods (with their other names), My foods, and the grocery part of the library.
+  let recSugView = []; let recSugFor = null; let recSugDown = false;
+  function recFoods() {
+    const { mine, host } = allFoods();
+    const isRaw = (f) => /^host-\d+$/.test(f.id) && /^Raw - /.test(HOST_FOODS[+f.id.slice(5)].cat || '');
+    const grocery = host.filter((f) => isRaw(f) || LIB_CATS.includes(HOST_FOODS[+f.id.slice(5)].cat));
+    return { mine, host, grocery };
+  }
+  function recSuggest(inp, x) {
+    const q = inp.value.trim().toLowerCase(); const box = $('#recSug');
+    if (q.length < 2) { box.hidden = true; return; }
+    const { mine, host, grocery } = recFoods(); const words = q.split(/\s+/);
+    const hit = (n) => words.every((w) => n.toLowerCase().includes(w));
+    const raw = rawAliasHits(q).map((a) => ({ ...host[a.i], name: `${cap(a.alias)} · ${host[a.i].name.charAt(0).toLowerCase()}${host[a.i].name.slice(1)}`, pick: cap(a.alias) }));
+    const seen = new Set(raw.map((f) => f.id));
+    recSugView = [...raw, ...[...mine, ...grocery].filter((f) => hit(f.name) && !seen.has(f.id))].slice(0, 6);
+    if (!recSugView.length) { box.hidden = true; return; }
+    recSugFor = { inp, x };
+    box.innerHTML = recSugView.map((f, i) => `<button class="frow" type="button" data-s="${i}"><span><b>${esc(f.name)}</b><small>${esc(f.label)} · ${f.labelKcal} kcal</small></span><span class="plus1">＋</span></button>`).join('');
+    box.hidden = false; placeSug();
+  }
+  // Under the row, or above it when the keyboard leaves no room below; follows the sheet as it scrolls.
+  function placeSug() {
+    const box = $('#recSug'); if (box.hidden || !recSugFor) return;
+    const r = recSugFor.inp.closest('.ringi').getBoundingClientRect(); const vh = window.visualViewport ? window.visualViewport.height : innerHeight;
+    const h = Math.min(box.scrollHeight, 240); const below = r.bottom + 4 + h <= vh || r.top - 4 - h < 0;
+    Object.assign(box.style, { left: r.left + 'px', width: r.width + 'px', right: 'auto', top: (below ? r.bottom + 4 : r.top - 4 - h) + 'px' });
+  }
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', placeSug);
+  $('#recSug').addEventListener('pointerdown', (e) => { e.preventDefault(); recSugDown = true; });
+  $('#recSug').addEventListener('click', (e) => {
+    recSugDown = false; const b = e.target.closest('[data-s]'); const s = recSugFor; $('#recSug').hidden = true; if (!b || !s) return;
+    const f = recSugView[+b.dataset.s]; s.x.item = f.pick || f.name; s.x.fid = f.id; s.inp.value = s.x.item;
+    const po = s.inp.parentNode.querySelector('.po'); if (!s.x.por) po.focus();
+    recChanged();
+  });
+  $('#recSheet .sheet').addEventListener('scroll', placeSug);
+
+  // A row worked out on the phone: a library food + "120 g" / "250 ml" / "2" / "2 eggs" (its portion name).
+  function recLocal(x) {
+    const { mine, host } = recFoods(); const all = [...mine, ...host];
+    let f = x.fid ? all.find((y) => y.id === x.fid) : null;
+    const name = x.item.trim().toLowerCase();
+    if (!f) f = all.find((y) => y.name.toLowerCase() === name);
+    if (!f) { const a = rawAliasHits(name).find((h) => h.whole && RAW_ALIAS[HOST_FOODS[h.i].item].includes(name)); if (a) f = host[a.i]; }
+    if (!f) return null;
+    const m = String(x.por || '').trim().toLowerCase().replace(',', '.').match(/^(\d+(?:\.\d+)?|\d+\/\d+)\s*([a-z]*)\.?$/);
+    if (!m) return null;
+    const n = m[1].includes('/') ? m[1].split('/').reduce((a, b) => a / b) : +m[1]; const u = m[2];
+    if (!(n > 0)) return null;
+    if (['g', 'gram', 'grams', 'ml', 'kg', 'l'].includes(u) && f.perG) return scale(f.perG, n * (u === 'kg' || u === 'l' ? 1000 : 1));
+    if (f.perP && (!u || u === f.pName || SING[u] === f.pName || unitOne(u) === f.pName)) return scale(f.perP, n);
+    return null;
+  }
+  $('#recCalc').addEventListener('click', async () => {
+    const rows = rec.ings.filter((x) => x.item.trim()); if (!rows.length) { toast('Add an ingredient first'); return; }
+    if (rows.some((x) => !String(x.por || '').trim())) { toast('Add an amount for each ingredient'); return; }
+    rows.forEach((x) => { const v = recLocal(x); if (v) { x.v = v; x.src = 'lib'; } else if (x.src === 'lib') { x.v = null; x.src = null; } });
+    const ask = rows.filter((x) => !x.v);
+    const btn = $('#recCalc');
+    if (ask.length) {
+      if (!user) { toast('Sign in first'); return; }
+      btn.disabled = true; btn.textContent = 'Calculating…';
+      const text = `RECIPE INGREDIENTS (raw, before cooking or baking). Return exactly ${ask.length} item${ask.length === 1 ? '' : 's'}, one for each line below, in the same order, each for the full amount given:\n`
+        + ask.map((x, i) => `${i + 1}. ${x.item.trim()}: ${String(x.por).trim()}`).join('\n');
+      try {
+        const res = await estimate(text, []); const its = toEntry(res, text).items;
+        const words = (t) => new Set(libWords(t));
+        ask.forEach((x, i) => {
+          let it = its.length === ask.length ? its[i] : null;
+          if (!it) { const w = words(x.item); it = its.map((y) => ({ y, s: [...words(y.item)].filter((z) => w.has(z)).length })).sort((a, b) => b.s - a.s)[0]; it = it && it.s ? it.y : null; }
+          if (it) { x.v = {}; KEYS.forEach((k) => { x.v[k] = num(it[k]); }); x.src = 'ai'; }
+        });
+      } catch (e) { console.error(e); toast('Could not calculate (' + (e.message || e) + ')'); }
+      btn.disabled = false;
+    }
+    const miss = rows.filter((x) => !x.v);
+    if (miss.length) toast(`Could not work out: ${miss.map((x) => x.item.trim()).join(', ')}`, 5000);
+    if (rows.some((x) => x.v)) rec.calc = { at: new Date().toISOString() };
+    recChanged(); renderIngs(); renderRecKcal();
+  });
+  // Photo: shrunk on the phone. Thumbnail 160 px (in the list), photo 900 px (its own doc).
+  function shrink(file, max, square) {
+    return new Promise((ok, bad) => {
+      const img = new Image(); const url = URL.createObjectURL(file);
+      img.onload = () => { URL.revokeObjectURL(url);
+        let sw = img.naturalWidth, sh = img.naturalHeight, sx = 0, sy = 0;
+        if (square) { const s = Math.min(sw, sh); sx = (sw - s) / 2; sy = (sh - s) / 2; sw = sh = s; }
+        const k = Math.min(1, max / Math.max(sw, sh)); const c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+        c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', square ? 0.7 : 0.74)); };
+      img.onerror = () => { URL.revokeObjectURL(url); bad(new Error('Not an image')); }; img.src = url;
+    });
+  }
+  $('#recPhotoIn').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { recPhotoNew = { photo: await shrink(f, 900), thumb: await shrink(f, 160, true) }; renderRecPhoto(recPhotoNew.photo); recChanged(); }
+    catch { toast('Could not read that photo'); }
+  });
+  $('#recPhoto').addEventListener('click', (e) => { if (e.target.closest('#recPhotoRm')) { e.preventDefault(); recPhotoNew = null; renderRecPhoto(null); recChanged(); } });
+
+  $('#recSave').addEventListener('click', async () => {
+    const name = $('#recName').value.trim(); if (!name) { toast('Give the recipe a name'); $('#recName').focus(); return; }
+    const out = { id: rec.id, name, makes: num(rec.makes) || '', unit: String(rec.unit || '').trim(),
+      ings: rec.ings.filter((x) => x.item.trim()).map((x) => ({ item: x.item.trim(), por: String(x.por || '').trim(), ...(x.fid ? { fid: x.fid } : {}), ...(x.v ? { v: x.v, src: x.src } : {}) })),
+      steps: rec.steps.map((t) => t.trim()).filter(Boolean), calc: rec.calc || null,
+      thumb: recPhotoNew === undefined ? rec.thumb || null : recPhotoNew ? recPhotoNew.thumb : null,
+      photo: recPhotoNew === undefined ? !!rec.photo : !!recPhotoNew, updated: new Date().toISOString() };
+    const btn = $('#recSave'); btn.disabled = true;
+    try {
+      if (recPhotoNew) await recPhotoDoc(out.id).set({ payload: JSON.stringify(recPhotoNew.photo), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      else if (recPhotoNew === null && rec.photo) await recPhotoDoc(out.id).delete().catch(() => {});
+      await writeRecipes((l) => [...l.filter((r) => r.id !== out.id), out]);
+      recDirty = false; toast(`📒 ${name} saved`); closeSheets(); renderRecipes(); $('#recListSheet').hidden = false;
+    } catch (e) { console.error(e); toast('Could not save (' + (e.code || e.message) + ')'); }
+    btn.disabled = false;
+  });
+  $('#recBack').addEventListener('click', () => {
+    if (recDirty && !confirm('Leave without saving?')) return;
+    $('#recSug').hidden = true; closeSheets(); renderRecipes(); $('#recListSheet').hidden = false;
+  });
+  $('#recDel').addEventListener('click', async () => {
+    if (!confirm(`Delete “${rec.name || 'this recipe'}”?`)) return;
+    try { const id = rec.id; if (rec.photo) await recPhotoDoc(id).delete().catch(() => {});
+      await writeRecipes((l) => l.filter((r) => r.id !== id)); toast('Deleted'); closeSheets(); renderRecipes(); $('#recListSheet').hidden = false; }
+    catch (e) { toast('Could not delete (' + (e.code || e.message) + ')'); }
+  });
+  // Save to My foods: one piece, so typing the name in Log a meal finds it ("1 cookie").
+  $('#recFood').addEventListener('click', async () => {
+    const name = $('#recName').value.trim(); if (!name) { toast('Give the recipe a name'); return; }
+    const m = recMakes(rec); const t = recTotal(rec); const one = unitOne(recUnit(rec));
+    const per = {}; KEYS.forEach((k) => { per[k] = k === 'kcal' ? Math.round(t[k] / m) : r1(t[k] / m); });
+    const food = { id: 'k3f-' + newId(), item: name, brand: '', serving: `1 ${one}`, ...per, recipe: rec.id, addedAt: new Date().toISOString() };
+    try {
+      await writeLibrary((lib) => [...lib.filter((x) => String(x.item || '').toLowerCase() !== name.toLowerCase() || String(x.id || '').startsWith('seed-')), food]);
+      toast(`☆ ${name} saved to My foods · 1 ${one} = ${per.kcal} kcal`, 4000);
+    } catch (e) { console.error(e); toast('Could not save (' + (e.code || e.message) + ')'); }
   });
 
   // ---------- Healthy facts (2.5.68): a static page, reached only from Smart suggestion. Per 100 g, USDA FoodData Central.

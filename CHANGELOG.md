@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.74
+agent: Claude
+change: My recipes, its own subscription (your account included; other accounts need a code). Profile groups both under "Subscription settings": Smart suggestion and My recipes, each with its own switch. Log a meal → My recipes (under Restaurants) → list with photo thumbnail and name → ＋ for a new recipe. A recipe has a name, an optional photo (one, shrunk on the phone), Makes (e.g. 12 cookies), Ingredients (item + amount; typing suggests your foods, raw foods and the library), Process (numbered steps) and Kcal. "Calculate kcal" (then "Update kcal" after changes) sits at the bottom of the Kcal card: library picks with grams or a count are worked out on the phone (teal dot), the rest go to the AI in one call (orange dot). Shows the whole batch and per piece. "Save to My foods" saves one piece (e.g. 1 cookie) so it can be logged from Log a meal.
+
 version: v2.5.73
 agent: Claude
 change: Smart suggestion follows your goal. Fat loss is unchanged. Muscle build: late in the day with food left it says "700 kcal still to eat" with bigger snacks (Greek yoghurt + granola, milk + banana, peanut butter toast); under 250 kcal left suggests a protein snack instead of cucumber and tea; no "lighter ideas" after a big meal; up to 300 kcal over is "fine when building muscle" and the bar isn't red; meal ideas go up to 1,000 kcal (breakfast 700, snacks 400) and include fuller plates (chicken rice + egg, fish soup + extra fish, teriyaki don full rice, poke bowl full rice, yong tau foo dry). Maintain: "Room to spare" now says a snack is fine if hungry. Healthy facts: lowest kcal is marked teal on Flours and Berries only for fat loss.

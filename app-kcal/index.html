@@ -15,7 +15,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f1f8f7">
 <meta name="color-scheme" content="light only">
-<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.73">
+<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.74">
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -125,6 +125,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 2.5-2.5L20 19"/></svg>Choose photo</label>
     </div>
     <button class="gcbtn" type="button" id="restBtn"><span>🍽</span> Restaurants<b>›</b></button>
+    <button class="gcbtn" type="button" id="recBtn" hidden><span>📒</span> My recipes<b>›</b></button>
     <div class="thumbs" id="thumbs"></div>
     <button class="btn primary big" type="button" id="addBtn">Analyse</button>
     <div id="againWrap" hidden>
@@ -203,7 +204,7 @@
     </div>
     <div class="eyebrow eyerow">Daily target<button class="ibtn" type="button" id="infoBtn" aria-label="Plan details">i</button></div>
     <div class="goals" id="goalOpts"></div>
-    <div class="eyebrow">Meal ideas</div>
+    <div class="eyebrow">Subscription settings</div>
     <div class="card" id="ideaCard"></div>
     <p class="muted small foot" id="verLine"></p>
   </div>
@@ -432,9 +433,40 @@
   </div>
 </div>
 
+<!-- My recipes (2.5.74): list → recipe. Shown only with the My recipes subscription. -->
+<div class="sheet-bg" id="recListSheet" hidden>
+  <div class="sheet full" role="dialog" aria-label="My recipes">
+    <div class="sheet-top"><button class="xbtn" type="button" id="recListBack" aria-label="Back">‹</button><h2>My recipes</h2><button class="rplus" type="button" id="recNew" aria-label="New recipe">＋</button></div>
+    <div class="card rlist" id="recList"></div>
+  </div>
+</div>
+<div class="sheet-bg" id="recSheet" hidden>
+  <div class="sheet full rsheet" role="dialog" aria-label="Recipe">
+    <div class="sheet-top"><button class="xbtn" type="button" id="recBack" aria-label="Back">‹</button><h2></h2><button class="textbtn" type="button" id="recSave">Save</button></div>
+    <input class="rname" id="recName" type="text" placeholder="Recipe name" autocomplete="off" maxlength="80">
+    <label class="rphoto" id="recPhoto"><input type="file" accept="image/*" id="recPhotoIn" hidden><span class="rpadd">📷 Add photo <small>optional</small></span></label>
+    <div class="rmk">Makes <input id="recMakes" type="number" inputmode="decimal" min="1" placeholder="12"> <input id="recUnit" type="text" placeholder="pieces" autocomplete="off" maxlength="20"></div>
+    <div class="rsec ringr"><h3><i>🥣</i>Ingredients<small id="recIngN"></small></h3>
+      <div id="recIngs"></div>
+      <button class="raddi" type="button" id="recAddIng">＋ Add ingredient</button>
+      <div class="rleg"><span>Library</span><span class="a">AI estimate</span></div>
+    </div>
+    <div class="rsec rproc"><h3><i>👩‍🍳</i>Process<small id="recStepN"></small></h3>
+      <div id="recSteps"></div>
+      <button class="raddi o" type="button" id="recAddStep">＋ Add step</button>
+    </div>
+    <div class="rkc"><h3>🔥 Kcal<small id="recKNote"></small></h3>
+      <div class="rkg" id="recKcal"></div>
+      <div class="rrow2"><button class="p" type="button" id="recCalc">Calculate kcal</button><button class="w" type="button" id="recFood">Save to My foods</button></div>
+    </div>
+    <button class="textbtn danger small" type="button" id="recDel">Delete recipe</button>
+  </div>
+</div>
+<div class="suggest card rsug" id="recSug" hidden></div>
+
 <div class="toast" id="toast" hidden></div>
-<script src="/lib/generated_libraries.js?v=2.5.73"></script>
-<script src="/app-kcal/gemini-prompt.js?v=2.5.73"></script>
-<script src="/app-kcal/app.js?v=2.5.73"></script>
+<script src="/lib/generated_libraries.js?v=2.5.74"></script>
+<script src="/app-kcal/gemini-prompt.js?v=2.5.74"></script>
+<script src="/app-kcal/app.js?v=2.5.74"></script>
 </body>
 </html>
