@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.81';
+  const VERSION = '2.5.82';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -640,7 +640,10 @@
   // ---------- Gemini ----------
   // Prompt, model chain and request body live in gemini-prompt.js (shared with the scheduled check).
   const { MODELS, PROMPT_VERSION, buildBody, readAnswer } = window.KCAL_PROMPT;
-  const requestBody = (text, images, legacy, model, think) => buildBody(text, images, foodMemory(text), legacy, model, think);
+  // ALREADY_COUNTED (2.5.82): foods picked as chips are logged with exact amounts; the AI must not count them again from the photo.
+  const countedBlock = (items) => (items && items.length ? '\n\nALREADY_COUNTED (picked by the user with exact amounts; already logged, do not return them):\n'
+    + items.map((it) => `- ${it.item}${num(it.amount) && !/\d\s*(g|ml)\b/i.test(it.item) ? ` ${r1(it.amount)} ${it.unit || 'g'}` : ''}`).join('\n') : '');
+  const requestBody = (text, images, legacy, model, think, counted) => buildBody(text, images, foodMemory(text) + countedBlock(counted), legacy, model, think);
 
   async function callModel(model, body) {
     const token = await user.getIdToken();
@@ -658,12 +661,12 @@
       return parsed;
     } finally { clearTimeout(timer); }
   }
-  async function estimate(text, images) {
+  async function estimate(text, images, counted) {
     let lastErr;
     for (const model of MODELS) {
       // HTTP 400 = a config field rejected → the other schema field, then without the thinking setting.
       for (const [legacy, think] of [[false, true], [true, true], [false, false], [true, false]]) {
-        try { return { ...(await callModel(model, requestBody(text, images, legacy, model, think))), model }; }
+        try { return { ...(await callModel(model, requestBody(text, images, legacy, model, think, counted))), model }; }
         catch (e) {
           lastErr = e;
           if (e.status === 401) throw e;
@@ -757,7 +760,7 @@
     pending = { key, label: [...basket.map((b) => b.name), text || (images.length > 1 ? '2 photos' : 'Photo')].join(' + ') };
     clearDraft(); closeSheets(); renderLog();
     try {
-      basket = draft.basket; const entry = withBasket(toEntry(await estimate(text, images), text)); basket = [];
+      basket = draft.basket; const entry = withBasket(toEntry(await estimate(text, images, draft.basket.flatMap((x) => x.items || [])), text)); basket = [];
       pending = null;
       addEntry(entry, key, `${entry.name} · ${entry.total.kcal} kcal`);
     } catch (e) {
