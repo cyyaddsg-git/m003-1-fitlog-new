@@ -805,3 +805,21 @@ button.cd2.pick { box-shadow: inset 0 0 0 2px #d99a00; background: #fff8e6; }
 .rnote { margin: 0; font-size: .74rem; color: var(--muted); text-align: center; }
 .rsheet #recDel { align-self: center; }
 .rsug { position: fixed; z-index: 40; max-height: 240px; overflow: auto; padding: 2px 12px; }
+
+/* 2.5.81 Smart suggestion tidy: coloured headline card, short line, compact ideas, Healthy facts tile */
+.nst { border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.nst.amber { background: #fff6e6; border: 1px solid #f6dfb5; } .nst.teal { background: #e7f7f5; border: 1px solid #c6ebe7; } .nst.coral { background: #fdeeed; border: 1px solid #f6cfcc; }
+.nhd { display: flex; align-items: center; gap: 10px; }
+.nhd i { font-style: normal; flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-size: 18px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.nhd b { font-size: 1.08rem; line-height: 1.2; } .nst.amber .nhd b { color: #a85d00; } .nst.teal .nhd b { color: #0b6f6b; } .nst.coral .nhd b { color: #c0352f; }
+.nsub { font-size: .84rem; color: #5f6b6a; margin: 0 0 4px 44px; line-height: 1.35; }
+.nst .nbar { background: rgba(255, 255, 255, .8); }
+.nst .btn { margin-top: 6px; align-self: flex-start; }
+.irow .inm { font-size: .9rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.irow .imt { display: block; font-size: .74rem; color: var(--muted); margin-top: 2px; } .irow .imt b { display: inline; color: var(--ink); font-size: .8rem; }
+.irow .int { display: flex; gap: 6px; align-items: center; margin-top: 3px; font-size: .72rem; color: #0b6f6b; font-weight: 650; }
+.irow .int .itag { margin-left: 0; vertical-align: 0; } .irow .int em { font-style: normal; }
+.ftile { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border-radius: 20px; padding: 14px 16px; background: linear-gradient(135deg, #efeafd, #e6f1ff); border: 1px solid #ddd6f6; color: inherit; }
+.ftile b { display: block; font-size: 1rem; color: #4b3a9a; } .ftile small { font-size: .74rem; color: #6a6390; }
+.ftile .fem { display: flex; gap: 4px; margin-top: 6px; } .ftile .fem i { font-style: normal; width: 28px; height: 28px; border-radius: 9px; background: #fff; display: grid; place-items: center; font-size: 15px; box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
+.ftile > em { margin-left: auto; font-style: normal; color: #6a6390; font-size: 1.2rem; }
