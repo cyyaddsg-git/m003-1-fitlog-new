@@ -15,7 +15,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f1f8f7">
 <meta name="color-scheme" content="light only">
-<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.77">
+<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.78">
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -442,31 +442,38 @@
 </div>
 <div class="sheet-bg" id="recSheet" hidden>
   <div class="sheet full rsheet" role="dialog" aria-label="Recipe">
-    <div class="sheet-top"><button class="xbtn" type="button" id="recBack" aria-label="Back">‹</button><h2></h2><button class="textbtn" type="button" id="recSave">Save</button></div>
-    <input class="rname" id="recName" type="text" placeholder="Recipe name" autocomplete="off" maxlength="80">
-    <label class="rphoto" id="recPhoto"><input type="file" accept="image/*" id="recPhotoIn" hidden><span class="rpadd">📷 Add photo <small>optional</small></span></label>
-    <div class="rmk">Makes <input id="recMakes" type="number" inputmode="decimal" min="1" placeholder="12"> <input id="recUnit" type="text" placeholder="pieces" autocomplete="off" maxlength="20"></div>
-    <div class="rsec ringr"><h3><i>🥣</i>Ingredients<small id="recIngN"></small></h3>
-      <div id="recIngs"></div>
-      <button class="raddi" type="button" id="recAddIng">＋ Add ingredient</button>
-      <div class="rleg"><span>Library</span><span class="a">AI estimate</span></div>
+    <div class="sheet-top"><button class="xbtn" type="button" id="recBack" aria-label="Back">‹</button><h2 id="recTtl"></h2><button class="rpill" type="button" id="recEdit">Edit</button><button class="rpill" type="button" id="recDone" hidden>Done</button></div>
+    <!-- View (2.5.78): read-only; opens like this for a saved recipe -->
+    <div class="rview" id="recView">
+      <img class="rhero" id="recHero" alt="" hidden>
+      <h1 class="rvt" id="recVName"></h1>
+      <div class="rchips" id="recChips"></div>
+      <div class="rvs"><h3>🥣 Ingredients</h3><ul class="rbl" id="recVIngs"></ul></div>
+      <div class="rvs"><h3>👩‍🍳 Method</h3><ol class="rnl" id="recVSteps"></ol></div>
+      <div class="rkc" id="recKcal"></div>
     </div>
-    <div class="rsec rproc"><h3><i>👩‍🍳</i>Process<small id="recStepN"></small></h3>
-      <div id="recSteps"></div>
-      <button class="raddi o" type="button" id="recAddStep">＋ Add step</button>
+    <!-- Edit: after tapping Edit, or a new recipe. Done saves and goes back to the View. -->
+    <div class="redit" id="recEditor" hidden>
+      <input class="rname" id="recName" type="text" placeholder="Recipe name" autocomplete="off" maxlength="80">
+      <label class="rphoto" id="recPhoto"><input type="file" accept="image/*" id="recPhotoIn" hidden></label>
+      <div class="rmk">Makes <input id="recMakes" type="number" inputmode="decimal" min="1" placeholder="12"> <input id="recUnit" type="text" placeholder="pieces" autocomplete="off" maxlength="20"></div>
+      <div class="res ing"><h3>Ingredients <small>one per line, like the recipe</small></h3>
+        <div id="recIngs"></div>
+        <div class="rbtns"><button class="raddi" type="button" id="recAddIng">＋ Add ingredient</button><button class="raddi" type="button" id="recPaste">📋 Paste a list</button></div>
+      </div>
+      <div class="res pro"><h3>Method <small>Enter starts the next step</small></h3>
+        <div class="rmb" id="recSteps"></div>
+      </div>
+      <p class="rnote">Kcal is worked out in the recipe view after you tap Done.</p>
+      <button class="textbtn danger small" type="button" id="recDel">Delete recipe</button>
     </div>
-    <div class="rkc"><h3>🔥 Kcal<small id="recKNote"></small></h3>
-      <div class="rkg" id="recKcal"></div>
-      <div class="rrow2"><button class="p" type="button" id="recCalc">Calculate kcal</button><button class="w" type="button" id="recFood">Save to My foods</button></div>
-    </div>
-    <button class="textbtn danger small" type="button" id="recDel">Delete recipe</button>
   </div>
 </div>
 <div class="suggest card rsug" id="recSug" hidden></div>
 
 <div class="toast" id="toast" hidden></div>
-<script src="/lib/generated_libraries.js?v=2.5.77"></script>
-<script src="/app-kcal/gemini-prompt.js?v=2.5.77"></script>
-<script src="/app-kcal/app.js?v=2.5.77"></script>
+<script src="/lib/generated_libraries.js?v=2.5.78"></script>
+<script src="/app-kcal/gemini-prompt.js?v=2.5.78"></script>
+<script src="/app-kcal/app.js?v=2.5.78"></script>
 </body>
 </html>

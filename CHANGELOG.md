@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.78
+agent: Claude
+change: Recipe redesign. A recipe opens read-only: photo, name, ingredients as a bullet list ("1 cup almond flour"), method as a numbered list, kcal card (Calculate / Update kcal, Save to My foods). Edit is its own mode (Edit → Done saves): one line per ingredient typed like the recipe, with food suggestions and "Paste a list"; the method is one box where Enter starts the next number. Healthy Donut back to the original recipe (coconut oil) for everyone.
+
 version: v2.5.77
 agent: Claude
 change: Healthy Donut is now a starter recipe for everyone with My recipes (added once; deleting it keeps it gone). It has a photo (chocolate-glazed donut with pink sprinkles), pink sprinkles on top of the chocolate glaze (new ingredient + last step), and your saved copy gets the same update.

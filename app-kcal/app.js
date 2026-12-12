@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.77';
+  const VERSION = '2.5.78';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2352,22 +2352,29 @@
   // Healthy Donut: photo Bango Renders (CC0, Wikimedia Commons), sprinkles recoloured pink; files in /app-kcal/recipes/.
   const DONUT_GLAZE_OLD = 'After 30–40 min cooling, glaze with melted dark chocolate.';
   const DONUT_GLAZE = 'After 30–40 min cooling, glaze with melted dark chocolate, then top with pink sprinkles.';
-  const REC_SEEDS = [{ id: 'seed-nora-donut', seedV: 2, name: 'Healthy Donut', makes: 8, unit: 'donuts',
+  // 2.5.78: the original recipe (coconut oil), written like a recipe ("1 cup almond flour").
+  const DONUT_INGS = [['Almond flour', '1 cup'], ['Oat flour', '1/4 cup'], ['Baking powder', '1.5 tsp'], ['Baking soda', '1/4 tsp'], ['Salt', '1 pinch'], ['Cinnamon', '1/2 tsp'],
+    ['Eggs', '2'], ['Maple syrup', '3 tbsp'], ['Coconut oil', '3 tbsp'], ['Lactose-free milk', '1/4 cup'], ['Vanilla extract', '1 tsp'],
+    ['Apple cider vinegar', '1 tsp'], ['Dark chocolate 70% (glaze)', '60 g'], ['Pink sprinkles (topping)', '1 tbsp']];
+  const REC_SEEDS = [{ id: 'seed-nora-donut', seedV: 3, name: 'Healthy Donut', makes: 8, unit: 'donuts',
     thumb: '/app-kcal/recipes/healthy-donut-thumb.jpg', photoUrl: '/app-kcal/recipes/healthy-donut.jpg',
-    ings: [['Almond flour', '1 cup'], ['Oat flour', '1/4 cup'], ['Baking powder', '1.5 tsp'], ['Baking soda', '1/4 tsp'], ['Salt', '1 pinch'], ['Cinnamon', '1/2 tsp'],
-      ['Eggs', '2'], ['Maple syrup', '3 tbsp'], ['Olive oil (instead of coconut oil)', '3 tbsp'], ['Lactose-free milk', '1/4 cup'], ['Vanilla extract', '1 tsp'],
-      ['Apple cider vinegar', '1 tsp'], ['Dark chocolate 70% (glaze)', '60 g'], ['Pink sprinkles (topping)', '1 tbsp']].map(([item, por]) => ({ item, por })),
+    ings: DONUT_INGS.map(([item, por]) => ({ item: item.toLowerCase(), por })),
     steps: ['Preheat oven to 180 °C. Lightly grease the donut pan.', 'Whisk the dry ingredients in one bowl.', 'Whisk the wet ingredients in another until smooth and slightly frothy.',
       "Combine and mix until just smooth (don't overmix). Thick but pourable.", 'Spoon or pipe into the pan, about ¾ full.', 'Bake 10–12 min, until golden and springy.',
       'Cool 5 min before removing.', DONUT_GLAZE], calc: null }];
-  // A saved copy from an older seed gets the new parts it doesn't have yet (photo, sprinkles, glaze step).
+  // A saved copy from an older seed gets the new parts it doesn't have yet (photo, sprinkles, glaze step; 2.5.78 coconut oil, lower case).
   function seedUp(r) {
-    if (r.id !== 'seed-nora-donut' || (r.seedV || 1) >= 2) return r;
-    const n = { ...r, seedV: 2 }; const sd = REC_SEEDS[0];
-    if (n.name === 'Gut-friendly donuts (nora.dora99)') n.name = sd.name;
-    if (!n.thumb && !n.photo) { n.thumb = sd.thumb; n.photoUrl = sd.photoUrl; }
-    if (!(n.ings || []).some((x) => /sprinkle/i.test(x.item))) n.ings = [...(n.ings || []), { item: 'Pink sprinkles (topping)', por: '1 tbsp' }];
-    n.steps = (n.steps || []).map((t) => (t === DONUT_GLAZE_OLD ? DONUT_GLAZE : t));
+    if (r.id !== 'seed-nora-donut' || (r.seedV || 1) >= 3) return r;
+    const n = { ...r, seedV: 3 }; const sd = REC_SEEDS[0];
+    if ((r.seedV || 1) < 2) {
+      if (n.name === 'Gut-friendly donuts (nora.dora99)') n.name = sd.name;
+      if (!n.thumb && !n.photo) { n.thumb = sd.thumb; n.photoUrl = sd.photoUrl; }
+      if (!(n.ings || []).some((x) => /sprinkle/i.test(x.item))) n.ings = [...(n.ings || []), { item: 'Pink sprinkles (topping)', por: '1 tbsp' }];
+      n.steps = (n.steps || []).map((t) => (t === DONUT_GLAZE_OLD ? DONUT_GLAZE : t));
+    }
+    const names = new Set(DONUT_INGS.map(([i]) => i));
+    n.ings = (n.ings || []).map((x) => (x.item === 'Olive oil (instead of coconut oil)' ? { item: 'coconut oil', por: x.por || '3 tbsp' }
+      : names.has(x.item) ? { ...x, item: x.item.toLowerCase() } : x));
     return n;
   }
   async function loadRecipes() {
@@ -2412,66 +2419,183 @@
   $('#recNew').addEventListener('click', () => openRecipe(null));
   $('#recList').addEventListener('click', (e) => { const b = e.target.closest('[data-rid]'); if (b) openRecipe(b.dataset.rid); });
 
+  // 2.5.78: a recipe opens read-only (View); Edit is its own mode. Each ingredient is one line typed like the recipe
+  // ("1 cup almond flour"); the amount at the start is split off as `por`. The method is one box: Enter starts the next step.
+  let recMode = 'view'; let recSaved = null; let recHero = null;
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const REC_UNITS = 'g|gr|grams?|kg|mg|ml|l|litres?|liters?|cl|dl|oz|lbs?|cups?|c|tbsp|tbs|tablespoons?|tsp|teaspoons?|pinch(?:es)?|dash(?:es)?|cloves?|slices?|pieces?|pcs|pc|cans?|handfuls?|scoops?|sticks?|packets?|packs?|bunch(?:es)?|sprigs?|drops?';
+  const REC_Q = '(?:\\d+\\/\\d+|\\d+(?:[.,]\\d+)?(?:\\s*[¼½¾⅓⅔⅛]|\\s+\\d+\\/\\d+)?|[¼½¾⅓⅔⅛])';
+  const REC_AMT = new RegExp(`^(${REC_Q}(?:\\s*(?:-|–|to)\\s*${REC_Q})?(?:\\s*(?:${REC_UNITS})\\b\\.?)?)\\s*(?:of\\s+)?(.*)$`, 'i');
+  const LIST_MARK = /^\s*(?:[-•*·▪●◦–]|\d+\s*[.)]|step\s*\d+\s*[.:)-]?)\s+/i;
+  function splitLine(t) {
+    const s = String(t || '').replace(LIST_MARK, '').trim(); const m = s.match(REC_AMT);
+    return m && m[2].trim() ? { por: m[1].trim(), item: m[2].trim() } : { por: '', item: s };
+  }
+  const ingLine = (x) => [x.por, x.item].map((v) => String(v || '').trim()).filter(Boolean).join(' ');
+  const cleanLines = (t) => String(t || '').split(/\r?\n/).map((s) => s.replace(LIST_MARK, '').trim())
+    .filter((s) => s && !/^(ingredients?|method|directions?|instructions?|steps?)\s*:?$/i.test(s));
+  const FRAC = { '¼': 0.25, '½': 0.5, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125 };
+  const qtyNum = (s) => String(s).trim().replace(',', '.').replace(/(\d)([¼½¾⅓⅔⅛])/g, '$1 $2').split(/\s+/)
+    .reduce((a, p) => a + (FRAC[p] !== undefined ? FRAC[p] : p.includes('/') ? p.split('/').reduce((x, y) => x / y) : +p), 0);
+
   function openRecipe(id) {
     const src = id && (recipes || []).find((r) => r.id === id);
-    rec = src ? JSON.parse(JSON.stringify(src)) : { id: 'r-' + newId(), name: '', makes: '', unit: '', ings: [{ item: '', por: '' }, { item: '', por: '' }, { item: '', por: '' }], steps: [''], calc: null, isNew: true };
+    rec = src ? clone(src) : { id: 'r-' + newId(), name: '', makes: '', unit: '', ings: [{ item: '', por: '' }, { item: '', por: '' }, { item: '', por: '' }], steps: [''], calc: null, isNew: true };
     if (!rec.ings.length) rec.ings.push({ item: '', por: '' }); if (!rec.steps.length) rec.steps.push('');
-    recDirty = false; recPhotoNew = undefined;
-    $('#recName').value = rec.name || ''; $('#recMakes').value = rec.makes || ''; $('#recUnit').value = rec.unit || '';
-    $('#recDel').hidden = !!rec.isNew;
-    renderRecPhoto(rec.thumb || null); renderIngs(); renderSteps(); renderRecKcal();
-    closeSheets(); $('#recSheet').hidden = false; $('#recSheet .sheet').scrollTop = 0;
-    if (!rec.photo && rec.photoUrl) renderRecPhoto(rec.photoUrl);
-    if (rec.photo) recPhotoDoc(rec.id).get().then((s) => { if (rec && rec.id === id && recPhotoNew === undefined && s.exists) { try { renderRecPhoto(JSON.parse(s.data().payload)); } catch {} } }).catch(() => {});
+    recSaved = src ? clone(src) : null; recDirty = false; recPhotoNew = undefined; recHero = null;
+    closeSheets(); $('#recSheet').hidden = false;
+    setMode(src ? 'view' : 'edit');
+    if (rec.photo) {
+      const showThumb = () => { if (rec && rec.id === id && !recHero && rec.thumb) { recHero = rec.thumb; if (recMode === 'view') renderHero(); } };
+      recPhotoDoc(rec.id).get().then((s) => { if (!(rec && rec.id === id)) return; if (!s.exists) return showThumb(); try { recHero = JSON.parse(s.data().payload); if (recMode === 'view') renderHero(); } catch { showThumb(); } }).catch(showThumb);
+    }
   }
+  function setMode(m) {
+    recMode = m; const ed = m === 'edit';
+    $('#recView').hidden = ed; $('#recEditor').hidden = !ed; $('#recEdit').hidden = ed; $('#recDone').hidden = !ed;
+    $('#recTtl').textContent = ed ? (rec.isNew ? 'New recipe' : 'Edit recipe') : '';
+    $('#recSug').hidden = true;
+    if (ed) {
+      $('#recName').value = rec.name || ''; $('#recMakes').value = rec.makes || ''; $('#recUnit').value = rec.unit || '';
+      $('#recDel').hidden = !!rec.isNew;
+      renderRecPhoto(recPhotoNew === undefined ? rec.thumb || rec.photoUrl || null : recPhotoNew ? recPhotoNew.thumb : null);
+      renderIngs(); renderSteps();
+      requestAnimationFrame(() => $('#recEditor').querySelectorAll('textarea').forEach(grow)); // heights once it is on screen
+    } else renderRecView();
+    $('#recSheet .sheet').scrollTop = 0;
+  }
+  const toList = () => { $('#recSug').hidden = true; closeSheets(); renderRecipes(); $('#recListSheet').hidden = false; };
+
+  // ----- View
+  function renderHero() { const url = recHero || rec.photoUrl || null; $('#recHero').hidden = !url; if (url) $('#recHero').src = url; else $('#recHero').removeAttribute('src'); }
+  function renderRecView() {
+    renderHero();
+    const ings = rec.ings.filter((x) => ingLine(x)); const steps = rec.steps.map((t) => t.trim()).filter(Boolean);
+    const ready = recReady(rec); const stale = ready && ings.some((x) => !x.v);
+    $('#recVName').textContent = rec.name || 'Untitled';
+    $('#recChips').innerHTML = [num(rec.makes) ? `<span>Makes <b>${n0(recMakes(rec))} ${esc(recUnit(rec))}</b></span>` : '',
+      ready && !stale ? `<span><b>${Math.round(recTotal(rec).kcal / recMakes(rec))}</b> kcal each</span>` : '',
+      `<span>${ings.length} ingredient${ings.length === 1 ? '' : 's'}</span>`].join('');
+    $('#recVIngs').innerHTML = ings.length ? ings.map((x) => `<li>${x.por ? `<b>${esc(x.por)}</b> ` : ''}${esc(x.item)}</li>`).join('') : '<li class="no">No ingredients yet · tap Edit</li>';
+    $('#recVSteps').innerHTML = steps.length ? steps.map((t) => `<li>${esc(t)}</li>`).join('') : '<li class="no">No steps yet · tap Edit</li>';
+    renderRecKcal();
+  }
+  function renderRecKcal() {
+    const ings = rec.ings.filter((x) => ingLine(x)); const ready = recReady(rec); const stale = ready && ings.some((x) => !x.v);
+    const t = recTotal(rec); const m = recMakes(rec); const u = esc(unitOne(recUnit(rec)));
+    const box = $('#recKcal'); box.className = 'rkc' + (stale ? ' stale' : '');
+    box.innerHTML = (ready ? `<div class="top"><b>${Math.round(t.kcal / m)}</b><span>kcal per ${u}</span><em>batch ${n0(t.kcal)} kcal</em></div><div class="m">P ${r1(t.p / m)} · F ${r1(t.f / m)} · C ${r1(t.c / m)} per ${u}</div>`
+      : `<div class="none">${ings.length ? `Tap Calculate kcal to get the kcal per ${u}.` : 'Tap Edit to add the ingredients.'}</div>`)
+      + (stale ? '<div class="warn">Ingredients changed · tap Update kcal</div>' : '')
+      + `<div class="rrow2"><button class="p" type="button" id="recCalc"${ings.length ? '' : ' disabled'}>${rec.calc ? 'Update kcal' : 'Calculate kcal'}</button><button class="w" type="button" id="recFood"${!ready || stale ? ' disabled' : ''}>Save to My foods</button></div>`;
+  }
+  $('#recKcal').addEventListener('click', (e) => { if (e.target.closest('#recCalc')) recCalc(); else if (e.target.closest('#recFood')) recFood(); });
+
+  // ----- Edit
   function renderRecPhoto(url) {
     $('#recPhoto').querySelectorAll(':scope > :not(input)').forEach((n) => n.remove());
-    $('#recPhoto').insertAdjacentHTML('beforeend', url ? `<img src="${esc(url)}" alt=""><span class="chg">📷 Change</span><button class="rm" type="button" id="recPhotoRm" aria-label="Remove photo">✕</button>` : '<span class="rpadd">📷 Add photo <small>optional</small></span>');
-  }
-  const ingDot = (x) => (x.v ? (x.src === 'lib' ? 'lib' : 'ai') : '');
-  function renderIngs() {
-    $('#recIngs').innerHTML = rec.ings.map((x, i) => `<div class="ringi" data-i="${i}"><span class="d ${ingDot(x)}"></span><input class="it" type="text" value="${esc(x.item)}" placeholder="Ingredient" autocomplete="off" enterkeyhint="next"><input class="po" type="text" value="${esc(x.por)}" placeholder="100 g" autocomplete="off"><span class="k">${x.v ? `${Math.round(x.v.kcal)}<small>kcal</small>` : ''}</span><button class="x" type="button" aria-label="Remove">✕</button></div>`).join('');
-    const n = rec.ings.filter((x) => x.item.trim()).length; $('#recIngN').textContent = n ? `${n} item${n === 1 ? '' : 's'}` : '';
-  }
-  function renderSteps() {
-    $('#recSteps').innerHTML = rec.steps.map((t, i) => `<div class="rstep" data-i="${i}"><b>${i + 1}</b><textarea rows="1" placeholder="${i ? 'Next step' : 'First step'}">${esc(t)}</textarea><button class="x" type="button" aria-label="Remove">✕</button></div>`).join('');
-    $('#recSteps').querySelectorAll('textarea').forEach(grow);
-    const n = rec.steps.filter((t) => t.trim()).length; $('#recStepN').textContent = n ? `${n} step${n === 1 ? '' : 's'}` : '';
-  }
-  function grow(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
-  function renderRecKcal() {
-    const ready = recReady(rec); const stale = ready && rec.ings.some((x) => x.item.trim() && !x.v);
-    const t = recTotal(rec); const m = recMakes(rec); const u = unitOne(recUnit(rec));
-    const mac = (o, d) => `P ${r1(o.p / d)} · F ${r1(o.f / d)} · C ${r1(o.c / d)}`;
-    $('#recKcal').className = 'rkg' + (stale ? ' stale' : '');
-    $('#recKcal').innerHTML = ready ? `<div><small>Whole batch</small><b>${n0(t.kcal)}</b><span>${mac(t, 1)}</span></div><div><small>Per ${esc(u)}</small><b>${Math.round(t.kcal / m)}</b><span>${mac(t, m)}</span></div>`
-      : '<div class="none">Add the ingredients, then tap Calculate kcal.</div>';
-    $('#recKNote').textContent = stale ? 'Ingredients changed · tap Update kcal' : ready ? 'calculated' : '';
-    $('#recCalc').textContent = rec.calc ? 'Update kcal' : 'Calculate kcal';
-    $('#recFood').disabled = !ready || stale;
+    $('#recPhoto').insertAdjacentHTML('beforeend', url ? `<img src="${esc(url)}" alt=""><span class="t">📷 Change photo<small><button class="rm" type="button" id="recPhotoRm">Remove photo</button></small></span>`
+      : '<span class="rpadd">📷</span><span class="t">Add photo<small>optional</small></span>');
   }
   const recChanged = () => { recDirty = true; };
   $('#recName').addEventListener('input', () => { rec.name = $('#recName').value; recChanged(); });
-  $('#recMakes').addEventListener('input', () => { rec.makes = $('#recMakes').value; recChanged(); renderRecKcal(); });
-  $('#recUnit').addEventListener('input', () => { rec.unit = $('#recUnit').value; recChanged(); renderRecKcal(); });
+  $('#recMakes').addEventListener('input', () => { rec.makes = $('#recMakes').value; recChanged(); });
+  $('#recUnit').addEventListener('input', () => { rec.unit = $('#recUnit').value; recChanged(); });
+  function grow(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+  window.addEventListener('resize', () => { if (recMode === 'edit' && !$('#recSheet').hidden) $('#recEditor').querySelectorAll('textarea').forEach(grow); });
+
+  // Ingredients: one row per line.
+  const ingRowHtml = (x, i) => `<div class="rir" data-i="${i}"><textarea rows="1" placeholder="${i ? 'e.g. 2 eggs' : 'e.g. 1 cup almond flour'}" autocomplete="off" enterkeyhint="next">${esc(ingLine(x))}</textarea><button class="x" type="button" aria-label="Remove">✕</button></div>`;
+  const ingTas = () => [...$('#recIngs').querySelectorAll('textarea')];
+  function renderIngs() { $('#recIngs').innerHTML = rec.ings.map(ingRowHtml).join(''); ingTas().forEach(grow); }
+  const reindexIngs = () => $('#recIngs').querySelectorAll('.rir').forEach((r, i) => { r.dataset.i = i; });
+  function setIng(ta) { // the row's text → its ingredient
+    const x = rec.ings[+ta.closest('.rir').dataset.i]; const p = splitLine(ta.value);
+    if (p.item === x.item && p.por === x.por) return x;
+    if (x.fid && p.item !== x.item) delete x.fid;
+    x.item = p.item; x.por = p.por; x.v = null; x.src = null; recChanged(); return x;
+  }
+  function addIngRows(after, lines, focus) { // new rows after row `after` (-1 = at the top); focus the last one
+    const xs = lines.map(splitLine); rec.ings.splice(after + 1, 0, ...xs);
+    const html = xs.map((x) => ingRowHtml(x, 1)).join(''); const ref = $('#recIngs').children[after];
+    if (ref) ref.insertAdjacentHTML('afterend', html); else $('#recIngs').insertAdjacentHTML('afterbegin', html);
+    reindexIngs(); const tas = ingTas().slice(after + 1, after + 1 + xs.length); tas.forEach(grow); recChanged();
+    const last = tas[tas.length - 1]; if (focus && last) { last.focus(); const p = focus === 'start' ? 0 : last.value.length; last.setSelectionRange(p, p); }
+    return last;
+  }
   $('#recIngs').addEventListener('input', (e) => {
-    const row = e.target.closest('.ringi'); if (!row) return; const x = rec.ings[+row.dataset.i];
-    if (e.target.classList.contains('it')) { x.item = e.target.value; delete x.fid; recSuggest(e.target, x); } else x.por = e.target.value;
-    if (x.v) { x.v = null; x.src = null; row.querySelector('.d').className = 'd'; row.querySelector('.k').innerHTML = ''; }
-    recChanged(); renderRecKcal();
-    const n = rec.ings.filter((y) => y.item.trim()).length; $('#recIngN').textContent = n ? `${n} item${n === 1 ? '' : 's'}` : '';
+    const ta = e.target; if (ta.tagName !== 'TEXTAREA') return; const i = +ta.closest('.rir').dataset.i;
+    if (ta.value.includes('\n')) { const ls = ta.value.split(/\r?\n/); ta.value = ls[0]; setIng(ta); grow(ta); addIngRows(i, ls.slice(1).length ? ls.slice(1) : [''], 'end'); return; }
+    const x = setIng(ta); grow(ta); recSuggest(ta, x);
   });
-  $('#recIngs').addEventListener('focusin', (e) => { if (e.target.classList.contains('it')) recSuggest(e.target, rec.ings[+e.target.closest('.ringi').dataset.i]); });
-  $('#recIngs').addEventListener('focusout', () => setTimeout(() => { const f = document.activeElement; if (!recSugDown && !(f && f.classList.contains('it') && f.closest('#recIngs'))) $('#recSug').hidden = true; }, 200));
+  $('#recIngs').addEventListener('keydown', (e) => {
+    const ta = e.target; if (ta.tagName !== 'TEXTAREA' || e.isComposing) return; const i = +ta.closest('.rir').dataset.i;
+    if (e.key === 'Enter') { // next ingredient (the text after the cursor moves down with it)
+      e.preventDefault(); $('#recSug').hidden = true; const a = ta.value.slice(ta.selectionEnd); ta.value = ta.value.slice(0, ta.selectionStart); setIng(ta); grow(ta); addIngRows(i, [a], 'start');
+    } else if (e.key === 'Backspace' && !ta.value && i > 0) { // an empty line: remove it, back to the line above
+      e.preventDefault(); const prev = ingTas()[i - 1]; prev.focus(); prev.setSelectionRange(prev.value.length, prev.value.length);
+      rec.ings.splice(i, 1); ta.closest('.rir').remove(); reindexIngs(); recChanged();
+    }
+  });
+  $('#recIngs').addEventListener('paste', (e) => {
+    const ta = e.target; if (ta.tagName !== 'TEXTAREA') return; const ls = cleanLines((e.clipboardData || window.clipboardData).getData('text'));
+    if (ls.length < 2) return; e.preventDefault();
+    const i = +ta.closest('.rir').dataset.i; const before = ta.value.slice(0, ta.selectionStart); const after = ta.value.slice(ta.selectionEnd);
+    ta.value = before + ls[0]; setIng(ta); grow(ta); const rest = ls.slice(1); rest[rest.length - 1] += after; addIngRows(i, rest, 'end');
+  });
+  $('#recIngs').addEventListener('focusin', (e) => { if (e.target.tagName === 'TEXTAREA') recSuggest(e.target, rec.ings[+e.target.closest('.rir').dataset.i]); });
+  $('#recIngs').addEventListener('focusout', () => setTimeout(() => { const f = document.activeElement; if (!recSugDown && !(f && f.tagName === 'TEXTAREA' && f.closest('#recIngs'))) $('#recSug').hidden = true; }, 200));
   $('#recIngs').addEventListener('click', (e) => {
-    const b = e.target.closest('.x'); if (!b) return; const i = +b.closest('.ringi').dataset.i;
-    rec.ings.splice(i, 1); if (!rec.ings.length) rec.ings.push({ item: '', por: '' }); recChanged(); renderIngs(); renderRecKcal();
+    const b = e.target.closest('.x'); if (!b) return; const row = b.closest('.rir'); rec.ings.splice(+row.dataset.i, 1); row.remove(); $('#recSug').hidden = true;
+    if (!rec.ings.length) { rec.ings.push({ item: '', por: '' }); renderIngs(); } else reindexIngs(); recChanged();
   });
-  $('#recAddIng').addEventListener('click', () => { rec.ings.push({ item: '', por: '' }); renderIngs(); $('#recIngs').lastElementChild.querySelector('.it').focus(); });
-  $('#recSteps').addEventListener('input', (e) => { const r = e.target.closest('.rstep'); if (!r) return; rec.steps[+r.dataset.i] = e.target.value; grow(e.target); recChanged();
-    const n = rec.steps.filter((t) => t.trim()).length; $('#recStepN').textContent = n ? `${n} step${n === 1 ? '' : 's'}` : ''; });
-  $('#recSteps').addEventListener('click', (e) => { const b = e.target.closest('.x'); if (!b) return; rec.steps.splice(+b.closest('.rstep').dataset.i, 1); if (!rec.steps.length) rec.steps.push(''); recChanged(); renderSteps(); });
-  $('#recAddStep').addEventListener('click', () => { rec.steps.push(''); renderSteps(); $('#recSteps').lastElementChild.querySelector('textarea').focus(); });
+  $('#recAddIng').addEventListener('click', () => addIngRows(rec.ings.length - 1, [''], 'end'));
+  $('#recPaste').addEventListener('click', async () => {
+    let t = ''; try { t = await navigator.clipboard.readText(); } catch { t = ''; }
+    const ls = cleanLines(t);
+    if (!ls.length) { // no clipboard access: paste into an empty line by hand
+      let i = rec.ings.findIndex((x) => !ingLine(x));
+      if (i < 0) addIngRows(rec.ings.length - 1, [''], 'end'); else { const ta = ingTas()[i]; ta.focus(); }
+      toast('Copy the list first, then long-press the empty line and tap Paste', 4500); return;
+    }
+    rec.ings = rec.ings.filter((x) => ingLine(x)); renderIngs(); addIngRows(rec.ings.length - 1, ls, false);
+    toast(`Added ${ls.length} ingredient${ls.length === 1 ? '' : 's'}`);
+  });
+
+  // Method: one box, a numbered line per step.
+  const stepRowHtml = (t, i) => `<div class="rms"><b>${i + 1}.</b><textarea rows="1" placeholder="${i ? '' : 'First step'}">${esc(t)}</textarea></div>`;
+  const stepTas = () => [...$('#recSteps').querySelectorAll('textarea')];
+  function renderSteps() { if (!rec.steps.length) rec.steps = ['']; $('#recSteps').innerHTML = rec.steps.map(stepRowHtml).join(''); stepTas().forEach(grow); }
+  const syncSteps = () => { rec.steps = stepTas().map((t) => t.value); };
+  const renumber = () => $('#recSteps').querySelectorAll('.rms b').forEach((b, i) => { b.textContent = `${i + 1}.`; });
+  function addSteps(ta, lines, caret) { // new steps after `ta`; focus the last one
+    let ref = ta.closest('.rms'); let last = null;
+    lines.forEach((t) => { ref.insertAdjacentHTML('afterend', stepRowHtml(t, 1)); ref = ref.nextElementSibling; last = ref.querySelector('textarea'); grow(last); });
+    renumber(); syncSteps(); recChanged();
+    if (last) { last.focus(); const p = caret === 'start' ? 0 : last.value.length; last.setSelectionRange(p, p); }
+  }
+  $('#recSteps').addEventListener('keydown', (e) => {
+    const ta = e.target; if (ta.tagName !== 'TEXTAREA' || e.isComposing) return;
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault(); const a = ta.value.slice(ta.selectionEnd); ta.value = ta.value.slice(0, ta.selectionStart); grow(ta); addSteps(ta, [a], 'start');
+    } else if (e.key === 'Backspace' && ta.selectionStart === 0 && ta.selectionEnd === 0) {
+      const tas = stepTas(); const i = tas.indexOf(ta); if (i < 1) return;
+      e.preventDefault(); const prev = tas[i - 1]; const L = prev.value.length; prev.value += ta.value; prev.focus(); prev.setSelectionRange(L, L);
+      ta.closest('.rms').remove(); grow(prev); renumber(); syncSteps(); recChanged();
+    }
+  });
+  $('#recSteps').addEventListener('input', (e) => {
+    const ta = e.target; if (ta.tagName !== 'TEXTAREA') return;
+    if (ta.value.includes('\n')) { const ls = ta.value.split(/\r?\n/); ta.value = ls[0]; grow(ta); addSteps(ta, ls.slice(1), 'end'); return; }
+    grow(ta); syncSteps(); recChanged();
+  });
+  $('#recSteps').addEventListener('paste', (e) => {
+    const ta = e.target; if (ta.tagName !== 'TEXTAREA') return; const ls = cleanLines((e.clipboardData || window.clipboardData).getData('text'));
+    if (ls.length < 2) return; e.preventDefault();
+    const before = ta.value.slice(0, ta.selectionStart); const after = ta.value.slice(ta.selectionEnd);
+    ta.value = before + ls[0]; grow(ta); const rest = ls.slice(1); rest[rest.length - 1] += after; addSteps(ta, rest, 'end');
+  });
+  $('#recSteps').addEventListener('click', (e) => { if (e.target === $('#recSteps')) { const t = stepTas().pop(); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } } });
 
   // Type-ahead for an ingredient: raw foods (with their other names), My foods, and the grocery part of the library.
   let recSugView = []; let recSugFor = null; let recSugDown = false;
@@ -2482,8 +2606,8 @@
     return { mine, host, grocery };
   }
   function recSuggest(inp, x) {
-    const q = inp.value.trim().toLowerCase(); const box = $('#recSug');
-    if (q.length < 2) { box.hidden = true; return; }
+    const q = splitLine(inp.value).item.toLowerCase(); const box = $('#recSug');
+    if (q.length < 2 || x.fid) { box.hidden = true; return; }
     const { mine, host, grocery } = recFoods(); const words = q.split(/\s+/);
     const hit = (n) => words.every((w) => n.toLowerCase().includes(w));
     const raw = rawAliasHits(q).map((a) => ({ ...host[a.i], name: `${cap(a.alias)} · ${host[a.i].name.charAt(0).toLowerCase()}${host[a.i].name.slice(1)}`, pick: cap(a.alias) }));
@@ -2496,8 +2620,8 @@
   }
   // Under the row, or above it when the keyboard leaves no room below; follows the sheet as it scrolls.
   function placeSug() {
-    const box = $('#recSug'); if (box.hidden || !recSugFor) return;
-    const r = recSugFor.inp.closest('.ringi').getBoundingClientRect(); const vh = window.visualViewport ? window.visualViewport.height : innerHeight;
+    const box = $('#recSug'); if (box.hidden || !recSugFor || !recSugFor.inp.isConnected) return;
+    const r = recSugFor.inp.getBoundingClientRect(); const vh = window.visualViewport ? window.visualViewport.height : innerHeight;
     const h = Math.min(box.scrollHeight, 240); const below = r.bottom + 4 + h <= vh || r.top - 4 - h < 0;
     Object.assign(box.style, { left: r.left + 'px', width: r.width + 'px', right: 'auto', top: (below ? r.bottom + 4 : r.top - 4 - h) + 'px' });
   }
@@ -2505,8 +2629,8 @@
   $('#recSug').addEventListener('pointerdown', (e) => { e.preventDefault(); recSugDown = true; });
   $('#recSug').addEventListener('click', (e) => {
     recSugDown = false; const b = e.target.closest('[data-s]'); const s = recSugFor; $('#recSug').hidden = true; if (!b || !s) return;
-    const f = recSugView[+b.dataset.s]; s.x.item = f.pick || f.name; s.x.fid = f.id; s.inp.value = s.x.item;
-    const po = s.inp.parentNode.querySelector('.po'); if (!s.x.por) po.focus();
+    const f = recSugView[+b.dataset.s]; s.x.item = f.pick || f.name; s.x.fid = f.id; s.x.v = null; s.x.src = null;
+    s.inp.value = ingLine(s.x); grow(s.inp); s.inp.focus(); s.inp.setSelectionRange(s.inp.value.length, s.inp.value.length);
     recChanged();
   });
   $('#recSheet .sheet').addEventListener('scroll', placeSug);
@@ -2519,17 +2643,26 @@
     if (!f) f = all.find((y) => y.name.toLowerCase() === name);
     if (!f) { const a = rawAliasHits(name).find((h) => h.whole && RAW_ALIAS[HOST_FOODS[h.i].item].includes(name)); if (a) f = host[a.i]; }
     if (!f) return null;
-    const m = String(x.por || '').trim().toLowerCase().replace(',', '.').match(/^(\d+(?:\.\d+)?|\d+\/\d+)\s*([a-z]*)\.?$/);
+    const m = String(x.por || '').trim().toLowerCase().match(/^([\d.,/¼½¾⅓⅔⅛ ]+?)\s*([a-z]*)\.?$/);
     if (!m) return null;
-    const n = m[1].includes('/') ? m[1].split('/').reduce((a, b) => a / b) : +m[1]; const u = m[2];
+    const n = qtyNum(m[1]); const u = m[2];
     if (!(n > 0)) return null;
     if (['g', 'gram', 'grams', 'ml', 'kg', 'l'].includes(u) && f.perG) return scale(f.perG, n * (u === 'kg' || u === 'l' ? 1000 : 1));
     if (f.perP && (!u || u === f.pName || SING[u] === f.pName || unitOne(u) === f.pName)) return scale(f.perP, n);
     return null;
   }
-  $('#recCalc').addEventListener('click', async () => {
-    const rows = rec.ings.filter((x) => x.item.trim()); if (!rows.length) { toast('Add an ingredient first'); return; }
-    if (rows.some((x) => !String(x.por || '').trim())) { toast('Add an amount for each ingredient'); return; }
+  // The stored recipe (photo changes are applied by Done).
+  const recOut = () => ({ id: rec.id, name: String(rec.name || '').trim(), makes: num(rec.makes) || '', unit: String(rec.unit || '').trim(),
+    ings: rec.ings.filter((x) => ingLine(x)).map((x) => ({ item: x.item.trim(), por: String(x.por || '').trim(), ...(x.fid ? { fid: x.fid } : {}), ...(x.v ? { v: x.v, src: x.src } : {}) })),
+    steps: rec.steps.map((t) => t.trim()).filter(Boolean), calc: rec.calc || null,
+    thumb: recPhotoNew === undefined ? rec.thumb || null : recPhotoNew ? recPhotoNew.thumb : null,
+    photo: recPhotoNew === undefined ? !!rec.photo : !!recPhotoNew, photoUrl: recPhotoNew === undefined ? rec.photoUrl || null : null,
+    ...(rec.seedV ? { seedV: rec.seedV } : {}), updated: new Date().toISOString() });
+  async function recStore() { const out = recOut(); await writeRecipes((l) => [...l.filter((r) => r.id !== out.id), out]); rec = clone(out); recSaved = clone(out); return out; }
+
+  // Calculate / Update kcal (in the View); the result is saved with the recipe.
+  async function recCalc() {
+    const rows = rec.ings.filter((x) => ingLine(x)); if (!rows.length) { toast('Add an ingredient first'); return; }
     rows.forEach((x) => { const v = recLocal(x); if (v) { x.v = v; x.src = 'lib'; } else if (x.src === 'lib') { x.v = null; x.src = null; } });
     const ask = rows.filter((x) => !x.v);
     const btn = $('#recCalc');
@@ -2537,7 +2670,7 @@
       if (!user) { toast('Sign in first'); return; }
       btn.disabled = true; btn.textContent = 'Calculating…';
       const text = `RECIPE INGREDIENTS (raw, before cooking or baking). Return exactly ${ask.length} item${ask.length === 1 ? '' : 's'}, one for each line below, in the same order, each for the full amount given:\n`
-        + ask.map((x, i) => `${i + 1}. ${x.item.trim()}: ${String(x.por).trim()}`).join('\n');
+        + ask.map((x, i) => `${i + 1}. ${ingLine(x)}`).join('\n');
       try {
         const res = await estimate(text, []); const its = toEntry(res, text).items;
         const words = (t) => new Set(libWords(t));
@@ -2547,13 +2680,13 @@
           if (it) { x.v = {}; KEYS.forEach((k) => { x.v[k] = num(it[k]); }); x.src = 'ai'; }
         });
       } catch (e) { console.error(e); toast('Could not calculate (' + (e.message || e) + ')'); }
-      btn.disabled = false;
     }
     const miss = rows.filter((x) => !x.v);
-    if (miss.length) toast(`Could not work out: ${miss.map((x) => x.item.trim()).join(', ')}`, 5000);
+    if (miss.length) toast(`Could not work out: ${miss.map((x) => ingLine(x)).join(', ')}`, 5000);
     if (rows.some((x) => x.v)) rec.calc = { at: new Date().toISOString() };
-    recChanged(); renderIngs(); renderRecKcal();
-  });
+    try { await recStore(); } catch (e) { console.error(e); toast('Could not save (' + (e.code || e.message) + ')'); }
+    if (recMode === 'view') renderRecView();
+  }
   // Photo: shrunk on the phone. Thumbnail 160 px (in the list), photo 900 px (its own doc).
   function shrink(file, max, square) {
     return new Promise((ok, bad) => {
@@ -2568,41 +2701,44 @@
   }
   $('#recPhotoIn').addEventListener('change', async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
-    try { recPhotoNew = { photo: await shrink(f, 900), thumb: await shrink(f, 160, true) }; renderRecPhoto(recPhotoNew.photo); recChanged(); }
+    try { recPhotoNew = { photo: await shrink(f, 900), thumb: await shrink(f, 160, true) }; renderRecPhoto(recPhotoNew.thumb); recChanged(); }
     catch { toast('Could not read that photo'); }
   });
   $('#recPhoto').addEventListener('click', (e) => { if (e.target.closest('#recPhotoRm')) { e.preventDefault(); recPhotoNew = null; renderRecPhoto(null); recChanged(); } });
 
-  $('#recSave').addEventListener('click', async () => {
-    const name = $('#recName').value.trim(); if (!name) { toast('Give the recipe a name'); $('#recName').focus(); return; }
-    const out = { id: rec.id, name, makes: num(rec.makes) || '', unit: String(rec.unit || '').trim(),
-      ings: rec.ings.filter((x) => x.item.trim()).map((x) => ({ item: x.item.trim(), por: String(x.por || '').trim(), ...(x.fid ? { fid: x.fid } : {}), ...(x.v ? { v: x.v, src: x.src } : {}) })),
-      steps: rec.steps.map((t) => t.trim()).filter(Boolean), calc: rec.calc || null,
-      thumb: recPhotoNew === undefined ? rec.thumb || null : recPhotoNew ? recPhotoNew.thumb : null,
-      photo: recPhotoNew === undefined ? !!rec.photo : !!recPhotoNew, photoUrl: recPhotoNew === undefined ? rec.photoUrl || null : null,
-      ...(rec.seedV ? { seedV: rec.seedV } : {}), updated: new Date().toISOString() };
-    const btn = $('#recSave'); btn.disabled = true;
+  $('#recEdit').addEventListener('click', () => setMode('edit'));
+  // Done: save, then back to the View.
+  $('#recDone').addEventListener('click', async () => {
+    $('#recSug').hidden = true; syncSteps();
+    rec.name = $('#recName').value.trim(); if (!rec.name) { toast('Give the recipe a name'); $('#recName').focus(); return; }
+    if (!recDirty && !rec.isNew) { setMode('view'); return; }
+    const btn = $('#recDone'); btn.disabled = true;
     try {
-      if (recPhotoNew) await recPhotoDoc(out.id).set({ payload: JSON.stringify(recPhotoNew.photo), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
-      else if (recPhotoNew === null && rec.photo) await recPhotoDoc(out.id).delete().catch(() => {});
-      await writeRecipes((l) => [...l.filter((r) => r.id !== out.id), out]);
-      recDirty = false; toast(`📒 ${name} saved`); closeSheets(); renderRecipes(); $('#recListSheet').hidden = false;
+      if (recPhotoNew) await recPhotoDoc(rec.id).set({ payload: JSON.stringify(recPhotoNew.photo), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      else if (recPhotoNew === null && rec.photo) await recPhotoDoc(rec.id).delete().catch(() => {});
+      const hero = recPhotoNew === undefined ? recHero : recPhotoNew ? recPhotoNew.photo : null;
+      const out = await recStore(); recHero = hero; recPhotoNew = undefined; recDirty = false;
+      toast(`📒 ${out.name} saved`); setMode('view');
     } catch (e) { console.error(e); toast('Could not save (' + (e.code || e.message) + ')'); }
     btn.disabled = false;
   });
   $('#recBack').addEventListener('click', () => {
-    if (recDirty && !confirm('Leave without saving?')) return;
-    $('#recSug').hidden = true; closeSheets(); renderRecipes(); $('#recListSheet').hidden = false;
+    if (recMode === 'edit') {
+      if (recDirty && !confirm(rec.isNew ? 'Leave without saving?' : 'Discard your changes?')) return;
+      if (rec.isNew || !recSaved) { toList(); return; }
+      rec = clone(recSaved); recPhotoNew = undefined; recDirty = false; setMode('view'); return;
+    }
+    toList();
   });
   $('#recDel').addEventListener('click', async () => {
     if (!confirm(`Delete “${rec.name || 'this recipe'}”?`)) return;
     try { const id = rec.id; if (rec.photo) await recPhotoDoc(id).delete().catch(() => {});
-      await writeRecipes((l) => l.filter((r) => r.id !== id)); toast('Deleted'); closeSheets(); renderRecipes(); $('#recListSheet').hidden = false; }
+      await writeRecipes((l) => l.filter((r) => r.id !== id)); recDirty = false; toast('Deleted'); toList(); }
     catch (e) { toast('Could not delete (' + (e.code || e.message) + ')'); }
   });
   // Save to My foods: one piece, so typing the name in Log a meal finds it ("1 cookie").
-  $('#recFood').addEventListener('click', async () => {
-    const name = $('#recName').value.trim(); if (!name) { toast('Give the recipe a name'); return; }
+  async function recFood() {
+    const name = String(rec.name || '').trim(); if (!name) { toast('Give the recipe a name'); return; }
     const m = recMakes(rec); const t = recTotal(rec); const one = unitOne(recUnit(rec));
     const per = {}; KEYS.forEach((k) => { per[k] = k === 'kcal' ? Math.round(t[k] / m) : r1(t[k] / m); });
     const food = { id: 'k3f-' + newId(), item: name, brand: '', serving: `1 ${one}`, ...per, recipe: rec.id, addedAt: new Date().toISOString() };
@@ -2610,7 +2746,7 @@
       await writeLibrary((lib) => [...lib.filter((x) => String(x.item || '').toLowerCase() !== name.toLowerCase() || String(x.id || '').startsWith('seed-')), food]);
       toast(`☆ ${name} saved to My foods · 1 ${one} = ${per.kcal} kcal`, 4000);
     } catch (e) { console.error(e); toast('Could not save (' + (e.code || e.message) + ')'); }
-  });
+  }
 
   // ---------- Healthy facts (2.5.68): a static page, reached only from Smart suggestion. Per 100 g, USDA FoodData Central.
   // Flours: Foundation Foods (almond 2261420, oat whole grain 2261421). Berries: SR Legacy (171711, 167755, 173946);
