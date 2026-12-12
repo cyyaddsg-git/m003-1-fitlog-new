@@ -23,6 +23,9 @@ body{background:#cfdcdb;padding:24px;display:flex;gap:26px;align-items:flex-star
 .kc .top{display:flex;align-items:baseline;gap:8px}.kc .top b{font-size:1.6rem}.kc .top span{font-size:.8rem;opacity:.9}.kc .top em{margin-left:auto;font-style:normal;font-size:.74rem;opacity:.85}
 .kc .m{font-size:.76rem;opacity:.9;margin-top:2px}
 .kc .bt{display:flex;gap:8px;margin-top:10px}.kc .bt button{flex:1;min-height:38px;border:0;border-radius:11px;font-weight:700;font-size:.82rem}.kc .p{background:#fff;color:#0f4f4c}.kc .w{background:rgba(255,255,255,.16);color:#fff}
+.bl{margin:0;padding-left:20px;font-size:.88rem;line-height:1.45}.bl li{padding:2px 0}.bl li::marker{color:#0a9c97}.bl b{font-weight:700}
+.nl2{margin:0;padding-left:22px;font-size:.88rem;line-height:1.45}.nl2 li{padding:3px 0 3px 2px}.nl2 li::marker{color:#c97d0c;font-weight:800}
+.vs.ing,.vs.pro{border-top:0}
 /* edit */
 .ename{border:0;background:var(--card);box-shadow:var(--shadow);border-radius:12px;padding:9px 12px;font-size:16px;font-weight:700;width:100%;box-sizing:border-box}
 .ep{display:flex;align-items:center;gap:10px}.ep img{width:64px;height:64px;border-radius:12px;object-fit:cover}.ep span{font-size:.82rem;color:var(--accent);font-weight:650}.ep span small{display:block;color:var(--muted);font-weight:500}
@@ -40,37 +43,13 @@ body{background:#cfdcdb;padding:24px;display:flex;gap:26px;align-items:flex-star
 .note{font-size:.72rem;color:var(--muted);text-align:center}
 </style></head><body>
 
-<div class="col"><div class="cap">View (opens like this)<small>Read-only · full text wraps · amount first · smaller font · Edit top right</small></div>
+<div class="col"><div class="cap">View (opens like this)<small>Read-only · ingredients as a bullet list · method as a numbered list · Edit top right</small></div>
 <div class="ph"><div class="sheet full"><div class="sheet-top"><button class="xbtn">‹</button><h2></h2><button class="eb">Edit</button></div>
 <img class="rhero" src="../../app-kcal/recipes/healthy-donut.jpg">
 <div class="vt">Healthy Donut</div>
 <div class="rchips"><span>Makes <b>8 donuts</b></span><span><b>234</b> kcal each</span><span>14 ingredients</span></div>
-<div class="vs ing"><h3>🥣 Ingredients</h3>
-<div class="li"><span class="q">1 cup</span><span>Almond flour</span><span class="kk"><i></i>650</span></div>
-<div class="li"><span class="q">¼ cup</span><span>Oat flour</span><span class="kk"><i></i>115</span></div>
-<div class="li"><span class="q">1½ tsp</span><span>Baking powder</span><span class="kk"><i class="a"></i>4</span></div>
-<div class="li"><span class="q">¼ tsp</span><span>Baking soda</span><span class="kk"><i class="a"></i>0</span></div>
-<div class="li"><span class="q">1 pinch</span><span>Salt</span><span class="kk"><i class="a"></i>0</span></div>
-<div class="li"><span class="q">½ tsp</span><span>Cinnamon</span><span class="kk"><i class="a"></i>3</span></div>
-<div class="li"><span class="q">2</span><span>Eggs</span><span class="kk"><i></i>143</span></div>
-<div class="li"><span class="q">3 tbsp</span><span>Maple syrup</span><span class="kk"><i class="a"></i>156</span></div>
-<div class="li"><span class="q">3 tbsp</span><span>Coconut oil</span><span class="kk"><i class="a"></i>363</span></div>
-<div class="li"><span class="q">¼ cup</span><span>Lactose-free milk</span><span class="kk"><i class="a"></i>30</span></div>
-<div class="li"><span class="q">1 tsp</span><span>Vanilla extract</span><span class="kk"><i class="a"></i>12</span></div>
-<div class="li"><span class="q">1 tsp</span><span>Apple cider vinegar</span><span class="kk"><i class="a"></i>1</span></div>
-<div class="li"><span class="q">60 g</span><span>Dark chocolate 70% (glaze)</span><span class="kk"><i class="a"></i>360</span></div>
-<div class="li"><span class="q">1 tbsp</span><span>Pink sprinkles (topping)</span><span class="kk"><i class="a"></i>50</span></div>
-</div>
-<div class="vs pro"><h3>👩‍🍳 Process</h3>
-<div class="stp"><b>1</b><span>Preheat oven to 180 °C. Lightly grease the donut pan.</span></div>
-<div class="stp"><b>2</b><span>Whisk the dry ingredients in one bowl.</span></div>
-<div class="stp"><b>3</b><span>Whisk the wet ingredients in another until smooth and slightly frothy.</span></div>
-<div class="stp"><b>4</b><span>Combine and mix until just smooth (don't overmix). Thick but pourable.</span></div>
-<div class="stp"><b>5</b><span>Spoon or pipe into the pan, about ¾ full.</span></div>
-<div class="stp"><b>6</b><span>Bake 10–12 min, until golden and springy.</span></div>
-<div class="stp"><b>7</b><span>Cool 5 min before removing.</span></div>
-<div class="stp"><b>8</b><span>After 30–40 min cooling, glaze with melted dark chocolate, then top with pink sprinkles.</span></div>
-</div>
+<div class="vs ing"><h3>🥣 Ingredients</h3><ul class="bl"><li><b>1 cup</b> almond flour</li><li><b>¼ cup</b> oat flour</li><li><b>1½ tsp</b> baking powder</li><li><b>¼ tsp</b> baking soda</li><li><b>1 pinch</b> salt</li><li><b>½ tsp</b> cinnamon</li><li><b>2</b> eggs</li><li><b>3 tbsp</b> maple syrup</li><li><b>3 tbsp</b> coconut oil</li><li><b>¼ cup</b> lactose-free milk</li><li><b>1 tsp</b> vanilla extract</li><li><b>1 tsp</b> apple cider vinegar</li><li><b>60 g</b> dark chocolate 70% (glaze)</li><li><b>1 tbsp</b> pink sprinkles (topping)</li></ul></div>
+<div class="vs pro"><h3>👩‍🍳 Method</h3><ol class="nl2"><li>Preheat oven to 180 °C. Lightly grease the donut pan.</li><li>Whisk the dry ingredients in one bowl.</li><li>Whisk the wet ingredients in another until smooth and slightly frothy.</li><li>Combine and mix until just smooth (don't overmix). Thick but pourable.</li><li>Spoon or pipe into the pan, about ¾ full.</li><li>Bake 10–12 min, until golden and springy.</li><li>Cool 5 min before removing.</li><li>After 30–40 min cooling, glaze with melted dark chocolate, then top with pink sprinkles.</li></ol></div>
 <div class="kc"><div class="top"><b>234</b><span>kcal per donut</span><em>batch 1,871</em></div><div class="m">P 5.9 · F 16.9 · C 15.8 per donut</div>
 <div class="bt"><button class="p">Update kcal</button><button class="w">Save to My foods</button></div></div>
 </div></div></div>
@@ -87,7 +66,7 @@ body{background:#cfdcdb;padding:24px;display:flex;gap:26px;align-items:flex-star
 <div class="er"><div class="f">Dark chocolate 70% (glaze)</div><div class="f q">60 g</div><span class="x">✕</span></div>
 <div class="er"><div class="f">Pink sprinkles (topping)</div><div class="f q">1 tbsp</div><span class="x">✕</span></div>
 <div class="radd">＋ Add ingredient</div></div>
-<div class="es pro"><h3>Process</h3>
+<div class="es pro"><h3>Method</h3>
 <div class="st"><b>1</b><div>Preheat oven to 180 °C. Lightly grease the donut pan.</div><span class="x">✕</span></div>
 <div class="st"><b>2</b><div>Whisk the dry ingredients in one bowl.</div><span class="x">✕</span></div>
 <div class="st"><b>8</b><div>After 30–40 min cooling, glaze with melted dark chocolate, then top with pink sprinkles.</div><span class="x">✕</span></div>
