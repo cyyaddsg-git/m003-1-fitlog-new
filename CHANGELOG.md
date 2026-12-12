@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.76
+agent: Claude
+change: The donut recipe is now called "Healthy Donut" (renamed in your list too, unless you already edited the name).
+
 version: v2.5.75
 agent: Claude
 change: My recipes: "Gut-friendly donuts (nora.dora99)" added to your list (makes 8; 13 ingredients with olive oil instead of coconut oil and 60 g dark chocolate for the glaze; 8 steps). It is saved once when you open My recipes; tap Calculate kcal to get the numbers. Deleting it keeps it gone.
