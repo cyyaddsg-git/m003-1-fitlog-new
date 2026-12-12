@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.74';
+  const VERSION = '2.5.75';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2348,11 +2348,26 @@
   // out on the phone ("Library"); the rest go to the AI in one call, one item per line ("AI estimate").
   let recipes = null; let rec = null; let recDirty = false; let recPhotoNew; // undefined = unchanged, null = removed, dataURL = new
   const recDoc = () => dataDoc('v3Recipes'); const recPhotoDoc = (id) => dataDoc('v3RecipePhoto-' + id);
+  // Recipes added for an account on request (2.5.75): saved into its list once; deleting one keeps it gone.
+  const REC_SEEDS = { 'cyy.add@gmail.com': [{ id: 'seed-nora-donut', name: 'Gut-friendly donuts (nora.dora99)', makes: 8, unit: 'donuts',
+    ings: [['Almond flour', '1 cup'], ['Oat flour', '1/4 cup'], ['Baking powder', '1.5 tsp'], ['Baking soda', '1/4 tsp'], ['Salt', '1 pinch'], ['Cinnamon', '1/2 tsp'],
+      ['Eggs', '2'], ['Maple syrup', '3 tbsp'], ['Olive oil (instead of coconut oil)', '3 tbsp'], ['Lactose-free milk', '1/4 cup'], ['Vanilla extract', '1 tsp'],
+      ['Apple cider vinegar', '1 tsp'], ['Dark chocolate 70% (glaze)', '60 g']].map(([item, por]) => ({ item, por })),
+    steps: ['Preheat oven to 180 °C. Lightly grease the donut pan.', 'Whisk the dry ingredients in one bowl.', 'Whisk the wet ingredients in another until smooth and slightly frothy.',
+      "Combine and mix until just smooth (don't overmix). Thick but pourable.", 'Spoon or pipe into the pan, about ¾ full.', 'Bake 10–12 min, until golden and springy.',
+      'Cool 5 min before removing.', 'After 30–40 min cooling, glaze with melted dark chocolate.'], calc: null }] };
   async function loadRecipes() {
     if (recipes) return recipes;
     const snap = await recDoc().get(); let r = [];
     if (snap.exists) { try { r = JSON.parse(snap.data().payload) || []; } catch { r = []; } }
-    recipes = Array.isArray(r) ? r : []; return recipes;
+    recipes = Array.isArray(r) ? r : [];
+    const done = profile.recSeeds || [];
+    const add = (REC_SEEDS[String(user.email || '').toLowerCase()] || []).filter((x) => !done.includes(x.id) && !recipes.some((y) => y.id === x.id));
+    if (add.length) {
+      await writeRecipes((l) => [...l, ...add.map((x) => ({ ...JSON.parse(JSON.stringify(x)), updated: new Date().toISOString() }))]);
+      profile.recSeeds = [...done, ...add.map((x) => x.id)]; save('profile');
+    }
+    return recipes;
   }
   async function writeRecipes(mutate) {
     const snap = await recDoc().get(); let r = [];
