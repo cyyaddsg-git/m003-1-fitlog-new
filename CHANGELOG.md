@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.82
+agent: Claude
+change: Fix — foods picked as chips were counted twice when a photo or text also went to the AI (it saw them in the photo and added them again, e.g. "energy rice and millet mix", "carrot", tofu). The AI now gets the picked foods as ALREADY_COUNTED and must not return them, under any name (prompt kcal-3.7).
+
 version: v2.5.81
 agent: Claude
 change: Smart suggestion tidy — the message is a card tinted by type (amber = watch, teal = good / room, coral = over) with an icon, a short coloured headline and one short line with the numbers (e.g. "Nicely balanced · 606 kcal left · protein 40 g to go"). Idea rows: name (2 lines max), kcal · P · F · C, then the Official / Estimate / Yours tag and what to ask for. Healthy facts is its own lilac tile with the five topics. Footer is one line.
