@@ -1,0 +1,64 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Recipes mockup</title>
+<link rel="stylesheet" href="../../app-kcal/app.css">
+<style>
+/* Mockup, not built: My recipes (account-only), entry under Restaurants in Log a meal. Example numbers. */
+body{background:#cfdcdb;padding:24px;display:flex;gap:26px;align-items:flex-start;width:max-content}
+.col{display:flex;flex-direction:column;gap:10px}.cap{font:700 15px/1.3 -apple-system,sans-serif;color:#0f2524;width:393px}.cap small{display:block;font-weight:500;color:#41605e}
+.ph{width:393px;height:1060px;border-radius:48px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 10px #0f2524;position:relative}
+.ph .sheet{max-height:none;height:1060px;padding-top:54px;border-radius:0;overflow:hidden}
+.hl{outline:3px solid #f59e0b;outline-offset:3px;border-radius:14px}
+.tag{position:absolute;right:16px;background:#f59e0b;color:#fff;font:700 11px sans-serif;padding:3px 7px;border-radius:8px}
+.pbtn{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;border:0;font-size:22px;line-height:1;display:grid;place-items:center}
+.fld{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:10px 14px;font-size:1.05rem;font-weight:650}
+.mk{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--muted);padding:2px 4px}.mk b{background:var(--card);box-shadow:var(--shadow);border-radius:10px;padding:5px 12px;color:var(--ink)}
+.ing{display:grid;grid-template-columns:minmax(0,1fr) 70px 52px;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:.86rem}
+.ing:last-of-type{border-bottom:0}.ing .it small{display:block;font-size:.66rem;color:var(--muted)}
+.ing .po{background:var(--bg);border-radius:8px;padding:4px 7px;text-align:center}.ing .k{text-align:right;font-weight:650}
+.chip{display:inline-block;font-size:.6rem;font-weight:700;border-radius:6px;padding:1px 5px;margin-left:4px;vertical-align:1px}.chip.l{background:var(--accent-soft);color:#08635f}.chip.a{background:#fff2d9;color:#9a6200}
+.addi{color:var(--accent);font-weight:650;font-size:.86rem;padding:8px 0 0}
+.steps{font-size:.84rem;line-height:1.45;margin:0;padding-left:20px}
+.kc{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kc div{background:var(--bg);border-radius:12px;padding:8px 10px}.kc b{display:block;font-size:1.25rem}.kc small{font-size:.7rem;color:var(--muted)}
+.kc .m{font-size:.72rem;color:var(--muted)}
+.row2{display:flex;gap:8px}.row2 .btn{flex:1;min-height:42px;font-size:.88rem}
+.note{font-size:.68rem;color:var(--muted);line-height:1.35}
+</style></head><body>
+
+<div class="col"><div class="cap">1 · Log a meal<small>New "My recipes" under Restaurants. Only on your account.</small></div>
+<div class="ph"><div class="sheet full"><div class="sheet-top"><button class="xbtn">✕</button><h2>Log a meal</h2><span class="sp"></span></div>
+<div class="qwrap"><div class="qbox"><textarea rows="2" placeholder="What did you eat?"></textarea></div></div>
+<div class="pick"><label class="pickbtn">📷 Take photo</label><label class="pickbtn">🖼 Choose photo</label></div>
+<button class="gcbtn"><span>🍽</span> Restaurants<b>›</b></button>
+<button class="gcbtn hl"><span>📒</span> My recipes<b>›</b></button>
+<button class="btn primary big">Analyse</button>
+</div></div></div>
+
+<div class="col"><div class="cap">2 · My recipes<small>＋ starts a new one. Tap one to open, edit or log.</small></div>
+<div class="ph"><div class="sheet full"><div class="sheet-top"><button class="xbtn">‹</button><h2>My recipes</h2><button class="pbtn hl">＋</button></div>
+<div class="card">
+<button class="frow"><span><b>Almond oat cookies</b><small>Makes 12 · 100 kcal each · P 3.6 · F 7.3 · C 9</small></span><span class="plus1">›</span></button>
+<button class="frow"><span><b>Banana oat muffins</b><small>Makes 8 · 142 kcal each · P 4.1 · F 5.2 · C 20</small></span><span class="plus1">›</span></button>
+<button class="frow"><span><b>Protein brownies</b><small>Makes 9 · 118 kcal each · P 9.5 · F 6 · C 8</small></span><span class="plus1">›</span></button>
+</div></div></div></div>
+
+<div class="col"><div class="cap">3 · Recipe<small>Title · Ingredients · Process · Kcal. Calculate when ingredients are ready.</small></div>
+<div class="ph"><div class="sheet full"><div class="sheet-top"><button class="xbtn">‹</button><h2>Recipe</h2><button class="textbtn">Save</button></div>
+<div class="fld">Almond oat cookies</div>
+<div class="mk">Makes <b>12</b> <b>cookies</b></div>
+<div class="eyebrow">Ingredients</div>
+<div class="card" style="padding:6px 14px 10px">
+<div class="ing"><span class="it">Almond flour<span class="chip l">Library</span></span><span class="po">100 g</span><span class="k">578</span></div>
+<div class="ing"><span class="it">Oat flour<span class="chip l">Library</span></span><span class="po">60 g</span><span class="k">232</span></div>
+<div class="ing"><span class="it">Egg<span class="chip l">Library</span></span><span class="po">1</span><span class="k">72</span></div>
+<div class="ing"><span class="it">Canola oil<span class="chip a">AI est.</span></span><span class="po">1 tbsp</span><span class="k">124</span></div>
+<div class="ing"><span class="it">Dark chocolate 85%<span class="chip a">AI est.</span></span><span class="po">30 g</span><span class="k">180</span></div>
+<div class="ing"><span class="it">Allulose<span class="chip a">AI est.</span></span><span class="po">40 g</span><span class="k">16</span></div>
+<div class="addi">＋ Add ingredient</div>
+</div>
+<button class="btn primary hl">Calculate kcal</button>
+<div class="eyebrow">Process</div>
+<div class="card"><ol class="steps"><li>Mix flours and baking soda.</li><li>Whisk egg, oil and allulose; combine.</li><li>Fold in chopped chocolate. 12 balls.</li><li>Bake 170 °C, 12–14 min.</li></ol></div>
+<div class="eyebrow">Kcal</div>
+<div class="card"><div class="kc"><div><small>Whole batch</small><b>1,202</b><span class="m">P 43 · F 87 · C 108</span></div><div><small>Per cookie</small><b>100</b><span class="m">P 3.6 · F 7.3 · C 9</span></div></div>
+<div class="row2" style="margin-top:10px"><button class="btn">Save to My foods</button><button class="btn primary">Log 1 cookie</button></div></div>
+</div></div></div>
+</body></html>
