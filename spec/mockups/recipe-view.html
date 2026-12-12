@@ -27,6 +27,7 @@ body{background:#cfdcdb;padding:24px;display:flex;gap:26px;align-items:flex-star
 .nl2{margin:0;padding-left:22px;font-size:.88rem;line-height:1.45}.nl2 li{padding:3px 0 3px 2px}.nl2 li::marker{color:#c97d0c;font-weight:800}
 .vs.ing,.vs.pro{border-top:0}
 /* edit */
+.mbox{margin:4px 0 0;background:#fff;border-radius:12px;box-shadow:0 0 0 2px #f2c27a;padding:8px 10px 8px 34px;font-size:16px;line-height:1.4}.mbox li{padding:2px 0}.mbox li::marker{color:#c97d0c;font-weight:800}
 .er1{display:grid;grid-template-columns:minmax(0,1fr) 20px;gap:6px;align-items:start;margin-top:5px}
 .er1 .f{background:#fff;border-radius:10px;padding:7px 10px;font-size:16px;line-height:1.3;min-width:0}.er1 .f.on{box-shadow:0 0 0 2px #0a9c97}.er1 .x{color:#a9b9b8;font-size:.8rem;text-align:center;padding-top:8px}
 .car{display:inline-block;width:2px;height:18px;background:#0a9c97;vertical-align:-3px;margin-left:1px}
@@ -59,7 +60,7 @@ body{background:#cfdcdb;padding:24px;display:flex;gap:26px;align-items:flex-star
 <div class="bt"><button class="p">Update kcal</button><button class="w">Save to My foods</button></div></div>
 </div></div></div>
 
-<div class="col"><div class="cap">Edit (after tapping Edit, or a new recipe)<small>One line per ingredient, typed like the recipe · food suggestions as you type · paste a whole list · Done goes back to View</small></div>
+<div class="col"><div class="cap">Edit (after tapping Edit, or a new recipe)<small>One line per ingredient · food suggestions · paste a list · method is one box, Enter = next number</small></div>
 <div class="ph"><div class="sheet full"><div class="sheet-top"><button class="xbtn">‹</button><h2 style="font-size:1rem">Edit recipe</h2><button class="eb">Done</button></div>
 <input class="ename" value="Healthy Donut">
 <div class="ep"><img src="../../app-kcal/recipes/healthy-donut-thumb.jpg"><span>📷 Change photo<small>or remove</small></span></div>
@@ -72,11 +73,8 @@ body{background:#cfdcdb;padding:24px;display:flex;gap:26px;align-items:flex-star
 <div class="er1"><div class="f on">1 tbsp pink spr<i class="car"></i></div><span class="x">✕</span></div>
 <div class="sugm"><div><b>Pink sprinkles</b><small>My foods · 1 tbsp = 50 kcal</small></div><div><b>Sprinkles, rainbow</b><small>USDA · 1 tbsp = 52 kcal</small></div></div>
 <div class="rbtns"><div class="radd">＋ Add ingredient</div><div class="radd">📋 Paste a list</div></div></div>
-<div class="es pro"><h3>Method</h3>
-<div class="st"><b>1</b><div>Preheat oven to 180 °C. Lightly grease the donut pan.</div><span class="x">✕</span></div>
-<div class="st"><b>2</b><div>Whisk the dry ingredients in one bowl.</div><span class="x">✕</span></div>
-<div class="st"><b>8</b><div>After 30–40 min cooling, glaze with melted dark chocolate, then top with pink sprinkles.</div><span class="x">✕</span></div>
-<div class="radd o">＋ Add step</div></div>
+<div class="es pro"><h3>Method <small class="hint">Enter starts the next step</small></h3>
+<ol class="mbox"><li>Preheat oven to 180 °C. Lightly grease the donut pan.</li><li>Whisk the dry ingredients in one bowl.</li><li>Whisk the wet ingredients in another until smooth and slightly frothy.</li><li>Combine and mix until just smooth (don't overmix). Thick but pourable.</li><li>Spoon or pipe into the pan, about ¾ full.</li><li>Bake 10–12 min, until golden and springy.</li><li>Cool 5 min before removing.</li><li>After 30–40 min cooling, glaze with melted dark chocolate, then top with pink sprinkles.</li><li><i class="car"></i></li></ol></div>
 <div class="note">Kcal updates from the View after you tap Done.</div>
 <button class="textbtn danger small" style="align-self:center">Delete recipe</button>
 </div></div></div>
