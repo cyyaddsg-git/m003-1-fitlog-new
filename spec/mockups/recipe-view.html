@@ -1,0 +1,98 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Recipe view and edit</title>
+<link rel="stylesheet" href="../../app-kcal/app.css">
+<style>
+/* Mockup, not built: recipe opens in a read-only View; Edit is a separate mode. Example kcal numbers. */
+body{background:#cfdcdb;padding:24px;display:flex;gap:26px;align-items:flex-start;width:max-content}
+.col{display:flex;flex-direction:column;gap:10px}.cap{font:700 15px/1.3 -apple-system,sans-serif;color:#0f2524;width:393px}.cap small{display:block;font-weight:500;color:#41605e}
+.ph{width:393px;border-radius:48px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 10px #0f2524}
+.ph .sheet{max-height:none;padding-top:54px;border-radius:0;overflow:hidden;gap:10px}
+.eb{border:0;background:var(--card);box-shadow:var(--shadow);border-radius:99px;padding:7px 14px;font-weight:700;color:var(--accent);font-size:.88rem;justify-self:end}
+/* view */
+.rhero{border-radius:20px;overflow:hidden;display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.vt{font-size:1.3rem;font-weight:800;margin:2px 2px 0;letter-spacing:-.01em}
+.rchips{display:flex;gap:6px;flex-wrap:wrap;margin:0 2px}.rchips span{background:var(--card);box-shadow:var(--shadow);border-radius:99px;padding:4px 10px;font-size:.76rem;font-weight:650;color:#41605e}.rchips span b{color:var(--ink)}
+.vs{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:12px 14px}
+.vs h3{margin:0 0 6px;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;gap:6px;align-items:center}.vs h3 small{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:600}
+.vs.ing{border-top:4px solid #8fd6cf}.vs.pro{border-top:4px solid #f2c27a}
+.li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);font-size:.88rem;line-height:1.3}.li:last-of-type{border-bottom:0}
+.li .q{font-weight:700;color:#0b6f6b;font-size:.82rem}.li .kk{font-size:.72rem;color:var(--muted)}
+.li .kk i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;background:var(--accent);vertical-align:1px}.li .kk i.a{background:#f2a93b}
+.stp{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:5px 0;font-size:.88rem;line-height:1.4}
+.stp b{width:22px;height:22px;border-radius:50%;background:#f2a93b;color:#fff;display:grid;place-items:center;font-size:.7rem;margin-top:1px}
+.kc{background:linear-gradient(135deg,#0a9c97,#0f4f4c);color:#fff;border-radius:18px;padding:12px 14px}
+.kc .top{display:flex;align-items:baseline;gap:8px}.kc .top b{font-size:1.6rem}.kc .top span{font-size:.8rem;opacity:.9}.kc .top em{margin-left:auto;font-style:normal;font-size:.74rem;opacity:.85}
+.kc .m{font-size:.76rem;opacity:.9;margin-top:2px}
+.kc .bt{display:flex;gap:8px;margin-top:10px}.kc .bt button{flex:1;min-height:38px;border:0;border-radius:11px;font-weight:700;font-size:.82rem}.kc .p{background:#fff;color:#0f4f4c}.kc .w{background:rgba(255,255,255,.16);color:#fff}
+/* edit */
+.ename{border:0;background:var(--card);box-shadow:var(--shadow);border-radius:12px;padding:9px 12px;font-size:16px;font-weight:700;width:100%;box-sizing:border-box}
+.ep{display:flex;align-items:center;gap:10px}.ep img{width:64px;height:64px;border-radius:12px;object-fit:cover}.ep span{font-size:.82rem;color:var(--accent);font-weight:650}.ep span small{display:block;color:var(--muted);font-weight:500}
+.emk{display:flex;gap:8px;align-items:center;font-size:.85rem;color:var(--muted)}.emk input{border:0;background:var(--card);box-shadow:var(--shadow);border-radius:10px;padding:6px 10px;font-size:16px;font-weight:700;width:52px}.emk input.u{width:110px}
+.es{border-radius:18px;padding:10px 12px}.es.ing{background:#eef8f7;border:1px solid #cfeae7}.es.pro{background:#fff7ea;border:1px solid #f6e1c0}
+.es h3{margin:0 0 4px;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.er{display:grid;grid-template-columns:minmax(0,1fr) 78px 20px;gap:6px;align-items:center;margin-top:5px}
+.er input{border:0;background:#fff;border-radius:10px;padding:7px 9px;font-size:16px;min-width:0;box-sizing:border-box;width:100%}
+.er input.q{text-align:right;color:#0b6f6b;font-weight:700}
+.er .x,.st .x{color:#a9b9b8;font-size:.8rem;text-align:center}
+.st{display:grid;grid-template-columns:20px minmax(0,1fr) 20px;gap:6px;align-items:start;margin-top:6px}
+.st b{width:20px;height:20px;border-radius:50%;background:#f2a93b;color:#fff;display:grid;place-items:center;font-size:.66rem;margin-top:8px}
+.st div{background:#fff;border-radius:10px;padding:7px 9px;font-size:16px;line-height:1.35}
+.radd{margin-top:7px;border:1.5px dashed #9fd6d1;border-radius:10px;padding:7px;text-align:center;color:var(--accent);font-weight:650;font-size:.82rem}.radd.o{border-color:#f1cf98;color:#b87309}
+.note{font-size:.72rem;color:var(--muted);text-align:center}
+</style></head><body>
+
+<div class="col"><div class="cap">View (opens like this)<small>Read-only · full text wraps · amount first · smaller font · Edit top right</small></div>
+<div class="ph"><div class="sheet full"><div class="sheet-top"><button class="xbtn">‹</button><h2></h2><button class="eb">Edit</button></div>
+<img class="rhero" src="../../app-kcal/recipes/healthy-donut.jpg">
+<div class="vt">Healthy Donut</div>
+<div class="rchips"><span>Makes <b>8 donuts</b></span><span><b>234</b> kcal each</span><span>14 ingredients</span></div>
+<div class="vs ing"><h3>🥣 Ingredients</h3>
+<div class="li"><span class="q">1 cup</span><span>Almond flour</span><span class="kk"><i></i>650</span></div>
+<div class="li"><span class="q">¼ cup</span><span>Oat flour</span><span class="kk"><i></i>115</span></div>
+<div class="li"><span class="q">1½ tsp</span><span>Baking powder</span><span class="kk"><i class="a"></i>4</span></div>
+<div class="li"><span class="q">¼ tsp</span><span>Baking soda</span><span class="kk"><i class="a"></i>0</span></div>
+<div class="li"><span class="q">1 pinch</span><span>Salt</span><span class="kk"><i class="a"></i>0</span></div>
+<div class="li"><span class="q">½ tsp</span><span>Cinnamon</span><span class="kk"><i class="a"></i>3</span></div>
+<div class="li"><span class="q">2</span><span>Eggs</span><span class="kk"><i></i>143</span></div>
+<div class="li"><span class="q">3 tbsp</span><span>Maple syrup</span><span class="kk"><i class="a"></i>156</span></div>
+<div class="li"><span class="q">3 tbsp</span><span>Olive oil (instead of coconut oil)</span><span class="kk"><i class="a"></i>357</span></div>
+<div class="li"><span class="q">¼ cup</span><span>Lactose-free milk</span><span class="kk"><i class="a"></i>30</span></div>
+<div class="li"><span class="q">1 tsp</span><span>Vanilla extract</span><span class="kk"><i class="a"></i>12</span></div>
+<div class="li"><span class="q">1 tsp</span><span>Apple cider vinegar</span><span class="kk"><i class="a"></i>1</span></div>
+<div class="li"><span class="q">60 g</span><span>Dark chocolate 70% (glaze)</span><span class="kk"><i class="a"></i>360</span></div>
+<div class="li"><span class="q">1 tbsp</span><span>Pink sprinkles (topping)</span><span class="kk"><i class="a"></i>50</span></div>
+</div>
+<div class="vs pro"><h3>👩‍🍳 Process</h3>
+<div class="stp"><b>1</b><span>Preheat oven to 180 °C. Lightly grease the donut pan.</span></div>
+<div class="stp"><b>2</b><span>Whisk the dry ingredients in one bowl.</span></div>
+<div class="stp"><b>3</b><span>Whisk the wet ingredients in another until smooth and slightly frothy.</span></div>
+<div class="stp"><b>4</b><span>Combine and mix until just smooth (don't overmix). Thick but pourable.</span></div>
+<div class="stp"><b>5</b><span>Spoon or pipe into the pan, about ¾ full.</span></div>
+<div class="stp"><b>6</b><span>Bake 10–12 min, until golden and springy.</span></div>
+<div class="stp"><b>7</b><span>Cool 5 min before removing.</span></div>
+<div class="stp"><b>8</b><span>After 30–40 min cooling, glaze with melted dark chocolate, then top with pink sprinkles.</span></div>
+</div>
+<div class="kc"><div class="top"><b>234</b><span>kcal per donut</span><em>batch 1,871</em></div><div class="m">P 5.9 · F 16.9 · C 15.8 per donut</div>
+<div class="bt"><button class="p">Update kcal</button><button class="w">Save to My foods</button></div></div>
+</div></div></div>
+
+<div class="col"><div class="cap">Edit (after tapping Edit, or a new recipe)<small>Name gets the space · amount small on the right · steps grow to fit · Done saves and goes back to View</small></div>
+<div class="ph"><div class="sheet full"><div class="sheet-top"><button class="xbtn">‹</button><h2 style="font-size:1rem">Edit recipe</h2><button class="eb">Done</button></div>
+<input class="ename" value="Healthy Donut">
+<div class="ep"><img src="../../app-kcal/recipes/healthy-donut-thumb.jpg"><span>📷 Change photo<small>or remove</small></span></div>
+<div class="emk">Makes <input value="8"> <input class="u" value="donuts"></div>
+<div class="es ing"><h3>Ingredients</h3>
+<div class="er"><input value="Almond flour"><input class="q" value="1 cup"><span class="x">✕</span></div>
+<div class="er"><input value="Oat flour"><input class="q" value="1/4 cup"><span class="x">✕</span></div>
+<div class="er"><input value="Olive oil (instead of coconut oil)"><input class="q" value="3 tbsp"><span class="x">✕</span></div>
+<div class="er"><input value="Dark chocolate 70% (glaze)"><input class="q" value="60 g"><span class="x">✕</span></div>
+<div class="er"><input value="Pink sprinkles (topping)"><input class="q" value="1 tbsp"><span class="x">✕</span></div>
+<div class="radd">＋ Add ingredient</div></div>
+<div class="es pro"><h3>Process</h3>
+<div class="st"><b>1</b><div>Preheat oven to 180 °C. Lightly grease the donut pan.</div><span class="x">✕</span></div>
+<div class="st"><b>2</b><div>Whisk the dry ingredients in one bowl.</div><span class="x">✕</span></div>
+<div class="st"><b>8</b><div>After 30–40 min cooling, glaze with melted dark chocolate, then top with pink sprinkles.</div><span class="x">✕</span></div>
+<div class="radd o">＋ Add step</div></div>
+<div class="note">Kcal updates from the View after you tap Done.</div>
+<button class="textbtn danger small" style="align-self:center">Delete recipe</button>
+</div></div></div>
+</body></html>
