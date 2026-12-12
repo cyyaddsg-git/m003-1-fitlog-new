@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.82';
+  const VERSION = '2.5.83';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1827,6 +1827,7 @@
   $('#mcBack').addEventListener('click', () => {
     if (mcView === 'review') { mcView = mcPrev === 'review' ? 'cats' : mcPrev; renderMC(); return; }
     if (mcView !== 'cats') { mcView = 'cats'; renderMC(); return; }
+    if (Object.values(mcPick).some((n) => n > 0) && !confirm('Leave without adding? Your cart will be cleared.')) return;
     $('#mcSheet').hidden = true; $(mcFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false;
   });
   $('#gcBody').addEventListener('click', (e) => {
@@ -1858,7 +1859,7 @@
     if (m.na) entry.na = m.na.slice();
     closeSheets(); addEntry(entry, dayKey(), `${name} · ${total.kcal} kcal`);
   });
-  $('#gcBack').addEventListener('click', () => { $('#gcSheet').hidden = true; $(menuFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false; });
+  $('#gcBack').addEventListener('click', () => { if (Object.values(menuPick).some((n) => n > 0) && !confirm('Leave without adding? Your picks will be cleared.')) return; $('#gcSheet').hidden = true; $(menuFrom === 'rest' ? '#restSheet' : '#logSheet').hidden = false; });
 
   // ---------- Subway builder (Subway Singapore published values) → logged straight away ----------
   // Components live in lib/food_library.csv ("Subway - …"); a sub = bread + filling + cheese + sauces + veggies.
@@ -2336,7 +2337,7 @@
     const list = (title, l) => (l.length ? `<div class="eyebrow">${esc(title)}</div><div class="card flist">${l.map(row).join('')}</div>` : '');
     $('#nextBody').innerHTML = `<div class="nst ${x.tone}"><div class="nhd"><i>${x.ic}</i><b>${esc(x.head)}</b></div><p class="nsub">${esc(x.sub)}</p><div class="nbar">${bar}</div><div class="nlg">${lg}</div>${x.logBtn ? '<button class="btn primary" type="button" id="nextLog">Log a meal</button>' : ''}</div>`
       + list(x.ih, x.ideas ? x.ideas() : []) + list(x.sh, x.snacks ? x.snacks() : [])
-      + '<button class="ftile" type="button" id="factsBtn"><span><b>Healthy facts</b><small>Flours · Berries · Vitamins · Sugar · Fats</small><span class="fem"><i>🌾</i><i>🫐</i><i>💊</i><i>🍬</i><i>🥑</i></span></span><em>›</em></button>'
+      + '<button class="ftile" type="button" id="factsBtn"><span><b>Healthy facts</b><small>Flours · Berries · Vitamins · Sugar · Fats</small><span class="ftem"><i>🌾</i><i>🫐</i><i>💊</i><i>🍬</i><i>🥑</i></span></span><em>›</em></button>'
       + '<div class="nfoot">No AI · from what\'s left today · nothing logged until you tap ＋</div>';
     closeSheets(); $('#nextSheet').hidden = false;
   }

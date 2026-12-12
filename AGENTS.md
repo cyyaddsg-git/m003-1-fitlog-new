@@ -25,3 +25,29 @@ Every agent working in M003-1 FitLog must read this file before doing anything e
   - `version: <version>`
   - `agent: <push to live agent name>`
   - `change: <summary>`
+
+## Stability Freeze (from v2.5.83, 12 Dec 2026)
+
+- No new features until YY says the app is stable. Only bug fixes, each one small and retested.
+- Why: on 12 Dec several releases in one day broke working parts (a new function name replaced an existing one and stopped food picking; picked foods were counted twice by the AI). Each bug came from adding features faster than they were checked.
+
+## Before Every Release (kcal app)
+
+1. `node --check app-kcal/app.js app-kcal/gemini-prompt.js`.
+2. `node tests/kcal/run.js` must print `ALL PASS` (static checks + tap-everything smoke test + key flows; see tests/kcal/README.md). Add a flow test for every bug you fix.
+3. After pushing to `main`, `cmp` the released files against the branch.
+4. Tell YY plainly what was tested, and what could not be tested here (real Gemini answers, real Firestore rules, iOS Safari keyboard / camera / clipboard).
+
+## Known Traps In This Codebase
+
+- `app-kcal/app.js` is one ~2,900-line IIFE: every function shares one scope. A new `function foo()` silently replaces an older `foo` (2.5.78 `setMode`). Prefix new names by module (`rec…`, `mc…`) and run the duplicate-name check in tests/kcal/run.js.
+- `app-kcal/app.css` is global: short class names already exist (`.ring`, `.mini`, `.add`, `.hero`, `.chips`, `.fem`…). Grep before adding a class; prefix new ones.
+- Default library rows are referenced as `host-<row index>` (saved recipes keep them). Append new rows to the end of `lib/food_library.csv`; never insert or reorder. Rebuild with `python3 lib/build_libraries.py`.
+- Foods picked as chips (the basket) are not in the typed text. Anything sent to the AI must include them as ALREADY_COUNTED, or the AI counts them again from the photo.
+- One-off changes to a person's own data (seeds, migrations) are hard to undo. Do them only when YY asks, never delete their data, and keep them idempotent (remember what ran in the profile).
+
+## What An Agent Cannot Verify Here (say so, don't guess)
+
+- Real Gemini output (tests use a fake answer), real Firestore security rules, Google sign-in, iOS Safari behaviour (keyboard, Enter key, clipboard paste prompt, camera), and the live Vercel site (not reachable from the cloud sandbox).
+- A feature that depends mainly on these is high risk: propose it with that risk stated, build it only when YY agrees, and ship it in the smallest step that can be checked.
+- If a request needs something this setup cannot support or check (payments, multi-user sharing, server-side jobs, changing Firestore rules), say it is not supported rather than building a partial version.

@@ -1,0 +1,92 @@
+// Key user flows with assertions. Each flow gets a fresh page; any page error also fails it.
+// Add a flow here for every bug fixed (name it after the version).
+const { openApp, store, DAY, richSeed, PROFILE } = require('./harness');
+const txt = async (pg, s) => ((await pg.textContent(s)) || '').replace(/\s+/g, ' ').trim();
+const FLOWS = {
+  async 'home renders'(pg, ok) {
+    ok(await pg.isVisible('#logBtn'), 'Log meal button visible');
+    ok(/\d/.test(await txt(pg, '#left')) && /\d/.test(await txt(pg, '#goalNum')), 'ring and goal show numbers');
+  },
+  async 'pick a library food → amount → log (2.5.80)'(pg, ok) {
+    await pg.click('#logBtn'); await pg.click('#mealText'); await pg.keyboard.type('almond fl'); await pg.waitForTimeout(250);
+    await pg.click('#suggest [data-s="0"]'); await pg.waitForTimeout(250);
+    ok(await pg.isVisible('#amtSheet'), 'amount sheet opens');
+    await pg.click('#amtAdd'); await pg.waitForTimeout(250);
+    ok(/Almond flour/.test(await txt(pg, '#basket')), 'chip in basket');
+    await pg.click('#addBtn'); await pg.waitForTimeout(1000); // saves are sent 0.6 s after a change
+    const day = (await store(pg, 'v3Log'))[DAY]; ok(day.length === 3 && /Almond flour/.test(day[2].name), 'logged without AI');
+    ok(pg.ai.length === 0, 'no AI call for chips only');
+  },
+  async 'chips + text: AI is told what is already counted (2.5.82)'(pg, ok) {
+    await pg.click('#logBtn'); await pg.click('#mealText'); await pg.keyboard.type('protein bar'); await pg.waitForTimeout(250);
+    await pg.click('#suggest [data-s="0"]'); await pg.waitForTimeout(250); await pg.click('#amtAdd'); await pg.waitForTimeout(200);
+    await pg.click('#mealText'); await pg.keyboard.type('kimchi 70g'); await pg.click('#addBtn'); await pg.waitForTimeout(1200);
+    const sys = pg.ai[0] ? pg.ai[0].systemInstruction.parts[0].text : '';
+    ok(/ALREADY_COUNTED \(/.test(sys) && /Protein bar/.test(sys.slice(sys.indexOf('ALREADY_COUNTED ('))), 'chip listed as ALREADY_COUNTED');
+    const e = (await store(pg, 'v3Log'))[DAY][2]; ok(e && e.items.length === 2, 'entry = chip + AI item');
+  },
+  async 'text only: no ALREADY_COUNTED block'(pg, ok) {
+    await pg.click('#logBtn'); await pg.click('#mealText'); await pg.keyboard.type('kimchi 70g'); await pg.click('#addBtn'); await pg.waitForTimeout(700);
+    ok(pg.ai.length === 1 && !/ALREADY_COUNTED \(/.test(pg.ai[0].systemInstruction.parts[0].text), 'no block without chips');
+  },
+  async 'recipe view → calculate → edit → done (2.5.78)'(pg, ok) {
+    await pg.click('#logBtn'); await pg.click('#recBtn'); await pg.waitForTimeout(300);
+    await pg.click('#recList [data-rid="r-x"]'); await pg.waitForTimeout(300);
+    ok(await pg.isVisible('#recView') && !(await pg.isVisible('#recEditor')), 'opens read-only');
+    ok(/100 g Almond flour/.test(await txt(pg, '#recVIngs')), 'ingredient as a line');
+    await pg.click('#recCalc'); await pg.waitForTimeout(800);
+    ok(/kcal per cookie/.test(await txt(pg, '#recKcal')), 'kcal per piece shown');
+    ok((await store(pg, 'v3Recipes')).find((r) => r.id === 'r-x').calc, 'calculation saved');
+    await pg.click('#recEdit'); await pg.waitForTimeout(200);
+    const ta = await pg.$('#recIngs textarea'); await ta.click(); await pg.keyboard.press('End'); await pg.keyboard.press('Enter'); await pg.keyboard.type('2 eggs');
+    const st = await pg.$('#recSteps textarea'); await st.click(); await pg.keyboard.press('End'); await pg.keyboard.press('Enter'); await pg.keyboard.type('Cool.');
+    await pg.click('#recDone'); await pg.waitForTimeout(300);
+    ok(/2 eggs/.test(await txt(pg, '#recVIngs')) && (await pg.$$('#recVSteps li')).length === 3, 'edits shown in view');
+    ok(/Ingredients changed/.test(await txt(pg, '#recKcal')), 'kcal marked stale');
+    await pg.click('#recBack'); await pg.click('#recNew'); await pg.waitForTimeout(200);
+    ok(await pg.isVisible('#recEditor'), 'new recipe opens in edit');
+    await pg.fill('#recName', 'New one'); await pg.click('#recDone'); await pg.waitForTimeout(300);
+    ok((await store(pg, 'v3Recipes')).some((r) => r.name === 'New one'), 'new recipe saved');
+  },
+  async 'smart suggestion opens with a coloured card (2.5.81)'(pg, ok) {
+    ok(await pg.isVisible('#nudge'), 'nudge visible'); await pg.click('#nudge'); await pg.waitForTimeout(200);
+    ok(await pg.isVisible('.nst .nhd b') && (await txt(pg, '.nst .nsub')).length > 5, 'headline + short line');
+    await pg.click('#factsBtn'); await pg.waitForTimeout(200); ok(await pg.isVisible('#factsSheet'), 'Healthy facts opens');
+  },
+  async 'restaurants open and come back'(pg, ok) {
+    await pg.click('#logBtn'); await pg.click('#restBtn'); await pg.waitForTimeout(150);
+    for (const r of ['gc', 'sw', 'sb', 'mc', 'sf', 'yk']) {
+      await pg.click(`[data-r="${r}"]`); await pg.waitForTimeout(150);
+      const back = { gc: '#gcBack', sb: '#gcBack', sw: '#swBack', mc: '#mcBack', sf: '#sfBack', yk: '#ykBack' }[r];
+      ok(await pg.isVisible(back), `${r} opens`); await pg.click(back); await pg.waitForTimeout(150);
+      ok(await pg.isVisible('#restList'), `${r} back to list`);
+    }
+  },
+  async 'McDonald\'s: add then leave asks first'(pg, ok) {
+    let asked = 0; pg.on('dialog', () => { asked++; });
+    await pg.click('#logBtn'); await pg.click('#restBtn'); await pg.click('[data-r="mc"]'); await pg.click('[data-mccat="beef"]'); await pg.click('[data-mc="Big Mac"]'); await pg.waitForTimeout(150);
+    await pg.click('#mcBack'); await pg.waitForTimeout(150); ok(asked === 1, 'confirm shown before clearing the cart');
+  },
+  async 'day back / forward and open a meal'(pg, ok) {
+    await pg.click('#dayPrev'); await pg.waitForTimeout(150); ok(/Fish soup/.test(await txt(pg, 'body')), 'yesterday shows its meal');
+    await pg.click('#dayNext'); await pg.waitForTimeout(150); ok(/Chicken rice/.test(await txt(pg, 'body')), 'today again');
+  },
+};
+// Different times / goals: the Smart suggestion card must render without errors.
+const SCENES = [['cut', '07:30', 0], ['cut', '21:30', 1], ['build', '21:30', 1], ['maintain', '15:30', 1]];
+module.exports = async function flows(browser, srv) {
+  const out = [];
+  for (const [name, fn] of Object.entries(FLOWS)) {
+    const { ctx, pg } = await openApp(browser, srv); const fails = [];
+    try { await fn(pg, (c, what) => { if (!c) fails.push(what); }); } catch (e) { fails.push('threw: ' + e.message.split('\n')[0]); }
+    if (pg.errs.length) fails.push(...new Set(pg.errs)); out.push({ name, fails }); await ctx.close();
+  }
+  for (const [goal, hm, meals] of SCENES) {
+    const seed = richSeed(); seed.docs.v3Profile = { ...seed.docs.v3Profile, goal, planLog: { '2026-11-01': { goal, prot: 'B', cyc: false } } };
+    if (!meals) seed.docs.v3Log = {};
+    const { ctx, pg } = await openApp(browser, srv, { seed, time: `${DAY}T${hm}:00+08:00` }); const fails = [];
+    try { if (await pg.isVisible('#nudge')) { await pg.click('#nudge'); await pg.waitForTimeout(200); if (!(await pg.isVisible('.nst'))) fails.push('no card'); } else fails.push('no nudge'); } catch (e) { fails.push('threw: ' + e.message.split('\n')[0]); }
+    if (pg.errs.length) fails.push(...new Set(pg.errs)); out.push({ name: `smart suggestion ${goal} ${hm}${meals ? '' : ' (empty day)'}`, fails }); await ctx.close();
+  }
+  return out;
+};
