@@ -259,3 +259,7 @@ Script only, no AI call (free, instant, offline). Today only; hidden on past day
 ## 2.5.79 notes
 - Prompt kcal-3.6 (gemini-prompt.js): readable photo label > LIBRARY_CONTEXT; a library row only for the same product and variant, never its values copied to another variant; "one serving / one person" → the pack's serving or cooking amount.
 - Default library: Common Good Herbal Rice Meal with Millet (dry) (row kept in place, so host ids don't shift), Common Good Energy Rice Meal with Millet (dry) appended at the end of food_library.csv (estimated from the Herbal label). New rows are appended, not inserted, because saved recipes keep host-<row> ids.
+
+## Smart suggestion tidy (2.5.81)
+- smartPlan say(ic, tone, hint, head, sub, more): hint = Home pill (unchanged wording); head + sub = sheet card. tone amber (fat / carbs / sugar / fibre / light room / hearty / nothing logged since), teal (good, room, protein behind, build cases), coral (over). Subs carry the numbers left (kcal, protein g, fat / carbs g).
+- Sheet: .nst card (icon, coloured head, sub, bar + legend, Log a meal when asked) · idea list rows .irow (name clamp 2 lines, kcal · P · F · C, tag Official / Estimate / Yours + ask) · Healthy facts tile .ftile · one-line footer.

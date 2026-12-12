@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.81
+agent: Claude
+change: Smart suggestion tidy — the message is a card tinted by type (amber = watch, teal = good / room, coral = over) with an icon, a short coloured headline and one short line with the numbers (e.g. "Nicely balanced · 606 kcal left · protein 40 g to go"). Idea rows: name (2 lines max), kcal · P · F · C, then the Official / Estimate / Yours tag and what to ask for. Healthy facts is its own lilac tile with the five topics. Footer is one line.
+
 version: v2.5.80
 agent: Claude
 change: Fix — tapping a saved or library food in Log a meal did nothing since 2.5.78 (the recipe page's new mode switch had the same name as the amount sheet's; renamed recSetMode).

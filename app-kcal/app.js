@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.80';
+  const VERSION = '2.5.81';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2218,38 +2218,42 @@
     // Goal (2.5.73): fat loss keeps the original wording; maintain / muscle build get their own where it matters.
     const g = goalOn(dayKey()) || 'cut'; const B = g === 'build';
     const x = { t, e, R, h, left, fr, g, B };
-    const say = (ic, hint, text, more = {}) => Object.assign(x, { ic, hint, text }, more);
+    // 2.5.81: hint = the pill on Home; head + sub = the coloured card in the sheet. tone: amber watch · teal good / room · coral over.
+    const say = (ic, tone, hint, head, sub, more = {}) => Object.assign(x, { ic, tone, hint, head, sub }, more);
     const ideas = (mode, ih) => ({ ideas: () => mealIdeas(x, mode), ih });
     const snacks = (kind, sh) => ({ snacks: () => snackPicks(x, kind), sh });
+    const pLeft = Math.round(R.p); const kLeft = `${n0(left)} kcal left`;
     if (!e.kcal && !day.length) {
-      if (h < 12) { const tip = TIPS[Math.floor(now / 864e5) % TIPS.length]; return say('🌅', tip, tip, ideas('am', 'Protein-rich breakfast ideas')); }
-      return say('🍽️', 'Nothing logged yet today', 'Nothing logged yet today. Had something? Log it when you can 🙂', { logBtn: true });
+      if (h < 12) { const tip = TIPS[Math.floor(now / 864e5) % TIPS.length]; return say('🌅', 'teal', tip, 'Good morning', tip, ideas('am', 'Protein-rich breakfast ideas')); }
+      return say('🍽️', 'teal', 'Nothing logged yet today', 'Nothing logged yet', 'Had something? Log it when you can 🙂', { logBtn: true });
     }
-    if (B && R.kcal < -50 && -R.kcal <= 300) return say('💪', 'A little over · fine for building', "A little over today, and that's fine when building muscle.");
-    if (R.kcal < -50) { const a = -R.kcal <= 300 ? 'A little over' : 'Over'; return say('🌱', `${a} today, that's okay`, `${a} today, and that's okay. Tomorrow's a fresh day.`); }
-    if (R.kcal <= 50) return say('😊', 'Right on target today', 'Right on target today 🙂');
-    if (h >= 19 && since != null && since >= 6) return say('🍽️', `Nothing logged since ${timeOf(last)}`, `Nothing logged since ${timeOf(last)}. Had something since?`, { logBtn: true });
-    if (left < 250 && B) return say('🥛', `${left} kcal to go · protein snack`, `${left} kcal still to go today. A protein snack finishes the day well.`, snacks('p', 'Protein-rich snacks'));
-    if (left < 250) return say('🍃', 'Light bites if hungry later', "Most of today's room is used.", snacks('light', "Light bites, if you're hungry later"));
+    if (B && R.kcal < -50 && -R.kcal <= 300) return say('💪', 'teal', 'A little over · fine for building', 'A little over today', "That's fine when building muscle.");
+    if (R.kcal < -50) { const a = -R.kcal <= 300 ? 'A little over' : 'Over'; return say('🌱', 'coral', `${a} today, that's okay`, `${a} today`, "That's okay. Tomorrow's a fresh day."); }
+    if (R.kcal <= 50) return say('😊', 'teal', 'Right on target today', 'Right on target', pLeft > 10 ? `Protein ${pLeft} g short · a protein snack fits if you're hungry.` : 'Nicely done today 🙂');
+    if (h >= 19 && since != null && since >= 6) return say('🍽️', 'amber', `Nothing logged since ${timeOf(last)}`, `Nothing logged since ${timeOf(last)}`, `Had something since? Log it to keep today right. ${kLeft}.`, { logBtn: true });
+    if (left < 250 && B) return say('🥛', 'teal', `${left} kcal to go · protein snack`, `${left} kcal still to go`, 'A protein snack finishes the day well.', snacks('p', 'Protein-rich snacks'));
+    if (left < 250) return say('🍃', 'amber', 'Light bites if hungry later', "Most of today's room is used", `${kLeft} · light bites below if you're hungry later.`, snacks('light', "Light bites, if you're hungry later"));
     // Fat / carbs "mostly used": ≥ 85%, or ≥ 65% with less left than a normal meal has (fat 12 g, carbs 40 g). The fuller one wins.
     const used = (k, lim) => t[k] && (fr(k) >= 0.85 || (fr(k) >= 0.65 && R[k] < lim));
     const fc = ['f', 'c'].filter((k) => used(k, k === 'f' ? 12 : 40)).sort((a, b) => fr(b) - fr(a))[0];
     const most = (k) => (fr(k) >= 1 ? 'used up' : 'mostly used');
-    if (fc === 'f') return say('🥗', `Fat ${most('f')} · lean ideas`, `Fat is ${most('f')} for today. Grilled, steamed or soup-based picks fit well later.`, late ? {} : ideas('f', 'Lean ideas for later'));
-    if (fc === 'c') return say('🍚', `Carbs ${most('c')} · lighter-carb ideas`, `Carbs are ${most('c')} for today. Konjac rice or konjac noodles are an easy swap.`, late ? {} : ideas('c', 'Ideas lighter on carbs'));
-    if (t.su && fr('su') >= 0.85) return say('🍵', 'Sugar mostly used today', 'Sugar is mostly used today. Kopi O kosong or plain tea are nice swaps for drinks later.');
+    const gLeft = (k, w) => `${w} ${Math.max(0, Math.round(R[k]))} g left`;
+    if (fc === 'f') return say('🥗', 'amber', `Fat ${most('f')} · lean ideas`, `Fat ${most('f')}`, `${gLeft('f', 'Fat')} · grilled, steamed or soup picks fit later.`, late ? {} : ideas('f', 'Lean ideas for later'));
+    if (fc === 'c') return say('🍚', 'amber', `Carbs ${most('c')} · lighter-carb ideas`, `Carbs ${most('c')}`, `${gLeft('c', 'Carbs')} · konjac rice or noodles are an easy swap.`, late ? {} : ideas('c', 'Ideas lighter on carbs'));
+    if (t.su && fr('su') >= 0.85) return say('🍵', 'amber', 'Sugar mostly used today', 'Sugar mostly used', 'Kopi O kosong or plain tea are nice swaps for drinks later.');
     if (fr('p') < fr('kcal') - 0.15 && R.p > 15) return late
-      ? say('🍗', 'Protein a bit behind · snack ideas', 'Protein is a bit behind today.', snacks('p', 'Protein-rich snacks, if you fancy one'))
-      : say('🍗', 'Protein a bit behind · ideas', 'Protein is a bit behind so far.', ideas('p', 'Protein-rich ideas for later'));
-    if (!B && last && since < 3 && num(last.total?.kcal) >= t.kcal * 0.5) return say('🍽️', 'A hearty one · lighter ideas', 'That was a hearty one.', late ? {} : ideas('', 'Lighter ideas for later'));
-    if (h >= 18 && t.fb && fr('fb') < 0.5) return say('🥦', 'Fibre a bit low today', 'Fibre is a bit low today. Veg or fruit later is an easy way to add some.');
-    if (late && B) return say('🥛', `${n0(left)} kcal still to eat`, `${n0(left)} kcal still to eat today. Muscle needs the food: a snack before bed helps.`, snacks('', 'Snack ideas'));
-    if (late && g === 'maintain') return say('🙂', 'Room to spare today', "Room to spare today. A snack is fine if you're hungry.", snacks('', 'If you fancy a snack'));
-    if (late) return say('🙂', 'Room to spare today', 'Room to spare today. No need to use it.', snacks('', 'If you fancy a snack'));
-    if (h >= 15 && fr('kcal') < 0.45) return B ? say('🍽️', 'Plenty still to eat', 'Plenty still to eat today. A proper meal later gets you there.', ideas('', 'Ideas for later'))
-      : say('🙂', 'Plenty of room left', 'Plenty of room left today. A proper meal later fits easily.', ideas('', 'Ideas for later'));
-    if (fr('p') >= fr('kcal') + 0.1 && e.p >= 20) return say('💪', 'Great protein so far', 'Great protein so far 💪');
-    return say('👍', 'Nicely balanced so far', 'Nicely balanced so far 👍');
+      ? say('🍗', 'teal', 'Protein a bit behind · snack ideas', 'Protein a bit behind', `${pLeft} g to go · a protein-rich snack helps.`, snacks('p', 'Protein-rich snacks, if you fancy one'))
+      : say('🍗', 'teal', 'Protein a bit behind · ideas', 'Protein a bit behind', `${pLeft} g to go · protein-rich ideas below.`, ideas('p', 'Protein-rich ideas for later'));
+    if (!B && last && since < 3 && num(last.total?.kcal) >= t.kcal * 0.5) return say('🍽️', 'amber', 'A hearty one · lighter ideas', 'That was a hearty one', `${kLeft} · lighter ideas below.`, late ? {} : ideas('', 'Lighter ideas for later'));
+    if (h >= 18 && t.fb && fr('fb') < 0.5) return say('🥦', 'amber', 'Fibre a bit low today', 'Fibre a bit low', 'Veg or fruit later is an easy way to add some.');
+    if (late && B) return say('🥛', 'teal', `${n0(left)} kcal still to eat`, `${n0(left)} kcal still to eat`, 'Muscle needs the food: a snack before bed helps.', snacks('', 'Snack ideas'));
+    if (late && g === 'maintain') return say('🙂', 'teal', 'Room to spare today', 'Room to spare', `${kLeft} · a snack is fine if you're hungry.`, snacks('', 'If you fancy a snack'));
+    if (late) return say('🙂', 'teal', 'Room to spare today', 'Room to spare', `${kLeft} · no need to use it.`, snacks('', 'If you fancy a snack'));
+    if (h >= 15 && fr('kcal') < 0.45) return B ? say('🍽️', 'teal', 'Plenty still to eat', 'Plenty still to eat', `${kLeft} · a proper meal later gets you there.`, ideas('', 'Ideas for later'))
+      : say('🙂', 'teal', 'Plenty of room left', 'Plenty of room left', `${kLeft} · a proper meal later fits easily.`, ideas('', 'Ideas for later'));
+    const pNote = pLeft > 0 ? `protein ${pLeft} g to go` : 'protein goal reached';
+    if (fr('p') >= fr('kcal') + 0.1 && e.p >= 20) return say('💪', 'teal', 'Great protein so far', 'Great protein so far', `${kLeft} · ${pNote}.`);
+    return say('👍', 'teal', 'Nicely balanced so far', 'Nicely balanced', `${kLeft} · ${pNote}.`);
   }
   const n0 = (v) => Math.round(v).toLocaleString();
   function renderNudge() {
@@ -2323,14 +2327,14 @@
     const lg = over ? `<span style="--c:#0f4f4c">Goal ${n0(T)}</span><span style="--c:${okOver ? '#5cbfb9' : '#e5484d'}">Over ${n0(E - T)}</span>`
       : `<span style="--c:#0f4f4c">Eaten ${n0(E)}</span><span style="--c:#a7e3de">Left ${n0(T - E)}</span>`;
     ideaView = [];
-    const tag = (o) => (o.src === 'mine' ? '<i class="itag you">Yours</i>' : o.src === 'est' ? '<i class="itag est">Est.</i>' : '<i class="itag off">Official</i>');
+    const tag = (o) => (o.src === 'mine' ? '<i class="itag you">Yours</i>' : o.src === 'est' ? '<i class="itag est">Estimate</i>' : '<i class="itag off">Official</i>');
     const row = (o) => { ideaView.push(o); const v = o.v;
-      return `<button class="frow" type="button" data-idea="${ideaView.length - 1}"><span><b>${esc(o.name)}${tag(o)}</b><small>${Math.round(v.kcal)} kcal · P ${Math.round(v.p)} · F ${Math.round(v.f)} · C ${Math.round(v.c)}</small>${o.ask ? `<em class="iask">${esc(o.ask)}</em>` : ''}</span><span class="plus1">＋</span></button>`; };
+      return `<button class="frow irow" type="button" data-idea="${ideaView.length - 1}"><span><b class="inm">${esc(o.name)}</b><small class="imt"><b>${Math.round(v.kcal)} kcal</b> · P ${Math.round(v.p)} · F ${Math.round(v.f)} · C ${Math.round(v.c)}</small><small class="int">${tag(o)}${o.ask ? `<em>${esc(o.ask)}</em>` : ''}</small></span><span class="plus1">＋</span></button>`; };
     const list = (title, l) => (l.length ? `<div class="eyebrow">${esc(title)}</div><div class="card flist">${l.map(row).join('')}</div>` : '');
-    $('#nextBody').innerHTML = `<div class="card nstat"><div class="nbar">${bar}</div><div class="nlg">${lg}</div><p class="nmsg">${esc(x.text)}</p>${x.logBtn ? '<button class="btn primary" type="button" id="nextLog">Log a meal</button>' : ''}</div>`
+    $('#nextBody').innerHTML = `<div class="nst ${x.tone}"><div class="nhd"><i>${x.ic}</i><b>${esc(x.head)}</b></div><p class="nsub">${esc(x.sub)}</p><div class="nbar">${bar}</div><div class="nlg">${lg}</div>${x.logBtn ? '<button class="btn primary" type="button" id="nextLog">Log a meal</button>' : ''}</div>`
       + list(x.ih, x.ideas ? x.ideas() : []) + list(x.sh, x.snacks ? x.snacks() : [])
-      + '<button class="gcbtn" type="button" id="factsBtn"><span>🥗</span><em>Healthy facts<small>Flours · Berries · Vitamins · Sugar · Fats</small></em><b>›</b></button>'
-      + `<div class="nfoot">Worked out on your phone from what's left today; no AI. Restaurant and label values are published ones; the rest are estimates. Tap one to put it in Log meal; nothing is logged until you add it.</div>`;
+      + '<button class="ftile" type="button" id="factsBtn"><span><b>Healthy facts</b><small>Flours · Berries · Vitamins · Sugar · Fats</small><span class="fem"><i>🌾</i><i>🫐</i><i>💊</i><i>🍬</i><i>🥑</i></span></span><em>›</em></button>'
+      + '<div class="nfoot">No AI · from what\'s left today · nothing logged until you tap ＋</div>';
     closeSheets(); $('#nextSheet').hidden = false;
   }
   $('#nudge').addEventListener('click', openNext);
