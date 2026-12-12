@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.75
+agent: Claude
+change: My recipes: "Gut-friendly donuts (nora.dora99)" added to your list (makes 8; 13 ingredients with olive oil instead of coconut oil and 60 g dark chocolate for the glaze; 8 steps). It is saved once when you open My recipes; tap Calculate kcal to get the numbers. Deleting it keeps it gone.
+
 version: v2.5.74
 agent: Claude
 change: My recipes, its own subscription (your account included; other accounts need a code). Profile groups both under "Subscription settings": Smart suggestion and My recipes, each with its own switch. Log a meal → My recipes (under Restaurants) → list with photo thumbnail and name → ＋ for a new recipe. A recipe has a name, an optional photo (one, shrunk on the phone), Makes (e.g. 12 cookies), Ingredients (item + amount; typing suggests your foods, raw foods and the library), Process (numbered steps) and Kcal. "Calculate kcal" (then "Update kcal" after changes) sits at the bottom of the Kcal card: library picks with grams or a count are worked out on the phone (teal dot), the rest go to the AI in one call (orange dot). Shows the whole batch and per piece. "Save to My foods" saves one piece (e.g. 1 cookie) so it can be logged from Log a meal.
