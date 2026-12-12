@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.79';
+  const VERSION = '2.5.80';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2444,13 +2444,13 @@
     if (!rec.ings.length) rec.ings.push({ item: '', por: '' }); if (!rec.steps.length) rec.steps.push('');
     recSaved = src ? clone(src) : null; recDirty = false; recPhotoNew = undefined; recHero = null;
     closeSheets(); $('#recSheet').hidden = false;
-    setMode(src ? 'view' : 'edit');
+    recSetMode(src ? 'view' : 'edit');
     if (rec.photo) {
       const showThumb = () => { if (rec && rec.id === id && !recHero && rec.thumb) { recHero = rec.thumb; if (recMode === 'view') renderHero(); } };
       recPhotoDoc(rec.id).get().then((s) => { if (!(rec && rec.id === id)) return; if (!s.exists) return showThumb(); try { recHero = JSON.parse(s.data().payload); if (recMode === 'view') renderHero(); } catch { showThumb(); } }).catch(showThumb);
     }
   }
-  function setMode(m) {
+  function recSetMode(m) {
     recMode = m; const ed = m === 'edit';
     $('#recView').hidden = ed; $('#recEditor').hidden = !ed; $('#recEdit').hidden = ed; $('#recDone').hidden = !ed;
     $('#recTtl').textContent = ed ? (rec.isNew ? 'New recipe' : 'Edit recipe') : '';
@@ -2706,19 +2706,19 @@
   });
   $('#recPhoto').addEventListener('click', (e) => { if (e.target.closest('#recPhotoRm')) { e.preventDefault(); recPhotoNew = null; renderRecPhoto(null); recChanged(); } });
 
-  $('#recEdit').addEventListener('click', () => setMode('edit'));
+  $('#recEdit').addEventListener('click', () => recSetMode('edit'));
   // Done: save, then back to the View.
   $('#recDone').addEventListener('click', async () => {
     $('#recSug').hidden = true; syncSteps();
     rec.name = $('#recName').value.trim(); if (!rec.name) { toast('Give the recipe a name'); $('#recName').focus(); return; }
-    if (!recDirty && !rec.isNew) { setMode('view'); return; }
+    if (!recDirty && !rec.isNew) { recSetMode('view'); return; }
     const btn = $('#recDone'); btn.disabled = true;
     try {
       if (recPhotoNew) await recPhotoDoc(rec.id).set({ payload: JSON.stringify(recPhotoNew.photo), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
       else if (recPhotoNew === null && rec.photo) await recPhotoDoc(rec.id).delete().catch(() => {});
       const hero = recPhotoNew === undefined ? recHero : recPhotoNew ? recPhotoNew.photo : null;
       const out = await recStore(); recHero = hero; recPhotoNew = undefined; recDirty = false;
-      toast(`📒 ${out.name} saved`); setMode('view');
+      toast(`📒 ${out.name} saved`); recSetMode('view');
     } catch (e) { console.error(e); toast('Could not save (' + (e.code || e.message) + ')'); }
     btn.disabled = false;
   });
@@ -2726,7 +2726,7 @@
     if (recMode === 'edit') {
       if (recDirty && !confirm(rec.isNew ? 'Leave without saving?' : 'Discard your changes?')) return;
       if (rec.isNew || !recSaved) { toList(); return; }
-      rec = clone(recSaved); recPhotoNew = undefined; recDirty = false; setMode('view'); return;
+      rec = clone(recSaved); recPhotoNew = undefined; recDirty = false; recSetMode('view'); return;
     }
     toList();
   });

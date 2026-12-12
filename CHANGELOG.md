@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.80
+agent: Claude
+change: Fix — tapping a saved or library food in Log a meal did nothing since 2.5.78 (the recipe page's new mode switch had the same name as the amount sheet's; renamed recSetMode).
+
 version: v2.5.79
 agent: Claude
 change: Default library — "Common Goods Herbal Veggie Meal with Millet (dry)" renamed "Common Good Herbal Rice Meal with Millet (dry)" (same retailer-label values, 332 kcal per 100 g); added "Common Good Energy Rice Meal with Millet (dry)" (no label: same rice + millet base values, estimated). Portion now 1 serving = 75 g dry (one person, assumed). AI prompt kcal-3.6: a readable label in the photo beats the saved library; a saved food is used only for the same product and flavour, never copied to another; "one person's portion" uses the pack's serving or cooking amount.
