@@ -57,7 +57,8 @@ Report, Body Composition. Old data stays in Firestore; nothing is deleted.
 
 ## Gemini upkeep
 
-`.github/workflows/gemini-check.yml` runs `scripts/probe-models.mjs` (pattern from Thai-Koala):
-daily one meal per model, Sunday five meals timed + Google's model list. Read its log for
+The scheduled task "FitLog daily watch" (claude.ai, 10:23 SGT) runs `scripts/probe-models.mjs`
+in its cloud session; the Gemini key is a network secret on the environment, not a GitHub secret:
+daily one meal per model, Sunday five meals timed + Google's model list. Read its output for
 PROMOTE / RETIRED / CANDIDATE / ACCURACY / MISMATCH. The prompt and chain live once in
 `app-kcal/gemini-prompt.js`; keep `ALLOWED_MODELS` in `api/gemini.ts` in step.
