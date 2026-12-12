@@ -1,6 +1,6 @@
 // KCAL — THE GEMINI PROMPT, MODEL CHAIN AND REQUEST BODY, written once.
-// Read by the app (app-kcal/index.html) and by scripts/probe-models.mjs (the scheduled check in
-// .github/workflows/gemini-check.yml), so the check always tests exactly what the app sends.
+// Read by the app (app-kcal/index.html) and by scripts/probe-models.mjs (run daily by the
+// "FitLog daily watch" scheduled task), so the check always tests exactly what the app sends.
 // The chain must stay inside ALLOWED_MODELS in api/gemini.ts (the probe checks that too).
 (function () {
   const MODELS = ['gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
