@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.77
+agent: Claude
+change: Healthy Donut is now a starter recipe for everyone with My recipes (added once; deleting it keeps it gone). It has a photo (chocolate-glazed donut with pink sprinkles), pink sprinkles on top of the chocolate glaze (new ingredient + last step), and your saved copy gets the same update.
+
 version: v2.5.76
 agent: Claude
 change: The donut recipe is now called "Healthy Donut" (renamed in your list too, unless you already edited the name).
