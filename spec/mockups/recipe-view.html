@@ -30,8 +30,8 @@ body{background:#cfdcdb;padding:24px;display:flex;gap:26px;align-items:flex-star
 .es{border-radius:18px;padding:10px 12px}.es.ing{background:#eef8f7;border:1px solid #cfeae7}.es.pro{background:#fff7ea;border:1px solid #f6e1c0}
 .es h3{margin:0 0 4px;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .er{display:grid;grid-template-columns:minmax(0,1fr) 78px 20px;gap:6px;align-items:center;margin-top:5px}
-.er input{border:0;background:#fff;border-radius:10px;padding:7px 9px;font-size:16px;min-width:0;box-sizing:border-box;width:100%}
-.er input.q{text-align:right;color:#0b6f6b;font-weight:700}
+.er{align-items:start}.er .f{background:#fff;border-radius:10px;padding:7px 9px;font-size:16px;line-height:1.3;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.er .f.q{text-align:right;color:#0b6f6b;font-weight:700}.er .x{padding-top:8px}
 .er .x,.st .x{color:#a9b9b8;font-size:.8rem;text-align:center}
 .st{display:grid;grid-template-columns:20px minmax(0,1fr) 20px;gap:6px;align-items:start;margin-top:6px}
 .st b{width:20px;height:20px;border-radius:50%;background:#f2a93b;color:#fff;display:grid;place-items:center;font-size:.66rem;margin-top:8px}
@@ -54,7 +54,7 @@ body{background:#cfdcdb;padding:24px;display:flex;gap:26px;align-items:flex-star
 <div class="li"><span class="q">½ tsp</span><span>Cinnamon</span><span class="kk"><i class="a"></i>3</span></div>
 <div class="li"><span class="q">2</span><span>Eggs</span><span class="kk"><i></i>143</span></div>
 <div class="li"><span class="q">3 tbsp</span><span>Maple syrup</span><span class="kk"><i class="a"></i>156</span></div>
-<div class="li"><span class="q">3 tbsp</span><span>Olive oil (instead of coconut oil)</span><span class="kk"><i class="a"></i>357</span></div>
+<div class="li"><span class="q">3 tbsp</span><span>Coconut oil</span><span class="kk"><i class="a"></i>363</span></div>
 <div class="li"><span class="q">¼ cup</span><span>Lactose-free milk</span><span class="kk"><i class="a"></i>30</span></div>
 <div class="li"><span class="q">1 tsp</span><span>Vanilla extract</span><span class="kk"><i class="a"></i>12</span></div>
 <div class="li"><span class="q">1 tsp</span><span>Apple cider vinegar</span><span class="kk"><i class="a"></i>1</span></div>
@@ -81,11 +81,11 @@ body{background:#cfdcdb;padding:24px;display:flex;gap:26px;align-items:flex-star
 <div class="ep"><img src="../../app-kcal/recipes/healthy-donut-thumb.jpg"><span>📷 Change photo<small>or remove</small></span></div>
 <div class="emk">Makes <input value="8"> <input class="u" value="donuts"></div>
 <div class="es ing"><h3>Ingredients</h3>
-<div class="er"><input value="Almond flour"><input class="q" value="1 cup"><span class="x">✕</span></div>
-<div class="er"><input value="Oat flour"><input class="q" value="1/4 cup"><span class="x">✕</span></div>
-<div class="er"><input value="Olive oil (instead of coconut oil)"><input class="q" value="3 tbsp"><span class="x">✕</span></div>
-<div class="er"><input value="Dark chocolate 70% (glaze)"><input class="q" value="60 g"><span class="x">✕</span></div>
-<div class="er"><input value="Pink sprinkles (topping)"><input class="q" value="1 tbsp"><span class="x">✕</span></div>
+<div class="er"><div class="f">Almond flour</div><div class="f q">1 cup</div><span class="x">✕</span></div>
+<div class="er"><div class="f">Lactose-free milk, warmed to room temperature</div><div class="f q">1/4 cup</div><span class="x">✕</span></div>
+<div class="er"><div class="f">Coconut oil</div><div class="f q">3 tbsp</div><span class="x">✕</span></div>
+<div class="er"><div class="f">Dark chocolate 70% (glaze)</div><div class="f q">60 g</div><span class="x">✕</span></div>
+<div class="er"><div class="f">Pink sprinkles (topping)</div><div class="f q">1 tbsp</div><span class="x">✕</span></div>
 <div class="radd">＋ Add ingredient</div></div>
 <div class="es pro"><h3>Process</h3>
 <div class="st"><b>1</b><div>Preheat oven to 180 °C. Lightly grease the donut pan.</div><span class="x">✕</span></div>
