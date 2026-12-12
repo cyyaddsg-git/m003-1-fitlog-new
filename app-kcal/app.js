@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.76';
+  const VERSION = '2.5.77';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2348,23 +2348,36 @@
   // out on the phone ("Library"); the rest go to the AI in one call, one item per line ("AI estimate").
   let recipes = null; let rec = null; let recDirty = false; let recPhotoNew; // undefined = unchanged, null = removed, dataURL = new
   const recDoc = () => dataDoc('v3Recipes'); const recPhotoDoc = (id) => dataDoc('v3RecipePhoto-' + id);
-  // Recipes added for an account on request (2.5.75): saved into its list once; deleting one keeps it gone.
-  const REC_SEEDS = { 'cyy.add@gmail.com': [{ id: 'seed-nora-donut', name: 'Healthy Donut', makes: 8, unit: 'donuts',
+  // Starter recipes (2.5.77): added once to everyone with My recipes; deleting one keeps it gone (profile.recSeeds).
+  // Healthy Donut: photo Bango Renders (CC0, Wikimedia Commons), sprinkles recoloured pink; files in /app-kcal/recipes/.
+  const DONUT_GLAZE_OLD = 'After 30–40 min cooling, glaze with melted dark chocolate.';
+  const DONUT_GLAZE = 'After 30–40 min cooling, glaze with melted dark chocolate, then top with pink sprinkles.';
+  const REC_SEEDS = [{ id: 'seed-nora-donut', seedV: 2, name: 'Healthy Donut', makes: 8, unit: 'donuts',
+    thumb: '/app-kcal/recipes/healthy-donut-thumb.jpg', photoUrl: '/app-kcal/recipes/healthy-donut.jpg',
     ings: [['Almond flour', '1 cup'], ['Oat flour', '1/4 cup'], ['Baking powder', '1.5 tsp'], ['Baking soda', '1/4 tsp'], ['Salt', '1 pinch'], ['Cinnamon', '1/2 tsp'],
       ['Eggs', '2'], ['Maple syrup', '3 tbsp'], ['Olive oil (instead of coconut oil)', '3 tbsp'], ['Lactose-free milk', '1/4 cup'], ['Vanilla extract', '1 tsp'],
-      ['Apple cider vinegar', '1 tsp'], ['Dark chocolate 70% (glaze)', '60 g']].map(([item, por]) => ({ item, por })),
+      ['Apple cider vinegar', '1 tsp'], ['Dark chocolate 70% (glaze)', '60 g'], ['Pink sprinkles (topping)', '1 tbsp']].map(([item, por]) => ({ item, por })),
     steps: ['Preheat oven to 180 °C. Lightly grease the donut pan.', 'Whisk the dry ingredients in one bowl.', 'Whisk the wet ingredients in another until smooth and slightly frothy.',
       "Combine and mix until just smooth (don't overmix). Thick but pourable.", 'Spoon or pipe into the pan, about ¾ full.', 'Bake 10–12 min, until golden and springy.',
-      'Cool 5 min before removing.', 'After 30–40 min cooling, glaze with melted dark chocolate.'], calc: null }] };
+      'Cool 5 min before removing.', DONUT_GLAZE], calc: null }];
+  // A saved copy from an older seed gets the new parts it doesn't have yet (photo, sprinkles, glaze step).
+  function seedUp(r) {
+    if (r.id !== 'seed-nora-donut' || (r.seedV || 1) >= 2) return r;
+    const n = { ...r, seedV: 2 }; const sd = REC_SEEDS[0];
+    if (n.name === 'Gut-friendly donuts (nora.dora99)') n.name = sd.name;
+    if (!n.thumb && !n.photo) { n.thumb = sd.thumb; n.photoUrl = sd.photoUrl; }
+    if (!(n.ings || []).some((x) => /sprinkle/i.test(x.item))) n.ings = [...(n.ings || []), { item: 'Pink sprinkles (topping)', por: '1 tbsp' }];
+    n.steps = (n.steps || []).map((t) => (t === DONUT_GLAZE_OLD ? DONUT_GLAZE : t));
+    return n;
+  }
   async function loadRecipes() {
     if (recipes) return recipes;
     const snap = await recDoc().get(); let r = [];
     if (snap.exists) { try { r = JSON.parse(snap.data().payload) || []; } catch { r = []; } }
     recipes = Array.isArray(r) ? r : [];
-    const OLD = { 'seed-nora-donut': ['Gut-friendly donuts (nora.dora99)', 'Healthy Donut'] }; // renamed on request (2.5.76), only if not edited since
-    if (recipes.some((y) => OLD[y.id] && y.name === OLD[y.id][0])) await writeRecipes((l) => l.map((y) => (OLD[y.id] && y.name === OLD[y.id][0] ? { ...y, name: OLD[y.id][1] } : y)));
+    if (recipes.some((y) => seedUp(y) !== y)) await writeRecipes((l) => l.map(seedUp));
     const done = profile.recSeeds || [];
-    const add = (REC_SEEDS[String(user.email || '').toLowerCase()] || []).filter((x) => !done.includes(x.id) && !recipes.some((y) => y.id === x.id));
+    const add = REC_SEEDS.filter((x) => !done.includes(x.id) && !recipes.some((y) => y.id === x.id));
     if (add.length) {
       await writeRecipes((l) => [...l, ...add.map((x) => ({ ...JSON.parse(JSON.stringify(x)), updated: new Date().toISOString() }))]);
       profile.recSeeds = [...done, ...add.map((x) => x.id)]; save('profile');
@@ -2408,6 +2421,7 @@
     $('#recDel').hidden = !!rec.isNew;
     renderRecPhoto(rec.thumb || null); renderIngs(); renderSteps(); renderRecKcal();
     closeSheets(); $('#recSheet').hidden = false; $('#recSheet .sheet').scrollTop = 0;
+    if (!rec.photo && rec.photoUrl) renderRecPhoto(rec.photoUrl);
     if (rec.photo) recPhotoDoc(rec.id).get().then((s) => { if (rec && rec.id === id && recPhotoNew === undefined && s.exists) { try { renderRecPhoto(JSON.parse(s.data().payload)); } catch {} } }).catch(() => {});
   }
   function renderRecPhoto(url) {
@@ -2565,7 +2579,8 @@
       ings: rec.ings.filter((x) => x.item.trim()).map((x) => ({ item: x.item.trim(), por: String(x.por || '').trim(), ...(x.fid ? { fid: x.fid } : {}), ...(x.v ? { v: x.v, src: x.src } : {}) })),
       steps: rec.steps.map((t) => t.trim()).filter(Boolean), calc: rec.calc || null,
       thumb: recPhotoNew === undefined ? rec.thumb || null : recPhotoNew ? recPhotoNew.thumb : null,
-      photo: recPhotoNew === undefined ? !!rec.photo : !!recPhotoNew, updated: new Date().toISOString() };
+      photo: recPhotoNew === undefined ? !!rec.photo : !!recPhotoNew, photoUrl: recPhotoNew === undefined ? rec.photoUrl || null : null,
+      ...(rec.seedV ? { seedV: rec.seedV } : {}), updated: new Date().toISOString() };
     const btn = $('#recSave'); btn.disabled = true;
     try {
       if (recPhotoNew) await recPhotoDoc(out.id).set({ payload: JSON.stringify(recPhotoNew.photo), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
