@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.88
+agent: Claude
+change: Krua Thai Mookata: Noodles section (12 dishes, N01–N15, BN01-1), owner-supplied estimates; name shows the cooked-noodle weight. Section footnotes shortened to tags (no peanuts · dressing left / ¼ dip · no skin / 50 ml soup · ¼ dip · less oil · no skin); the full wording is in the logged entry's note.
+
 version: v2.5.87
 agent: Claude
 change: Krua Thai section headers: the assumption (peanuts skipped…, ¼ of the dipping sauce…) now shows smaller and in normal letters after the title instead of all capitals.

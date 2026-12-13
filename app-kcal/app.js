@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.87';
+  const VERSION = '2.5.88';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1660,10 +1660,10 @@
       name: (picked) => 'Starbucks ' + picked.map((x) => x.label + (x.n > 1 ? ` ×${x.n}` : '')).join(' + '),
       notes: ['Starbucks Singapore published values; Starbucks does not publish sugar.'], na: ['su'] },
     // 2.5.84: Krua Thai Mookata — owner-supplied estimates (not published), rows "Krua Thai - …" in lib/food_library.csv.
-    kt: { title: 'Krua Thai Mookata', pre: 'Krua Thai', add: 'Add', rows: true, sections: [['Salad', 'Salads', 'on', 'peanuts skipped, leftover dressing not eaten'],
-      ['BBQ', 'BBQ', 'on', '¼ of the dipping sauce, skin not eaten']],
+    kt: { title: 'Krua Thai Mookata', pre: 'Krua Thai', add: 'Add', rows: true, sections: [['Salad', 'Salads', 'on', 'no peanuts · dressing left'],
+      ['BBQ', 'BBQ', 'on', '¼ dip · no skin'], ['Noodle', 'Noodles', 'on', '50 ml soup · ¼ dip · less oil · no skin']],
       name: (picked) => 'Krua Thai ' + picked.map((x) => x.label + (x.n > 1 ? ` ×${x.n}` : '')).join(' + '),
-      notes: ['Krua Thai Mookata estimates (not published). Salads: peanuts skipped, leftover dressing not eaten. BBQ: ¼ of the dipping sauce eaten, skin not eaten.'], est: ['kcal', 'p', 'f', 'c', 'su', 'fb'] },
+      notes: ['Krua Thai Mookata estimates (not published). Salads: no peanuts, leftover dressing not eaten. BBQ: ¼ of the dipping sauce, skin not eaten. Noodles: 50 ml of soup, ¼ of any dipping sauce, less oil, no meat or crispy pork skin; ~g = cooked noodles only.'], est: ['kcal', 'p', 'f', 'c', 'su', 'fb'] },
   };
   let menu = null; let menuPick = {}; let menuFrom = 'log'; // where ‹ goes back to
   const menuItems = (m, sec) => HOST_FOODS.filter((e) => e.cat === `${m.pre} - ${sec}`);
@@ -1689,7 +1689,7 @@
     { id: 'mc', name: "McDonald's", sub: 'Burgers, fries, drinks · all day', emoji: '🍟', open: () => openMC('rest') },
     { id: 'sf', name: "Stuff'd", sub: 'Kebab, burrito, quesadilla, daily bowl', emoji: '🥙', open: () => openSF('rest') },
     { id: 'yk', name: 'Ya Kun', sub: 'Kopi, teh, Milo · drinks', emoji: '🫖', open: () => openYK('rest') },
-    { id: 'kt', name: 'Krua Thai Mookata', sub: 'Thai salads, BBQ skewers', emoji: '🌶️', open: () => openMenu('kt', 'rest') }];
+    { id: 'kt', name: 'Krua Thai Mookata', sub: 'Thai salads, BBQ, noodles', emoji: '🌶️', open: () => openMenu('kt', 'rest') }];
   $('#restBtn').addEventListener('click', () => {
     $('#restList').innerHTML = RESTAURANTS.map((r) => `<button class="frow" type="button" data-r="${r.id}"><span><b>${r.emoji} ${esc(r.name)}</b><small>${esc(r.sub)}</small></span><span class="plus1">›</span></button>`).join('');
     $('#logSheet').hidden = true; $('#restSheet').hidden = false;
