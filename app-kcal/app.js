@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.83';
+  const VERSION = '2.5.84';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1659,6 +1659,10 @@
       ['Bakery', 'Bakery', 'on'], ['Lunch', 'Sandwiches & light bites', 'on'], ['Pies', 'Pies & quiche', 'on'], ['Desserts', 'Cakes & cookies', 'on']],
       name: (picked) => 'Starbucks ' + picked.map((x) => x.label + (x.n > 1 ? ` ×${x.n}` : '')).join(' + '),
       notes: ['Starbucks Singapore published values; Starbucks does not publish sugar.'], na: ['su'] },
+    // 2.5.84: Krua Thai Mookata — owner-supplied estimates (not published), rows "Krua Thai - …" in lib/food_library.csv.
+    kt: { title: 'Krua Thai Mookata', pre: 'Krua Thai', add: 'Add', rows: true, sections: [['Salad', 'Salads · peanuts skipped, leftover dressing not eaten', 'on']],
+      name: (picked) => 'Krua Thai ' + picked.map((x) => x.label + (x.n > 1 ? ` ×${x.n}` : '')).join(' + '),
+      notes: ['Krua Thai Mookata estimates (not published): peanuts skipped, leftover dressing at the bottom of the plate not eaten.'], est: ['kcal', 'p', 'f', 'c', 'su', 'fb'] },
   };
   let menu = null; let menuPick = {}; let menuFrom = 'log'; // where ‹ goes back to
   const menuItems = (m, sec) => HOST_FOODS.filter((e) => e.cat === `${m.pre} - ${sec}`);
@@ -1683,7 +1687,8 @@
     { id: 'sb', name: 'Starbucks', sub: 'Breakfast, bakery, pies, cakes', emoji: '☕', open: () => openMenu('sb', 'rest') },
     { id: 'mc', name: "McDonald's", sub: 'Burgers, fries, drinks · all day', emoji: '🍟', open: () => openMC('rest') },
     { id: 'sf', name: "Stuff'd", sub: 'Kebab, burrito, quesadilla, daily bowl', emoji: '🥙', open: () => openSF('rest') },
-    { id: 'yk', name: 'Ya Kun', sub: 'Kopi, teh, Milo · drinks', emoji: '🫖', open: () => openYK('rest') }];
+    { id: 'yk', name: 'Ya Kun', sub: 'Kopi, teh, Milo · drinks', emoji: '🫖', open: () => openYK('rest') },
+    { id: 'kt', name: 'Krua Thai Mookata', sub: 'Thai salads · som tum, yum', emoji: '🌶️', open: () => openMenu('kt', 'rest') }];
   $('#restBtn').addEventListener('click', () => {
     $('#restList').innerHTML = RESTAURANTS.map((r) => `<button class="frow" type="button" data-r="${r.id}"><span><b>${r.emoji} ${esc(r.name)}</b><small>${esc(r.sub)}</small></span><span class="plus1">›</span></button>`).join('');
     $('#logSheet').hidden = true; $('#restSheet').hidden = false;
