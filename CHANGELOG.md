@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.84
+agent: Claude
+change: New restaurant Krua Thai Mookata (Restaurants list), salads first: SA01, SA03, SA05, SA09, SA45. Owner-supplied estimates (peanuts skipped, leftover dressing not eaten), all marked as estimates. Data only: rows appended to lib/food_library.csv, shown with the existing Starbucks-style menu.
+
 version: v2.5.83
 agent: Claude
 change: Health check + release gate. Leaving McDonald's or a Grains & Co / Starbucks menu with items picked now asks first (the picks were cleared silently). Healthy facts tile icon class renamed (shared a name with the facts table). New tests/kcal (node tests/kcal/run.js): static checks (duplicate function names, ids, versions), key flows incl. today's bugs, and a tap-everything test; AGENTS.md: feature freeze, release checklist, known traps, what cannot be verified here.
