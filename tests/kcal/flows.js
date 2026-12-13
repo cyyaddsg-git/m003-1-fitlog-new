@@ -67,14 +67,14 @@ const FLOWS = {
     await pg.click('#logBtn'); await pg.click('#restBtn'); await pg.click('[data-r="mc"]'); await pg.click('[data-mccat="beef"]'); await pg.click('[data-mc="Big Mac"]'); await pg.waitForTimeout(150);
     await pg.click('#mcBack'); await pg.waitForTimeout(150); ok(asked === 1, 'confirm shown before clearing the cart');
   },
-  async 'Krua Thai: pick two salads → one entry (2.5.84)'(pg, ok) {
+  async 'Krua Thai: salad + BBQ → one entry (2.5.84)'(pg, ok) {
     await pg.click('#logBtn'); await pg.click('#restBtn'); await pg.click('[data-r="kt"]'); await pg.waitForTimeout(150);
-    ok((await pg.$$('#gcBody .gcc')).length === 5, '5 salads listed');
-    await pg.click('[data-gc^="Krua Thai SA01"]'); await pg.click('[data-gc^="Krua Thai SA09"]'); await pg.waitForTimeout(100);
-    ok(/350/.test(await txt(pg, '#gcTotal')), 'total 140 + 210 = 350 kcal');
+    ok((await pg.$$('#gcBody .gcc')).length === 10, '5 salads + 5 BBQ listed');
+    await pg.click('[data-gc^="Krua Thai SA01"]'); await pg.click('[data-gc^="Krua Thai Q05"]'); await pg.waitForTimeout(100);
+    ok(/295/.test(await txt(pg, '#gcTotal')), 'total 140 + 155 = 295 kcal');
     await pg.click('#gcUse'); await pg.waitForTimeout(1200);
     const e = (await store(pg, 'v3Log'))[DAY].find((x) => /^Krua Thai/.test(x.name || ''));
-    ok(e && e.total.kcal === 350 && e.items.length === 2, 'logged as one entry with 2 items, 350 kcal');
+    ok(e && e.total.kcal === 295 && e.items.length === 2, 'logged as one entry with 2 items, 295 kcal');
   },
   async 'day back / forward and open a meal'(pg, ok) {
     await pg.click('#dayPrev'); await pg.waitForTimeout(150); ok(/Fish soup/.test(await txt(pg, 'body')), 'yesterday shows its meal');
