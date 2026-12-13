@@ -69,7 +69,7 @@ const FLOWS = {
   },
   async 'Krua Thai: salad + BBQ → one entry (2.5.84)'(pg, ok) {
     await pg.click('#logBtn'); await pg.click('#restBtn'); await pg.click('[data-r="kt"]'); await pg.waitForTimeout(150);
-    ok((await pg.$$('#gcBody .gcc')).length === 40, '5 salads + 5 BBQ + 12 noodles + 18 single plates listed');
+    ok((await pg.$$('#gcBody .gcc')).length === 41, '5 salads + 5 BBQ + 12 noodles + 18 single plates + 1 soup listed');
     await pg.click('[data-gc^="Krua Thai SA01"]'); await pg.click('[data-gc^="Krua Thai Q05"]'); await pg.waitForTimeout(100);
     ok(/285/.test(await txt(pg, '#gcTotal')), 'total 140 + 145 = 285 kcal');
     await pg.click('#gcUse'); await pg.waitForTimeout(1200);

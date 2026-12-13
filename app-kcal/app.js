@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.90';
+  const VERSION = '2.5.91';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1662,11 +1662,12 @@
     // 2.5.84: Krua Thai Mookata — owner-supplied estimates (not published), rows "Krua Thai - …" in lib/food_library.csv.
     kt: { title: 'Krua Thai Mookata*', intro: '*Estimated from menu photos, for a healthy way of ordering and eating.', pre: 'Krua Thai', add: 'Add', rows: true, sections: [['Salad', 'Salads', 'on', 'no peanuts · dressing left'],
       ['BBQ', 'BBQ', 'on', '¼ dip · no skin'], ['Noodle', 'Noodles', 'on', '50 ml soup · ¼ dip · less oil · no skin'],
-      ['Single Plate', 'Single plate', 'on', 'less oil · ¼ dip · no skin, crispy kept']],
+      ['Single Plate', 'Single plate', 'on', 'less oil · ¼ dip · no skin, crispy kept'], ['Soup', 'Soup', 'on', '100 ml broth · herbs left · real order']],
       name: (picked) => 'Krua Thai ' + picked.map((x) => x.label + (x.n > 1 ? ` ×${x.n}` : '')).join(' + '),
       notes: ['Krua Thai Mookata estimates (not published).', 'Salads: no peanuts, leftover dressing not eaten.', 'BBQ: ¼ of the dipping sauce, skin not eaten.',
         'Noodles: 50 ml of soup, ¼ of any dipping sauce, less oil, no meat or crispy pork skin; ~g = cooked noodles only.',
-        'Single plate: ~g = cooked rice; less oil; ¼ of any dipping sauce; separable skin skipped (e.g. R18 chicken), crispy pork and catfish kept (R01-2, R02-1, R03-2, R19); seafood = three 25 g prawns; R17: skin and fat layer skipped, clinging gravy only.'], est: ['kcal', 'p', 'f', 'c', 'su', 'fb'] },
+        'Single plate: ~g = cooked rice; less oil; ¼ of any dipping sauce; separable skin skipped (e.g. R18 chicken), crispy pork and catfish kept (R01-2, R02-1, R03-2, R19); seafood = three 25 g prawns; R17: skin and fat layer skipped, clinging gravy only.',
+        'Soup (from a real order): 130 g skinless chicken thigh/leg, 60 g mushrooms, 100 ml broth; 90 g aromatics, tomato and chili not eaten.'], est: ['kcal', 'p', 'f', 'c', 'su', 'fb'] },
   };
   let menu = null; let menuPick = {}; let menuFrom = 'log'; // where ‹ goes back to
   const menuItems = (m, sec) => HOST_FOODS.filter((e) => e.cat === `${m.pre} - ${sec}`);
@@ -1692,7 +1693,7 @@
     { id: 'mc', name: "McDonald's", sub: 'Burgers, fries, drinks · all day', emoji: '🍟', open: () => openMC('rest') },
     { id: 'sf', name: "Stuff'd", sub: 'Kebab, burrito, quesadilla, daily bowl', emoji: '🥙', open: () => openSF('rest') },
     { id: 'yk', name: 'Ya Kun', sub: 'Kopi, teh, Milo · drinks', emoji: '🫖', open: () => openYK('rest') },
-    { id: 'kt', name: 'Krua Thai Mookata*', sub: 'Salads, BBQ, noodles, rice plates · *estimated', emoji: '🌶️', open: () => openMenu('kt', 'rest') }];
+    { id: 'kt', name: 'Krua Thai Mookata*', sub: 'Salads, BBQ, noodles, rice plates, soup · *estimated', emoji: '🌶️', open: () => openMenu('kt', 'rest') }];
   $('#restBtn').addEventListener('click', () => {
     $('#restList').innerHTML = RESTAURANTS.map((r) => `<button class="frow" type="button" data-r="${r.id}"><span><b>${r.emoji} ${esc(r.name)}</b><small>${esc(r.sub)}</small></span><span class="plus1">›</span></button>`).join('');
     $('#logSheet').hidden = true; $('#restSheet').hidden = false;

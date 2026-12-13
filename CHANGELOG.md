@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.91
+agent: Claude
+change: Krua Thai Mookata: Soup section, first item S02-2(S) Spicy Clear White Tom Yum Soup Chicken (275 kcal), from the owner's real order (130 g chicken, 60 g mushrooms, 100 ml broth, aromatics left).
+
 version: v2.5.90
 agent: Claude
 change: Krua Thai Mookata* gets an asterisk in the Restaurants list and menu title; the menu opens with "*Estimated from menu photos, for a healthy way of ordering and eating." Menus can carry an optional intro line.
