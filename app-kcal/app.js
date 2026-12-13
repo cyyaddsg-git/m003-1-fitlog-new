@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.86';
+  const VERSION = '2.5.87';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1660,8 +1660,8 @@
       name: (picked) => 'Starbucks ' + picked.map((x) => x.label + (x.n > 1 ? ` ×${x.n}` : '')).join(' + '),
       notes: ['Starbucks Singapore published values; Starbucks does not publish sugar.'], na: ['su'] },
     // 2.5.84: Krua Thai Mookata — owner-supplied estimates (not published), rows "Krua Thai - …" in lib/food_library.csv.
-    kt: { title: 'Krua Thai Mookata', pre: 'Krua Thai', add: 'Add', rows: true, sections: [['Salad', 'Salads · peanuts skipped, leftover dressing not eaten', 'on'],
-      ['BBQ', 'BBQ · ¼ of the dipping sauce, skin not eaten', 'on']],
+    kt: { title: 'Krua Thai Mookata', pre: 'Krua Thai', add: 'Add', rows: true, sections: [['Salad', 'Salads', 'on', 'peanuts skipped, leftover dressing not eaten'],
+      ['BBQ', 'BBQ', 'on', '¼ of the dipping sauce, skin not eaten']],
       name: (picked) => 'Krua Thai ' + picked.map((x) => x.label + (x.n > 1 ? ` ×${x.n}` : '')).join(' + '),
       notes: ['Krua Thai Mookata estimates (not published). Salads: peanuts skipped, leftover dressing not eaten. BBQ: ¼ of the dipping sauce eaten, skin not eaten.'], est: ['kcal', 'p', 'f', 'c', 'su', 'fb'] },
   };
@@ -1671,7 +1671,7 @@
   function renderMenu() {
     const m = menu;
     $('#gcTitle').textContent = m.title; $('#gcUse').textContent = m.add;
-    $('#gcBody').innerHTML = m.sections.map(([sec, label]) => `<div class="eyebrow">${esc(label)}</div>
+    $('#gcBody').innerHTML = m.sections.map(([sec, label, , note]) => `<div class="eyebrow">${esc(label)}${note ? `<span class="secnote"> · ${esc(note)}</span>` : ''}</div>
       <div class="gcchips${m.rows ? ' rows' : ''}">${menuItems(m, sec).map((e) => { const n = menuPick[e.item] || 0;
         return `<button type="button" class="gcc${n ? ' on' : ''}" data-gc="${esc(e.item)}" data-sec="${esc(sec)}">${esc(menuName(m, e))}<small>${Math.round(e.kcal)}</small>${n > 1 ? `<i>×${n}</i>` : ''}</button>`; }).join('')}</div>`).join('');
     const t = { kcal: 0, p: 0, f: 0, c: 0 }; let count = 0;

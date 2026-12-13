@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.87
+agent: Claude
+change: Krua Thai section headers: the assumption (peanuts skipped…, ¼ of the dipping sauce…) now shows smaller and in normal letters after the title instead of all capitals.
+
 version: v2.5.86
 agent: Claude
 change: Krua Thai BBQ: estimated weights added (Q02 ~110g, Q04 ~130g, Q05 ~60g, Q06 ~110g), shown in the name and logged as the item's amount. Q05 Chicken Wing values adjusted to 145 kcal, P 19, F 5, C 5 (owner's estimate). Rows edited in place, no new rows.
