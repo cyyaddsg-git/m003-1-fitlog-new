@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.89
+agent: Claude
+change: Krua Thai Mookata: Single plate section (18 rice dishes, R01-1 to R23), owner-supplied estimates with the cooked rice weight in the name; tag "less oil · ¼ dip · no skin, crispy kept". The logged entry's note now lists each section's assumptions on its own line.
+
 version: v2.5.88
 agent: Claude
 change: Krua Thai Mookata: Noodles section (12 dishes, N01–N15, BN01-1), owner-supplied estimates; name shows the cooked-noodle weight. Section footnotes shortened to tags (no peanuts · dressing left / ¼ dip · no skin / 50 ml soup · ¼ dip · less oil · no skin); the full wording is in the logged entry's note.
