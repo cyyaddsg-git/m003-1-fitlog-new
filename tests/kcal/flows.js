@@ -71,10 +71,11 @@ const FLOWS = {
     await pg.click('#logBtn'); await pg.click('#restBtn'); await pg.click('[data-r="kt"]'); await pg.waitForTimeout(150);
     ok((await pg.$$('#gcBody .gcc')).length === 10, '5 salads + 5 BBQ listed');
     await pg.click('[data-gc^="Krua Thai SA01"]'); await pg.click('[data-gc^="Krua Thai Q05"]'); await pg.waitForTimeout(100);
-    ok(/295/.test(await txt(pg, '#gcTotal')), 'total 140 + 155 = 295 kcal');
+    ok(/285/.test(await txt(pg, '#gcTotal')), 'total 140 + 145 = 285 kcal');
     await pg.click('#gcUse'); await pg.waitForTimeout(1200);
     const e = (await store(pg, 'v3Log'))[DAY].find((x) => /^Krua Thai/.test(x.name || ''));
-    ok(e && e.total.kcal === 295 && e.items.length === 2, 'logged as one entry with 2 items, 295 kcal');
+    ok(e && e.total.kcal === 285 && e.items.length === 2, 'logged as one entry with 2 items, 285 kcal');
+    ok(e.items.some((x) => /Chicken Wing/.test(x.item) && x.amount === 60 && x.unit === 'g'), 'wing logged with its 60 g weight');
   },
   async 'day back / forward and open a meal'(pg, ok) {
     await pg.click('#dayPrev'); await pg.waitForTimeout(150); ok(/Fish soup/.test(await txt(pg, 'body')), 'yesterday shows its meal');

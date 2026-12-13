@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.86
+agent: Claude
+change: Krua Thai BBQ: estimated weights added (Q02 ~110g, Q04 ~130g, Q05 ~60g, Q06 ~110g), shown in the name and logged as the item's amount. Q05 Chicken Wing values adjusted to 145 kcal, P 19, F 5, C 5 (owner's estimate). Rows edited in place, no new rows.
+
 version: v2.5.85
 agent: Claude
 change: Krua Thai Mookata: BBQ section added (Q01, Q02, Q04, Q05, Q06). Owner-supplied estimates (¼ of the dipping sauce eaten, skin not eaten). Data only.
