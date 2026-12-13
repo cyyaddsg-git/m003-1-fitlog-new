@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.85
+agent: Claude
+change: Krua Thai Mookata: BBQ section added (Q01, Q02, Q04, Q05, Q06). Owner-supplied estimates (¼ of the dipping sauce eaten, skin not eaten). Data only.
+
 version: v2.5.84
 agent: Claude
 change: New restaurant Krua Thai Mookata (Restaurants list), salads first: SA01, SA03, SA05, SA09, SA45. Owner-supplied estimates (peanuts skipped, leftover dressing not eaten), all marked as estimates. Data only: rows appended to lib/food_library.csv, shown with the existing Starbucks-style menu.
