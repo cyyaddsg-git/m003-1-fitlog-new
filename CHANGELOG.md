@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.90
+agent: Claude
+change: Krua Thai Mookata* gets an asterisk in the Restaurants list and menu title; the menu opens with "*Estimated from menu photos, for a healthy way of ordering and eating." Menus can carry an optional intro line.
+
 version: v2.5.89
 agent: Claude
 change: Krua Thai Mookata: Single plate section (18 rice dishes, R01-1 to R23), owner-supplied estimates with the cooked rice weight in the name; tag "less oil · ¼ dip · no skin, crispy kept". The logged entry's note now lists each section's assumptions on its own line.

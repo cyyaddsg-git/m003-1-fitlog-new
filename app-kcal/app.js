@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.89';
+  const VERSION = '2.5.90';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1660,7 +1660,7 @@
       name: (picked) => 'Starbucks ' + picked.map((x) => x.label + (x.n > 1 ? ` ×${x.n}` : '')).join(' + '),
       notes: ['Starbucks Singapore published values; Starbucks does not publish sugar.'], na: ['su'] },
     // 2.5.84: Krua Thai Mookata — owner-supplied estimates (not published), rows "Krua Thai - …" in lib/food_library.csv.
-    kt: { title: 'Krua Thai Mookata', pre: 'Krua Thai', add: 'Add', rows: true, sections: [['Salad', 'Salads', 'on', 'no peanuts · dressing left'],
+    kt: { title: 'Krua Thai Mookata*', intro: '*Estimated from menu photos, for a healthy way of ordering and eating.', pre: 'Krua Thai', add: 'Add', rows: true, sections: [['Salad', 'Salads', 'on', 'no peanuts · dressing left'],
       ['BBQ', 'BBQ', 'on', '¼ dip · no skin'], ['Noodle', 'Noodles', 'on', '50 ml soup · ¼ dip · less oil · no skin'],
       ['Single Plate', 'Single plate', 'on', 'less oil · ¼ dip · no skin, crispy kept']],
       name: (picked) => 'Krua Thai ' + picked.map((x) => x.label + (x.n > 1 ? ` ×${x.n}` : '')).join(' + '),
@@ -1674,7 +1674,7 @@
   function renderMenu() {
     const m = menu;
     $('#gcTitle').textContent = m.title; $('#gcUse').textContent = m.add;
-    $('#gcBody').innerHTML = m.sections.map(([sec, label, , note]) => `<div class="eyebrow">${esc(label)}${note ? `<span class="secnote"> · ${esc(note)}</span>` : ''}</div>
+    $('#gcBody').innerHTML = (m.intro ? `<div class="sfnote">${esc(m.intro)}</div>` : '') + m.sections.map(([sec, label, , note]) => `<div class="eyebrow">${esc(label)}${note ? `<span class="secnote"> · ${esc(note)}</span>` : ''}</div>
       <div class="gcchips${m.rows ? ' rows' : ''}">${menuItems(m, sec).map((e) => { const n = menuPick[e.item] || 0;
         return `<button type="button" class="gcc${n ? ' on' : ''}" data-gc="${esc(e.item)}" data-sec="${esc(sec)}">${esc(menuName(m, e))}<small>${Math.round(e.kcal)}</small>${n > 1 ? `<i>×${n}</i>` : ''}</button>`; }).join('')}</div>`).join('');
     const t = { kcal: 0, p: 0, f: 0, c: 0 }; let count = 0;
@@ -1692,7 +1692,7 @@
     { id: 'mc', name: "McDonald's", sub: 'Burgers, fries, drinks · all day', emoji: '🍟', open: () => openMC('rest') },
     { id: 'sf', name: "Stuff'd", sub: 'Kebab, burrito, quesadilla, daily bowl', emoji: '🥙', open: () => openSF('rest') },
     { id: 'yk', name: 'Ya Kun', sub: 'Kopi, teh, Milo · drinks', emoji: '🫖', open: () => openYK('rest') },
-    { id: 'kt', name: 'Krua Thai Mookata', sub: 'Thai salads, BBQ, noodles, rice plates', emoji: '🌶️', open: () => openMenu('kt', 'rest') }];
+    { id: 'kt', name: 'Krua Thai Mookata*', sub: 'Salads, BBQ, noodles, rice plates · *estimated', emoji: '🌶️', open: () => openMenu('kt', 'rest') }];
   $('#restBtn').addEventListener('click', () => {
     $('#restList').innerHTML = RESTAURANTS.map((r) => `<button class="frow" type="button" data-r="${r.id}"><span><b>${r.emoji} ${esc(r.name)}</b><small>${esc(r.sub)}</small></span><span class="plus1">›</span></button>`).join('');
     $('#logSheet').hidden = true; $('#restSheet').hidden = false;
