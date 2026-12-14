@@ -835,8 +835,15 @@ button.cd2.pick { box-shadow: inset 0 0 0 2px #d99a00; background: #fff8e6; }
 .scanl b { font-size: .95rem; } .scanl small { font-weight: 500; color: var(--muted); font-size: .72rem; }
 .scanl.busy { opacity: .6; pointer-events: none; }
 .frow.newf b { color: var(--accent); }
-#foodsSheet .sheet-top .rpill { padding: 7px 13px; }
+#foodsSheet .sheet-top .rpill, #recListSheet .sheet-top .rpill { padding: 7px 13px; white-space: nowrap; }
 
 /* 2.5.95: drag handle on recipe ingredients */
 .rir .grip { border: 0; background: none; color: #9fb3b1; font-size: 1.05rem; padding: 0; width: 22px; height: 36px; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
 .rir.drag { position: relative; z-index: 3; } .rir.drag textarea { box-shadow: 0 6px 18px rgba(0,0,0,.16), 0 0 0 2px var(--accent); }
+
+/* 2.5.96: Log meal: three equal tiles; where a typed result comes from */
+.srct3 { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.srct { background: var(--card); box-shadow: var(--shadow); border: 0; border-radius: 16px; padding: 12px 6px 10px; text-align: center; font: inherit; color: var(--ink); }
+.srct .e { display: block; font-size: 1.35rem; line-height: 1.2; } .srct b { display: block; font-size: .86rem; margin-top: 4px; } .srct small { display: block; color: var(--muted); font-size: .7rem; margin-top: 2px; }
+.stag { font-style: normal; font-size: .62rem; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: #eef3f2; color: var(--muted); margin-right: 6px; vertical-align: 1px; }
+.stag.m { background: #fff1dc; color: #b26b00; } .stag.r { background: #e7f0ff; color: #3d64b8; }

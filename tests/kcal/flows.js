@@ -96,6 +96,22 @@ const FLOWS = {
     ok(li.length === 2 && li.every((x) => x.k) && /AI/.test(li[0].t), 'kcal and source on every ingredient');
     ok(await pg.isVisible('#recKey'), 'key line shown');
   },
+  async 'Log meal: three tiles, tagged results, instant New food save (2.5.96)'(pg, ok) {
+    await pg.click('#logBtn'); await pg.waitForTimeout(150);
+    ok(await pg.isVisible('#foodsBtn') && await pg.isVisible('#recBtn') && await pg.isVisible('#restBtn'), 'My foods · My recipes · Restaurants tiles');
+    ok((await txt(pg, '#foodsBtnN')) === '2 saved' && /menus$/.test(await txt(pg, '#restBtnN')), 'counts on the tiles');
+    await pg.click('#mealText'); await pg.waitForTimeout(200); ok(!(await pg.isVisible('#suggest')), 'empty box: no dropdown over the tiles');
+    await pg.keyboard.type('a'); await pg.keyboard.press('Backspace'); await pg.keyboard.type('almond'); await pg.waitForTimeout(250);
+    ok(/My food/.test(await txt(pg, '#suggest')), 'my food tagged');
+    await pg.fill('#mealText', ''); await pg.keyboard.type('big mac'); await pg.waitForTimeout(250);
+    ok(/Restaurant/.test(await txt(pg, '#suggest')), 'restaurant item tagged');
+    await pg.fill('#mealText', ''); await pg.keyboard.type('crisps buckwheat'); await pg.waitForTimeout(250); await pg.click('#suggest .newf'); await pg.waitForTimeout(150);
+    await pg.fill('#fedVals [data-k="kcal"]', '377');
+    await pg.evaluate(() => { window.__slow = true; }); // a stalled network must not hold the sheet
+    await pg.click('#fedSave'); await pg.waitForTimeout(100);
+    ok(await pg.isVisible('#amtSheet') && !(await pg.isVisible('#fedSheet')), 'Save goes on at once');
+    await pg.waitForTimeout(1200); ok((await store(pg, 'library')).some((x) => x.item === 'Crisps buckwheat'), 'and is saved');
+  },
   async 'drag an ingredient to a new place (2.5.95)'(pg, ok) {
     await pg.click('#logBtn'); await pg.click('#recBtn'); await pg.waitForTimeout(300); await pg.click('#recList [data-rid="r-x"]'); await pg.waitForTimeout(300);
     await pg.click('#recEdit'); await pg.waitForTimeout(200); await pg.click('#recAddIng'); await pg.keyboard.type('2 eggs'); await pg.keyboard.press('Enter'); await pg.keyboard.type('50 g butter'); await pg.click('#recName'); await pg.waitForTimeout(300);
@@ -131,7 +147,7 @@ const FLOWS = {
     ok(await pg.isVisible('#amtSheet'), 'straight to the amount sheet');
   },
   async 'New food: read the label (2.5.94)'(pg, ok) {
-    await pg.click('#logBtn'); await pg.click('#mealText'); await pg.waitForTimeout(250); await pg.click('#suggest [data-manage]'); await pg.waitForTimeout(250);
+    await pg.click('#logBtn'); await pg.click('#foodsBtn'); await pg.waitForTimeout(250);
     await pg.click('#foodsNew'); await pg.waitForTimeout(150);
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
     await pg.setInputFiles('#fedScanIn', { name: 'label.png', mimeType: 'image/png', buffer: png }); await pg.waitForTimeout(800);
