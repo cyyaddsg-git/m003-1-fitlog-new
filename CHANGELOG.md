@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.92
+agent: Claude
+change: Healthy facts: new Meat tab comparing chicken breast, chicken thigh, pork lean, pork belly, beef lean, mince (~20% fat), lamb, salmon, mackerel, prawn, squid and octopus per 100 g raw: kcal, protein, fat, saturated fat, cholesterol (USDA SR Legacy). Carbs left out (all ~0).
+
 version: v2.5.91
 agent: Claude
 change: Krua Thai Mookata: Soup section, first item S02-2(S) Spicy Clear White Tom Yum Soup Chicken (275 kcal), from the owner's real order (130 g chicken, 60 g mushrooms, 100 ml broth, aromatics left).
