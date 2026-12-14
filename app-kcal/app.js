@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.91';
+  const VERSION = '2.5.92';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2800,6 +2800,15 @@
       ['Dark chocolate 70–85%', '20 g', 4.9, 1], ['Desiccated coconut', '2 tbsp', 5.7, 0], ['Palm oil', '1 tbsp', 6.7, 0], ['Butter', '1 tbsp', 7.3, 31],
       ['Beef mince, 20% fat', '100 g', 7.6, 71], ['Ghee', '1 tbsp', 7.7, 38], ['Coconut oil', '1 tbsp', 11.2, 0], ['Pork belly', '100 g', 19.3, 72],
       ['Santan (coconut milk)', '100 ml', 21.1, 0]],
+    // Meat & seafood (2.5.92): per 100 g raw, USDA SR Legacy (SR28): breast 05746, thigh meat 05096, pork tenderloin lean 10060,
+    // pork belly 10005, beef top sirloin lean 23625, beef 80/20 ground 23572 (pork ground 10219 is about the same), lamb composite 17001,
+    // farmed Atlantic salmon 15236, Atlantic mackerel 15046, shrimp 15270, squid 15175, octopus 15166.
+    meat: { cols: ['kcal', 'Protein|g', 'Fat|g', 'Sat fat|g', 'Chol.|mg'], best: ['lo', 'hi', 'lo', 'lo', 'lo'], unit: ['', '', '', '', ''],
+      rows: [['🐔', 'Chicken breast', [120, 22.5, 2.6, 0.6, 73]], ['🐔', 'Chicken thigh', [121, 19.7, 4.1, 1.1, 94]],
+        ['🐷', 'Pork lean', [109, 21, 2.2, 0.7, 65]], ['🐷', 'Pork belly', [518, 9.3, 53, 19.3, 72]],
+        ['🐄', 'Beef lean', [135, 21.9, 4.6, 1.7, 61]], ['🥩', 'Mince*', [254, 17.2, 20, 7.6, 71]], ['🐑', 'Lamb', [267, 16.9, 21.6, 9.5, 72]],
+        ['🐟', 'Salmon', [208, 20.4, 13.4, 3.1, 55]], ['🐟', 'Mackerel', [205, 18.6, 13.9, 3.3, 70]],
+        ['🦐', 'Prawn', [85, 20.1, 0.5, 0.1, 161]], ['🦑', 'Squid', [92, 15.6, 1.4, 0.4, 233]], ['🐙', 'Octopus', [82, 14.9, 1.0, 0.2, 48]]] },
   };
   const FACT_IMG = (k) => `/app-kcal/facts/${k}.jpg`;
   let factTab = 0;
@@ -2829,6 +2838,7 @@
           const pc = Math.round((r[2] / 13) * 100); const bad = pc > 50;
           return `<tr><td><span class="fnm"><span class="rk${bad ? ' bad' : ''}">${i + 1}</span><span>${esc(r[0])}<small>${esc(r[1])}</small></span></span></td><td class="${bad ? 'no' : pc < 10 ? 'fb' : ''}">${r[2]} g</td><td><span class="fbar"><i class="${bad ? 'r' : ''}" style="width:${Math.min(pc, 100) * 0.42}px"></i><em>${pc}%</em></span></td><td>${r[3] ? r[3] + ' mg' : '0'}</td></tr>`; }).join('')}</table>`
         + src('* Cholesterol in food does not directly become LDL. Saturated fat is the main thing that raises LDL: keep it under ~6% of kcal (13 g on 2,000 kcal). Chicken: the skin holds the fat. Egg white has none. Coconut and palm have no cholesterol but still raise LDL. Chocolate: look for cocoa butter, not vegetable fat. Processed meats: keep rare.<br>Sources: USDA, American Heart Association.') + '</div>',
+      () => h('Meat &amp; seafood', 'per 100 g raw') + `<div class="card">${factTable(FACTS.meat, !cutNow)}${src('Teal = best per column. * Mince: pork or beef with ~20% fat, varies by shop. Chicken: no skin. Carbs left out: all are 0 (squid and octopus 2–3 g). Omega-3: salmon, mackerel. Iron: octopus, beef. For LDL, saturated fat matters more than cholesterol (see Fats). Source: USDA SR Legacy.')}</div>`,
     ][factTab]();
     $('#factsBody').scrollTop = 0;
   }

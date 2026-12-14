@@ -52,6 +52,8 @@ const FLOWS = {
     ok(await pg.isVisible('#nudge'), 'nudge visible'); await pg.click('#nudge'); await pg.waitForTimeout(200);
     ok(await pg.isVisible('.nst .nhd b') && (await txt(pg, '.nst .nsub')).length > 5, 'headline + short line');
     await pg.click('#factsBtn'); await pg.waitForTimeout(200); ok(await pg.isVisible('#factsSheet'), 'Healthy facts opens');
+    for (let i = 0; i < 6; i++) { await pg.click(`#factTabs [data-ft="${i}"]`); await pg.waitForTimeout(80); ok((await pg.$$('#factsBody .card, #factsBody .vcard')).length > 0, `facts tab ${i} renders`); }
+    ok((await pg.$$('#factsBody .ftab tr')).length === 13, 'Meat tab: 12 meats + header (2.5.92)');
   },
   async 'restaurants open and come back'(pg, ok) {
     await pg.click('#logBtn'); await pg.click('#restBtn'); await pg.waitForTimeout(150);
