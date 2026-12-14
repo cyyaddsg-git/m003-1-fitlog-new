@@ -89,6 +89,50 @@ const FLOWS = {
     const e = (await store(pg, 'v3Log'))[DAY].find((x) => /noodles 200g/.test(JSON.stringify(x.items)));
     ok(e && e.items[0].kcalAI === 600 && e.items[0].kcal === 201, '600 → 201 from the macros');
   },
+  async 'recipe view: amount first + kcal per ingredient (2.5.94)'(pg, ok) {
+    await pg.click('#logBtn'); await pg.click('#recBtn'); await pg.waitForTimeout(300); await pg.click('#recList [data-rid="r-y"]'); await pg.waitForTimeout(300);
+    const li = await pg.$$eval('#recVIngs li', (ls) => ls.map((l) => ({ b: (l.querySelector('b') || {}).textContent, t: l.textContent, k: !!l.querySelector('.ikv'), n: (l.querySelector('.inote') || {}).textContent })));
+    ok(li[0] && li[0].b === '77g' && /Lakanto Monk Fruit Sweetener/.test(li[0].t) && li[0].n === '(4g is 0kcal)', 'trailing amount shown first, note kept');
+    ok(li.length === 2 && li.every((x) => x.k) && /AI/.test(li[0].t), 'kcal and source on every ingredient');
+    ok(await pg.isVisible('#recKey'), 'key line shown');
+  },
+  async 'sweetener stays 0 kcal (2.5.94)'(pg, ok) {
+    await pg.click('#logBtn'); await pg.click('#mealText'); await pg.keyboard.type('lakanto 77g'); await pg.click('#addBtn'); await pg.waitForTimeout(1200);
+    await pg.click('#logBtn'); await pg.click('#mealText'); await pg.keyboard.type('erythritol 50g'); await pg.click('#addBtn'); await pg.waitForTimeout(1200);
+    const its = (await store(pg, 'v3Log'))[DAY].flatMap((e) => e.items || []);
+    const lk = its.find((x) => /Lakanto/.test(x.item)); const er = its.find((x) => /erythritol/.test(x.item));
+    ok(lk && lk.kcal === 0 && lk.kcalAI == null, 'Lakanto (swt 77) kept at 0, not ~308');
+    ok(er && er.kcal === 10 && er.kcalAI == null, 'erythritol by name kept at 10, not ~200');
+  },
+  async 'New food from Log meal → amount (2.5.94)'(pg, ok) {
+    await pg.click('#logBtn'); await pg.click('#mealText'); await pg.keyboard.type('lakanto'); await pg.waitForTimeout(250);
+    ok(await pg.isVisible('#suggest .newf'), '"＋ Save as my food" row shown');
+    await pg.click('#suggest .newf'); await pg.waitForTimeout(200);
+    ok(await pg.isVisible('#fedSheet') && (await txt(pg, '#fedTtl')) === 'New food' && (await pg.inputValue('#fedName')) === 'Lakanto', 'New food with the typed name');
+    await pg.fill('#fedVals [data-k="c"]', '100'); await pg.click('#fedSave'); await pg.waitForTimeout(1200);
+    ok((await store(pg, 'library')).some((x) => x.item === 'Lakanto' && x.c === 100 && x.kcal === 0), 'saved in My foods');
+    ok(await pg.isVisible('#amtSheet'), 'straight to the amount sheet');
+  },
+  async 'New food: read the label (2.5.94)'(pg, ok) {
+    await pg.click('#logBtn'); await pg.click('#mealText'); await pg.waitForTimeout(250); await pg.click('#suggest [data-manage]'); await pg.waitForTimeout(250);
+    await pg.click('#foodsNew'); await pg.waitForTimeout(150);
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    await pg.setInputFiles('#fedScanIn', { name: 'label.png', mimeType: 'image/png', buffer: png }); await pg.waitForTimeout(800);
+    ok((await pg.inputValue('#fedVals [data-k="kcal"]')) === '121' && (await pg.inputValue('#fedName')) === 'Cirio Chick Peas', 'label read: 121 kcal as printed, name filled');
+    await pg.click('#fedSave'); await pg.waitForTimeout(1200);
+    ok(await pg.isVisible('#foodsSheet') && /Cirio Chick Peas/.test(await txt(pg, '#foodsList')), 'back in My foods with the new food');
+  },
+  async 'recipe ingredient → New food (2.5.94)'(pg, ok) {
+    await pg.click('#logBtn'); await pg.click('#recBtn'); await pg.waitForTimeout(300); await pg.click('#recList [data-rid="r-x"]'); await pg.waitForTimeout(300);
+    await pg.click('#recEdit'); await pg.waitForTimeout(200); await pg.click('#recAddIng'); await pg.waitForTimeout(150);
+    await pg.keyboard.type('monk sweetener 20g'); await pg.waitForTimeout(250);
+    ok(await pg.isVisible('#recSug [data-new]'), '"＋ Save as my food" under the ingredient');
+    await pg.click('#recSug [data-new]'); await pg.waitForTimeout(200);
+    ok((await pg.inputValue('#fedName')) === 'Monk sweetener', 'name without the amount');
+    await pg.fill('#fedVals [data-k="c"]', '100'); await pg.click('#fedSave'); await pg.waitForTimeout(1200);
+    const vals = await pg.$$eval('#recIngs textarea', (t) => t.map((x) => x.value));
+    ok(await pg.isVisible('#recSheet') && vals.includes('20g Monk sweetener'), 'back in the recipe, row uses the saved food');
+  },
   async 'day back / forward and open a meal'(pg, ok) {
     await pg.click('#dayPrev'); await pg.waitForTimeout(150); ok(/Fish soup/.test(await txt(pg, 'body')), 'yesterday shows its meal');
     await pg.click('#dayNext'); await pg.waitForTimeout(150); ok(/Chicken rice/.test(await txt(pg, 'body')), 'today again');

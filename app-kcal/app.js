@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.93';
+  const VERSION = '2.5.94';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -679,6 +679,7 @@
   }
 
   const macroKcal = (o) => 4 * num(o.p) + 4 * num(o.c) - 2 * num(o.fb) + 9 * num(o.f);
+  const SWEETENER = /erythritol|allulose|monk ?fruit|stevia|lakanto|sucralose|swerve|xylitol|zero[- ]?(?:kcal|cal(?:orie)?s?) sweetener/i;
   function toEntry(res, text) {
     const items = res.items.map((it) => {
       const o = { item: String(it.item || 'Item'), amount: num(it.amount) || null, unit: it.unit === 'ml' ? 'ml' : (num(it.amount) ? 'g' : null) };
@@ -687,10 +688,13 @@
       // kcal must agree with the macros (Atwater: 4 P, 4 C − 2 per g fibre, 9 F, 7 alcohol).
       // More than 15% apart → the macros win. 2.5.93: EU / UK / AU / MY labels print carbs WITHOUT fibre
       // (kcal = 4 P + 4 C + 2 Fb + 9 F), so a kcal that fits that is kept (Cirio chickpeas: 229 was "corrected" to 150).
+      // 2.5.94: zero-kcal sweeteners (erythritol, allulose, monk fruit, stevia…) are carbs with ~0 kcal: the AI reports their
+      // grams as swt and they are left out; a sweetener named in the item is never "corrected" (Lakanto 77 g became ~300 kcal).
       const alc = Math.max(0, num(it.alc)); if (alc) o.alc = r1(alc);
-      const mk = macroKcal(o) + 7 * alc; const mkNet = mk + 4 * num(o.fb);
+      const swt = Math.min(Math.max(0, num(it.swt)), num(o.c)); if (swt) o.swt = r1(swt);
+      const mk = macroKcal(o) + 7 * alc - 4 * swt; const mkNet = mk + 4 * num(o.fb);
       const off = (m) => Math.abs(o.kcal - m) / Math.max(o.kcal, m) > 0.15;
-      if (!/^\[lib\]/i.test(o.item) && mk > 20 && off(mk) && off(mkNet)) { o.kcalAI = o.kcal; o.kcal = Math.round(mk); }
+      if (!/^\[lib\]/i.test(o.item) && !SWEETENER.test(o.item) && mk > 20 && off(mk) && off(mkNet)) { o.kcalAI = o.kcal; o.kcal = Math.round(mk); }
       return o;
     });
     const total = {};
@@ -1271,6 +1275,8 @@
       const also = only ? [] : RX.filter((r) => q.length >= 3 && r.word.startsWith(q));
       sugView = only ? [{ kind: only.kind }]
         : [...also.map((r) => ({ kind: r.kind })), ...foods.filter((f) => !also.some((r) => r.pre.test(f.f.name)))];
+      // 2.5.94: a name not in My foods yet → "＋ Save … as my food" (New food, read its label once)
+      const nm = newFoodName(lastSeg()); if (!only && nm.length >= 3 && !mine.some((f) => f.name.toLowerCase() === nm.toLowerCase())) sugView.push({ kind: 'new', name: nm });
     }
     $('#suggest').innerHTML = (q ? '' : '<div class="sghead"><span>My foods</span><button type="button" data-manage>Manage ›</button></div>') + sugView.map((x, i) => x.kind === 'gc'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🥗 Grains &amp; Co bowl</b><small>Tick what's in your bowl</small></span><span class="plus1">›</span></button>`
@@ -1284,6 +1290,7 @@
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🥙 Stuff'd</b><small>Build your kebab, burrito or bowl</small></span><span class="plus1">›</span></button>`
       : x.kind === 'yk'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🫖 Ya Kun</b><small>Kopi, teh, Milo · pick cup and sugar</small></span><span class="plus1">›</span></button>`
+      : x.kind === 'new' ? newFoodRow(x.name, `data-s="${i}"`)
       : `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.f.name)}</b><small>${x.f.label} · ${x.f.labelKcal} kcal</small></span><span class="plus1">›</span></button>`).join('');
     $('#suggest').hidden = !sugView.length || document.activeElement !== $('#mealText');
   }
@@ -1305,6 +1312,7 @@
     if (t.closest('[data-manage]')) { $('#suggest').hidden = true; $('#mealText').blur(); openFoods(); return; }
     const b = t.closest('[data-s]'); if (!b) return; const x = sugView[+b.dataset.s];
     $('#suggest').hidden = true; $('#mealText').blur();
+    if (x.kind === 'new') { openNewFood(x.name, { from: 'log' }); return; } // the typed text stays until the food is saved
     dropSeg(); updateAddBtn();
     if (x.kind === 'gc') { openGC(); return; }
     if (x.kind === 'sw') { openSW(); return; }
@@ -1411,6 +1419,7 @@
     const raw = myFoods.find((x) => x.id === id); if (!raw) return;
     const basis = raw.basis === '100' || raw.basis === 'serving' ? raw.basis : null;
     fed = { id, raw, basis, unit: basis ? (raw.unit === 'ml' ? 'ml' : 'g') : normFood(raw).unit };
+    $('#fedTtl').textContent = 'Edit food'; $('#fedScan').hidden = true; $('#fedSave').hidden = true;
     $('#fedName').value = raw.item; $('#fedSize').value = num(raw.servingSize) || '';
     const v = V(raw); document.querySelectorAll('#fedVals input').forEach((i) => { i.value = i.dataset.k === 'kcal' ? Math.round(v.kcal) : r1(v[i.dataset.k]); });
     $('#fedBasis').hidden = !basis; $('#fedSizeRow').hidden = !basis;
@@ -1426,6 +1435,8 @@
   }
   $('#fedBasis').addEventListener('click', (e) => {
     const b = e.target.closest('[data-b]'); if (!b || !fed || b.dataset.b === fed.basis) return;
+    const empty = [...document.querySelectorAll('#fedVals input')].every((i) => i.value === '');
+    if (!fed.id && empty) { fed.basis = b.dataset.b; renderFed(); return; } // a new food with no numbers yet: just switch
     const size = num($('#fedSize').value); if (!size) { toast('Enter the serving size first'); $('#fedSize').focus(); return; }
     const f = b.dataset.b === '100' ? 100 / size : size / 100;
     document.querySelectorAll('#fedVals input').forEach((i) => { i.value = i.dataset.k === 'kcal' ? Math.round(num(i.value) * f) : r1(num(i.value) * f); });
@@ -1433,7 +1444,7 @@
   });
   $('#fedSize').addEventListener('input', renderFed);
   $('#fedVals').addEventListener('input', renderFed);
-  $('#fedClose').addEventListener('click', fedDone);
+  $('#fedClose').addEventListener('click', () => (fed && !fed.id ? nfBack(null) : fedDone()));
   async function fedDone() {
     if (!fed) return; const { id, raw, basis, unit } = fed; fed = null;
     const upd = { ...raw, item: $('#fedName').value.trim() || raw.item, ...fedVals() };
@@ -1448,6 +1459,67 @@
     try { await writeLibrary((lib) => lib.map((x) => (x.id === id ? upd : x))); if (!$('#foodsSheet').hidden) renderFoods(); }
     catch (e) { toast('Could not save (' + (e.code || e.message) + ')'); }
   }
+
+  // ---------- New food (2.5.94): from My foods "＋ New", or a name typed in Log meal / a recipe ingredient ----------
+  // The Edit food sheet with no food yet: read the label (photo → AI, numbers kept as printed) or type them, then Save.
+  // Back where it came from: Log meal → the amount sheet for the new food; a recipe row → that row now uses it.
+  let nf = null; // { from: 'foods' | 'log' | 'rec', rec: { inp, x } }
+  const newFoodName = (t) => cap(splitLine(String(t || '').trim()).item.replace(/\s+/g, ' ').trim());
+  const newFoodRow = (name, attr) => `<button class="frow newf" type="button" ${attr}><span><b>＋ Save “${esc(name)}” as my food</b><small>Read its label once · exact every time after</small></span><span class="plus1">›</span></button>`;
+  function openNewFood(name, opt) {
+    nf = opt || { from: 'foods' }; fed = { id: null, raw: null, basis: '100', unit: 'g' };
+    $('#fedTtl').textContent = 'New food'; $('#fedScan').hidden = false; $('#fedSave').hidden = false;
+    $('#fedName').value = name || ''; $('#fedSize').value = '';
+    document.querySelectorAll('#fedVals input').forEach((i) => { i.value = ''; });
+    $('#fedBasis').hidden = false; $('#fedSizeRow').hidden = false; $('#fedServ').hidden = true;
+    document.querySelectorAll('.sheet-bg').forEach((x) => { x.hidden = true; }); $('#recSug').hidden = true;
+    renderFed(); $('#fedSheet').hidden = false;
+  }
+  function nfBack(food) {
+    const o = nf || { from: 'foods' }; nf = null; fed = null; $('#fedSheet').hidden = true;
+    if (o.from === 'log') {
+      $('#logSheet').hidden = false;
+      if (food) { dropSeg(); updateAddBtn(); const f = allFoods().mine.find((y) => y.id === food.id); if (f) openAmount(f); }
+    } else if (o.from === 'rec') {
+      $('#recSheet').hidden = false; const s = o.rec;
+      if (food && s && s.inp.isConnected) {
+        s.x.por = s.x.por || ingParts(s.x).por; s.x.item = food.item; s.x.fid = food.id; s.x.v = null; s.x.src = null;
+        s.inp.value = ingLine(s.x); grow(s.inp); recChanged();
+      }
+    } else { renderFoods(); $('#foodsSheet').hidden = false; }
+  }
+  $('#foodsNew').addEventListener('click', () => openNewFood('', { from: 'foods' }));
+  $('#fedSave').addEventListener('click', async () => {
+    if (!fed || fed.id) return;
+    const name = $('#fedName').value.trim(); if (!name) { toast('Enter a name'); $('#fedName').focus(); return; }
+    const v = fedVals(); if (!Object.values(v).some((x) => x > 0)) { toast('Read the label or enter the numbers'); return; }
+    const { basis, unit } = fed; const size = num($('#fedSize').value) || null;
+    const food = { id: 'k3f-' + newId(), item: name, brand: '', basis, unit, servingSize: size,
+      serving: basis === '100' ? `100 ${unit}` : (size ? `1 serving (${size} ${unit})` : '1 serving'), ...v, addedAt: new Date().toISOString() };
+    try {
+      await writeLibrary((lib) => [...lib.filter((x) => String(x.item || '').toLowerCase() !== name.toLowerCase() || String(x.id || '').startsWith('seed-')), food]);
+      toast(`☆ ${name} saved`); nfBack(food);
+    } catch (e) { console.error(e); toast('Could not save (' + (e.code || e.message) + ')'); }
+  });
+  $('#fedScanIn').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file || !fed || fed.id) return;
+    if (!user) { toast('Sign in first'); return; }
+    const box = $('#fedScan'); box.classList.add('busy'); box.querySelector('b').textContent = 'Reading the label…';
+    try {
+      const img = await downscale(file);
+      const text = 'NUTRITION LABEL ONLY, not a meal. Return exactly ONE item: this product per 100 g (per 100 ml for a drink), copied from the label\'s per-100 column. '
+        + 'If the label has no per-100 column, return one serving as printed, with the serving weight as amount. "item" = the product name only, without the amount. Copy every number as printed, kcal included.';
+      const res = await estimate(text, [{ mimeType: img.mimeType, data: img.data }]);
+      const it = (res.items || [])[0]; if (!it) throw new Error('no label found');
+      const amt = num(it.amount); fed.unit = it.unit === 'ml' ? 'ml' : 'g'; fed.basis = !amt || amt === 100 ? '100' : 'serving';
+      $('#fedSize').value = fed.basis === 'serving' ? amt : '';
+      const got = String(it.item || '').replace(/\s*\([^)]*\)\s*$/, '').trim(); const typed = $('#fedName').value.trim();
+      if (got && (!typed || got.toLowerCase().includes(typed.toLowerCase()))) $('#fedName').value = got;
+      document.querySelectorAll('#fedVals input').forEach((i) => { const x = num(it[i.dataset.k]); i.value = i.dataset.k === 'kcal' ? Math.round(x) : r1(x); });
+      renderFed(); toast('Read from the label · check the numbers, then Save');
+    } catch (err) { console.error(err); toast('Could not read the label (' + (err.message || err) + ')'); }
+    finally { box.classList.remove('busy'); box.querySelector('b').textContent = '📷 Read the label'; }
+  });
 
   // ---------- mode sheet: goal → protein level → carb cycling ----------
   // ---------- carb cycling week: weekly schedule (slide) + this-week swaps ----------
@@ -2443,7 +2515,7 @@
   // ("1 cup almond flour"); the amount at the start is split off as `por`. The method is one box: Enter starts the next step.
   let recMode = 'view'; let recSaved = null; let recHero = null;
   const clone = (o) => JSON.parse(JSON.stringify(o));
-  const REC_UNITS = 'g|gr|grams?|kg|mg|ml|l|litres?|liters?|cl|dl|oz|lbs?|cups?|c|tbsp|tbs|tablespoons?|tsp|teaspoons?|pinch(?:es)?|dash(?:es)?|cloves?|slices?|pieces?|pcs|pc|cans?|handfuls?|scoops?|sticks?|packets?|packs?|bunch(?:es)?|sprigs?|drops?';
+  const REC_UNITS = 'g|gr|grams?|kg|mg|ml|l|litres?|liters?|cl|dl|oz|lbs?|cups?|c|tbsp|tbs|tablespoons?|tsp|teaspoons?|servings?|pinch(?:es)?|dash(?:es)?|cloves?|slices?|pieces?|pcs|pc|cans?|handfuls?|scoops?|sticks?|packets?|packs?|bunch(?:es)?|sprigs?|drops?';
   const REC_Q = '(?:\\d+\\/\\d+|\\d+(?:[.,]\\d+)?(?:\\s*[¼½¾⅓⅔⅛]|\\s+\\d+\\/\\d+)?|[¼½¾⅓⅔⅛])';
   const REC_AMT = new RegExp(`^(${REC_Q}(?:\\s*(?:-|–|to)\\s*${REC_Q})?(?:\\s*(?:${REC_UNITS})\\b\\.?)?)\\s*(?:of\\s+)?(.*)$`, 'i');
   const LIST_MARK = /^\s*(?:[-•*·▪●◦–]|\d+\s*[.)]|step\s*\d+\s*[.:)-]?)\s+/i;
@@ -2452,6 +2524,14 @@
     return m && m[2].trim() ? { por: m[1].trim(), item: m[2].trim() } : { por: '', item: s };
   }
   const ingLine = (x) => [x.por, x.item].map((v) => String(v || '').trim()).filter(Boolean).join(' ');
+  // 2.5.94: an amount typed at the END ("CED peanut butter 65g", "Lakanto 77g (4g is 0 kcal)") is shown first like the others and
+  // used for the saved-food match; what was typed is stored unchanged.
+  const REC_TAIL = new RegExp(`^(.*?\\S)[\\s,]+(${REC_Q}(?:\\s*(?:-|–|to)\\s*${REC_Q})?\\s*(?:${REC_UNITS})\\b\\.?)\\s*(\\([^)]*\\))?$`, 'i');
+  function ingParts(x) {
+    const por = String(x.por || '').trim(); const item = String(x.item || '').trim();
+    const m = por ? null : item.match(REC_TAIL);
+    return m ? { por: m[2].trim(), item: m[1].trim(), note: (m[3] || '').trim() } : { por, item, note: '' };
+  }
   const cleanLines = (t) => String(t || '').split(/\r?\n/).map((s) => s.replace(LIST_MARK, '').trim())
     .filter((s) => s && !/^(ingredients?|method|directions?|instructions?|steps?)\s*:?$/i.test(s));
   const FRAC = { '¼': 0.25, '½': 0.5, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125 };
@@ -2496,7 +2576,12 @@
     $('#recChips').innerHTML = [num(rec.makes) ? `<span>Makes <b>${n0(recMakes(rec))} ${esc(recUnit(rec))}</b></span>` : '',
       ready && !stale ? `<span><b>${Math.round(recTotal(rec).kcal / recMakes(rec))}</b> kcal each</span>` : '',
       `<span>${ings.length} ingredient${ings.length === 1 ? '' : 's'}</span>`].join('');
-    $('#recVIngs').innerHTML = ings.length ? ings.map((x) => `<li>${x.por ? `<b>${esc(x.por)}</b> ` : ''}${esc(x.item)}</li>`).join('') : '<li class="no">No ingredients yet · tap Edit</li>';
+    const { mine } = recFoods(); const shown = ings.some((x) => x.v);
+    const tag = (x, pt) => (x.src === 'ai' ? '<small class="ai">AI</small>' : `<small>${mine.some((f) => (x.fid ? f.id === x.fid : f.name.toLowerCase() === pt.item.toLowerCase())) ? 'My foods' : 'Library'}</small>`);
+    $('#recVIngs').className = 'rbl' + (shown ? ' ikc' : '');
+    $('#recVIngs').innerHTML = ings.length ? ings.map((x) => { const pt = ingParts(x);
+      return `<li>${pt.por ? `<b>${esc(pt.por)}</b> ` : ''}${esc(pt.item)}${pt.note ? ` <span class="inote">${esc(pt.note)}</span>` : ''}${shown && x.v ? `<span class="ikv">${tag(x, pt)}${Math.round(num(x.v.kcal))}</span>` : ''}</li>`; }).join('') : '<li class="no">No ingredients yet · tap Edit</li>';
+    $('#recKey').hidden = !shown;
     $('#recVSteps').innerHTML = steps.length ? steps.map((t) => `<li>${esc(t)}</li>`).join('') : '<li class="no">No steps yet · tap Edit</li>';
     renderRecKcal();
   }
@@ -2626,16 +2711,18 @@
     return { mine, host, grocery };
   }
   function recSuggest(inp, x) {
-    const q = splitLine(inp.value).item.toLowerCase(); const box = $('#recSug');
+    const q = ingParts(splitLine(inp.value)).item.toLowerCase(); const box = $('#recSug');
     if (q.length < 2 || x.fid) { box.hidden = true; return; }
     const { mine, host, grocery } = recFoods(); const words = q.split(/\s+/);
     const hit = (n) => words.every((w) => n.toLowerCase().includes(w));
     const raw = rawAliasHits(q).map((a) => ({ ...host[a.i], name: `${cap(a.alias)} · ${host[a.i].name.charAt(0).toLowerCase()}${host[a.i].name.slice(1)}`, pick: cap(a.alias) }));
     const seen = new Set(raw.map((f) => f.id));
     recSugView = [...raw, ...[...mine, ...grocery].filter((f) => hit(f.name) && !seen.has(f.id))].slice(0, 6);
-    if (!recSugView.length) { box.hidden = true; return; }
+    const nm = newFoodName(ingParts(splitLine(inp.value)).item); const canNew = !recSugView.length && nm.length >= 3 && !mine.some((f) => f.name.toLowerCase() === nm.toLowerCase());
+    if (!recSugView.length && !canNew) { box.hidden = true; return; }
     recSugFor = { inp, x };
-    box.innerHTML = recSugView.map((f, i) => `<button class="frow" type="button" data-s="${i}"><span><b>${esc(f.name)}</b><small>${esc(f.label)} · ${f.labelKcal} kcal</small></span><span class="plus1">＋</span></button>`).join('');
+    box.innerHTML = recSugView.map((f, i) => `<button class="frow" type="button" data-s="${i}"><span><b>${esc(f.name)}</b><small>${esc(f.label)} · ${f.labelKcal} kcal</small></span><span class="plus1">＋</span></button>`).join('')
+      + (canNew ? newFoodRow(nm, 'data-new') : '');
     box.hidden = false; placeSug();
   }
   // Under the row, or above it when the keyboard leaves no room below; follows the sheet as it scrolls.
@@ -2648,7 +2735,9 @@
   if (window.visualViewport) window.visualViewport.addEventListener('resize', placeSug);
   $('#recSug').addEventListener('pointerdown', (e) => { e.preventDefault(); recSugDown = true; });
   $('#recSug').addEventListener('click', (e) => {
-    recSugDown = false; const b = e.target.closest('[data-s]'); const s = recSugFor; $('#recSug').hidden = true; if (!b || !s) return;
+    recSugDown = false; const s = recSugFor;
+    if (e.target.closest('[data-new]') && s) { $('#recSug').hidden = true; openNewFood(newFoodName(ingParts(splitLine(s.inp.value)).item), { from: 'rec', rec: s }); return; }
+    const b = e.target.closest('[data-s]'); $('#recSug').hidden = true; if (!b || !s) return;
     const f = recSugView[+b.dataset.s]; s.x.item = f.pick || f.name; s.x.fid = f.id; s.x.v = null; s.x.src = null;
     s.inp.value = ingLine(s.x); grow(s.inp); s.inp.focus(); s.inp.setSelectionRange(s.inp.value.length, s.inp.value.length);
     recChanged();
@@ -2659,11 +2748,11 @@
   function recLocal(x) {
     const { mine, host } = recFoods(); const all = [...mine, ...host];
     let f = x.fid ? all.find((y) => y.id === x.fid) : null;
-    const name = x.item.trim().toLowerCase();
+    const pt = ingParts(x); const name = pt.item.toLowerCase();
     if (!f) f = all.find((y) => y.name.toLowerCase() === name);
     if (!f) { const a = rawAliasHits(name).find((h) => h.whole && RAW_ALIAS[HOST_FOODS[h.i].item].includes(name)); if (a) f = host[a.i]; }
     if (!f) return null;
-    const m = String(x.por || '').trim().toLowerCase().match(/^([\d.,/¼½¾⅓⅔⅛ ]+?)\s*([a-z]*)\.?$/);
+    const m = pt.por.toLowerCase().match(/^([\d.,/¼½¾⅓⅔⅛ ]+?)\s*([a-z]*)\.?$/);
     if (!m) return null;
     const n = qtyNum(m[1]); const u = m[2];
     if (!(n > 0)) return null;
