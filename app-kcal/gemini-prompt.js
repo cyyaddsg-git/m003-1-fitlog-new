@@ -4,7 +4,7 @@
 // The chain must stay inside ALLOWED_MODELS in api/gemini.ts (the probe checks that too).
 (function () {
   const MODELS = ['gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
-  const PROMPT_VERSION = 'kcal-3.7';
+  const PROMPT_VERSION = 'kcal-3.8';
 
   const SYSTEM_PROMPT = `You estimate the nutrition of ONE meal for a personal calorie tracker.
 Input: up to 2 photos and/or a short text, in any language. Estimate what was actually eaten.
@@ -25,6 +25,7 @@ Photos:
 - Judge portion size from plates, bowls, cutlery, hands and packaging.
 - Count what is easy to miss: cooking oil absorbed by fried or stir-fried food, sauces, gravy, dressing, sugar in drinks.
 - If a nutrition label is readable, use its numbers exactly, scaled to the amount eaten, and say so in notes. A readable label always wins over LIBRARY_CONTEXT.
+- Keep the label's kcal as printed; never recalculate it. Many labels (EU, UK, Australia, Malaysia) print carbohydrate without fibre, so their kcal is about 4*p + 4*c + 2*fb + 9*f: that is correct, copy c and fb as printed.
 - If the text asks for one serving or one person's portion and the pack prints a serving size or cooking amount, use that amount.
 
 Text:
@@ -42,7 +43,7 @@ Library:
 Already counted:
 - If ALREADY_COUNTED is given, the user picked those foods with exact amounts and they are logged already. Never return them again, even when the photo shows them, and also not under another name (e.g. "rice and millet mix" for a picked rice + millet meal, "carrot" for a picked raw carrot). Return only the other foods. If nothing else was eaten, return an empty items list.
 
-Self-check before answering: for each item, kcal must be close to 4*p + 4*c - 2*fb + 9*f + 7*alc.`;
+Self-check before answering, for items you estimated (not label values): kcal must be close to 4*p + 4*c - 2*fb + 9*f + 7*alc.`;
 
   const SCHEMA = {
     type: 'object',

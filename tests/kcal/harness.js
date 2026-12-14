@@ -31,7 +31,10 @@ function richSeed() {
 // AI stub: answers one item per numbered line it is asked for (recipes), else one rice item. Records each request.
 function aiAnswer(body) {
   const txt = JSON.stringify(body.contents); const lines = (txt.match(/\\n\d+\. [^\\"]*/g) || []).map((l) => l.replace(/^\\n\d+\. /, ''));
-  const items = lines.length ? lines.map((l, i) => ({ item: l, amount: 1, unit: 'g', kcal: 100 + i, p: 1, f: 5, c: 10, su: 1, fb: 0 })) : [{ item: 'kimchi 70g', amount: 70, unit: 'g', kcal: 21, p: 1.1, f: 0.4, c: 3.5, su: 1.4, fb: 1.4 }];
+  const items = lines.length ? lines.map((l, i) => ({ item: l, amount: 1, unit: 'g', kcal: 100 + i, p: 1, f: 5, c: 10, su: 1, fb: 0 }))
+    : /cirio/i.test(txt) ? [{ item: 'Cirio chickpeas 190g', amount: 190, unit: 'g', kcal: 229, p: 14.6, f: 5.1, c: 21.2, su: 3.4, fb: 20.3 }] // EU label: carbs without fibre
+    : /badkcal/i.test(txt) ? [{ item: 'noodles 200g', amount: 200, unit: 'g', kcal: 600, p: 10, f: 5, c: 30, su: 2, fb: 2 }] // kcal far from its macros (~201)
+    : [{ item: 'kimchi 70g', amount: 70, unit: 'g', kcal: 21, p: 1.1, f: 0.4, c: 3.5, su: 1.4, fb: 1.4 }];
   return { candidates: [{ content: { parts: [{ text: JSON.stringify({ name: 'Test meal', items, confidence: 'high', notes: [] }) }] } }] };
 }
 async function launch() { return chromium.launch(); }
