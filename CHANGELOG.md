@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.95
+agent: Claude
+change: Recipe editor: each ingredient has a ⠿ handle; drag it to move the ingredient (order is saved). Home Weight row shows only the weight logged on that day, or "No log yet" (no more "kg to go" there; the goal bar stays in the Weight sheet).
+
 version: v2.5.94
 agent: Claude
 change: New food: "＋ New" in My foods, and a "＋ Save … as my food" row under Log meal and recipe-ingredient suggestions when the name isn't saved yet. The form can read a nutrition label from a photo (numbers and kcal kept as printed) or take typed numbers; after saving, Log meal goes straight to the amount and the recipe row uses the new food. Recipes: an amount typed at the end ("CED peanut butter 65g") shows first in bold and is used for the saved-food match; each ingredient shows its kcal and source (My foods / Library / AI). Zero-kcal sweeteners (erythritol, allulose, monk fruit, stevia, Lakanto…) are no longer turned into ~4 kcal per g of carbs by the kcal check (prompt kcal-3.9: new "swt" grams).

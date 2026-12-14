@@ -789,7 +789,7 @@ button.cd2.pick { box-shadow: inset 0 0 0 2px #d99a00; background: #fff8e6; }
 .res h3 { margin: 0 0 2px; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .res h3 small { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: .72rem; margin-left: 4px; }
 .res.ing { background: #eef8f7; border: 1px solid #cfeae7; } .res.pro { background: #fff7ea; border: 1px solid #f6e1c0; }
-.rir { display: grid; grid-template-columns: minmax(0, 1fr) 26px; gap: 4px; align-items: start; margin-top: 6px; }
+.rir { display: grid; grid-template-columns: 22px minmax(0, 1fr) 26px; gap: 4px; align-items: start; margin-top: 6px; }
 .rir textarea, .rms textarea { border: 0; font: inherit; font-size: 16px; line-height: 1.35; resize: none; overflow: hidden; color: var(--ink); min-width: 0; width: 100%; box-sizing: border-box; display: block; }
 .rir textarea { background: #fff; border-radius: 10px; padding: 7px 10px; min-height: 36px; }
 .rir textarea:focus { outline: none; box-shadow: 0 0 0 2px var(--accent); }
@@ -836,3 +836,7 @@ button.cd2.pick { box-shadow: inset 0 0 0 2px #d99a00; background: #fff8e6; }
 .scanl.busy { opacity: .6; pointer-events: none; }
 .frow.newf b { color: var(--accent); }
 #foodsSheet .sheet-top .rpill { padding: 7px 13px; }
+
+/* 2.5.95: drag handle on recipe ingredients */
+.rir .grip { border: 0; background: none; color: #9fb3b1; font-size: 1.05rem; padding: 0; width: 22px; height: 36px; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
+.rir.drag { position: relative; z-index: 3; } .rir.drag textarea { box-shadow: 0 6px 18px rgba(0,0,0,.16), 0 0 0 2px var(--accent); }
