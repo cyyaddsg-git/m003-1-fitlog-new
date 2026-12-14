@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.96
+agent: Claude
+change: Log meal: My foods, My recipes and Restaurants are now three equal tiles (with counts) under the photo buttons; the My foods dropdown on an empty box is gone (it covered them). Typed results show where they come from (My food / Restaurant / Library). New food: Save goes back at once and the cloud write follows (it waited for the network before, which could look like a hang); a tap outside no longer drops a new food. My recipes header uses the same "＋ New" pill as My foods (no wrap).
+
 version: v2.5.95
 agent: Claude
 change: Recipe editor: each ingredient has a ⠿ handle; drag it to move the ingredient (order is saved). Home Weight row shows only the weight logged on that day, or "No log yet" (no more "kg to go" there; the goal bar stays in the Weight sheet).

@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.95';
+  const VERSION = '2.5.96';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -749,8 +749,18 @@
   // Analyse: the sheet closes at once and the meal shows as "Analysing…" in the list.
   $('#logBtn').addEventListener('click', () => {
     if (!user) { toast('Sign in first'); signIn(); return; }
-    renderAgain(); $('#suggest').hidden = true; $('#logSheet').hidden = false;
+    renderAgain(); refreshTiles(); $('#suggest').hidden = true; $('#logSheet').hidden = false;
+    if (recipes === null && recipesOn()) loadRecipes().then(refreshTiles, () => {}); // the count on the My recipes tile
   });
+  // 2.5.96: three equal tiles under the photo buttons: ⭐ My foods · 📒 My recipes · 🍽 Restaurants
+  function refreshTiles() {
+    try {
+      const n = myFoods.length; $('#foodsBtnN').textContent = n ? `${n} saved` : 'save once';
+      $('#recBtnN').textContent = Array.isArray(recipes) ? `${recipes.length} saved` : 'home cooking';
+      $('#restBtnN').textContent = `${RESTAURANTS.length} menus`;
+    } catch { /* start-up: lists not set up yet */ }
+  }
+  $('#foodsBtn').addEventListener('click', () => { $('#mealText').blur(); openFoods(); });
   $('#addBtn').addEventListener('click', async () => {
     if (pending) { toast('Still analysing…'); return; }
     if (!user) { toast('Sign in first'); signIn(); return; }
@@ -1250,10 +1260,14 @@
     const head = m ? m[1].replace(/[\s;]+$/, '') : '';
     $('#mealText').value = head ? head + '; ' : '';
   }
+  // 2.5.96: where a typed result comes from
+  const REST_CAT = /^(McDonald's|Ya Kun|Subway|Stuff'd|Grains & Co|Krua Thai|Starbucks) - /;
+  const srcTag = (f) => { const h = /^host-(\d+)$/.exec(f.id || ''); const cat = h ? String((HOST_FOODS[+h[1]] || {}).cat || '') : '';
+    return !h ? '<i class="stag m">My food</i>' : REST_CAT.test(cat) ? '<i class="stag r">Restaurant</i>' : '<i class="stag">Library</i>'; };
   function renderSuggest() {
     const q = lastSeg().trim().toLowerCase();
     const { mine, host } = allFoods();
-    if (!q) sugView = mine.slice(0, 8).map((f) => ({ kind: 'food', f }));
+    if (!q) sugView = []; // 2.5.96: the ⭐ My foods tile replaces the dropdown on an empty box
     else {
       const words = q.split(/\s+/).filter(Boolean);
       const hit = (name) => words.every((w) => name.toLowerCase().includes(w));
@@ -1278,7 +1292,7 @@
       // 2.5.94: a name not in My foods yet → "＋ Save … as my food" (New food, read its label once)
       const nm = newFoodName(lastSeg()); if (!only && nm.length >= 3 && !mine.some((f) => f.name.toLowerCase() === nm.toLowerCase())) sugView.push({ kind: 'new', name: nm });
     }
-    $('#suggest').innerHTML = (q ? '' : '<div class="sghead"><span>My foods</span><button type="button" data-manage>Manage ›</button></div>') + sugView.map((x, i) => x.kind === 'gc'
+    $('#suggest').innerHTML = sugView.map((x, i) => x.kind === 'gc'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🥗 Grains &amp; Co bowl</b><small>Tick what's in your bowl</small></span><span class="plus1">›</span></button>`
       : x.kind === 'sw'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🥖 Subway</b><small>Build your sub</small></span><span class="plus1">›</span></button>`
@@ -1291,7 +1305,7 @@
       : x.kind === 'yk'
       ? `<button class="frow" type="button" data-s="${i}"><span><b>🫖 Ya Kun</b><small>Kopi, teh, Milo · pick cup and sugar</small></span><span class="plus1">›</span></button>`
       : x.kind === 'new' ? newFoodRow(x.name, `data-s="${i}"`)
-      : `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.f.name)}</b><small>${x.f.label} · ${x.f.labelKcal} kcal</small></span><span class="plus1">›</span></button>`).join('');
+      : `<button class="frow" type="button" data-s="${i}"><span><b>${esc(x.f.name)}</b><small>${srcTag(x.f)}${x.f.label} · ${x.f.labelKcal} kcal</small></span><span class="plus1">›</span></button>`).join('');
     $('#suggest').hidden = !sugView.length || document.activeElement !== $('#mealText');
   }
   $('#mealText').addEventListener('input', renderSuggest);
@@ -1387,6 +1401,7 @@
   }
   function openFoods() { closeSheets(); $('#foodsQ').value = ''; renderFoods(); $('#foodsSheet').hidden = false; }
   function renderFoods() {
+    refreshTiles();
     const all = myFoods.slice().reverse();
     const words = nameWords($('#foodsQ').value);
     const shown = words.length ? all.filter((x) => words.every((w) => String(x.item).toLowerCase().includes(w))) : all;
@@ -1496,10 +1511,12 @@
     const { basis, unit } = fed; const size = num($('#fedSize').value) || null;
     const food = { id: 'k3f-' + newId(), item: name, brand: '', basis, unit, servingSize: size,
       serving: basis === '100' ? `100 ${unit}` : (size ? `1 serving (${size} ${unit})` : '1 serving'), ...v, addedAt: new Date().toISOString() };
-    try {
-      await writeLibrary((lib) => [...lib.filter((x) => String(x.item || '').toLowerCase() !== name.toLowerCase() || String(x.id || '').startsWith('seed-')), food]);
-      toast(`☆ ${name} saved`); nfBack(food);
-    } catch (e) { console.error(e); toast('Could not save (' + (e.code || e.message) + ')'); }
+    // 2.5.96: saved here first and back at once; the cloud write follows (it used to wait for it, which could look like a hang)
+    const same = (x) => String(x.item || '').toLowerCase() === name.toLowerCase() && !String(x.id || '').startsWith('seed-');
+    const prev = myFoods; myFoods = [...myFoods.filter((x) => !same(x)), food];
+    toast(`☆ ${name} saved`); nfBack(food);
+    try { await writeLibrary((lib) => [...lib.filter((x) => !same(x)), food]); }
+    catch (e) { console.error(e); myFoods = prev.filter((x) => x.id !== food.id); toast('Could not save ' + name + ' (' + (e.code || e.message) + ')', 6000); refreshTiles(); }
   });
   $('#fedScanIn').addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file || !fed || fed.id) return;
@@ -2502,6 +2519,7 @@
     try { await loadRecipes(); renderRecipes(); } catch (e) { console.error(e); $('#recList').innerHTML = `<div class="rempty">Could not load (${esc(e.code || e.message)})</div>`; }
   }
   function renderRecipes() {
+    refreshTiles();
     const l = (recipes || []).slice().sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')));
     $('#recList').innerHTML = l.length ? l.map((r) => `<button class="rrow" type="button" data-rid="${esc(r.id)}">${r.thumb ? `<img class="rth" src="${esc(r.thumb)}" alt="">` : `<span class="rth">${esc((r.name || '?').trim().charAt(0).toUpperCase() || '?')}</span>`}<span><b>${esc(r.name || 'Untitled')}</b><small>${esc(recLine(r))}</small></span><span class="go">›</span></button>`).join('')
       : '<div class="rempty">No recipes yet. Tap ＋ to add your first.</div>';
@@ -2969,7 +2987,7 @@
     if (fromAmt) { $('#logSheet').hidden = false; return; }
     if (fromSave) maybeBack(); else backTo = null;
   }));
-  document.querySelectorAll('.sheet-bg').forEach((bg) => bg.addEventListener('click', (e) => { if (e.target !== bg) return; if (bg.id === 'fedSheet') { fedDone(); return; } closeSheets(); }));
+  document.querySelectorAll('.sheet-bg').forEach((bg) => bg.addEventListener('click', (e) => { if (e.target !== bg) return; if (bg.id === 'fedSheet') { if (fed && !fed.id) return; fedDone(); return; } closeSheets(); }));
 
   renderAll();
 })();

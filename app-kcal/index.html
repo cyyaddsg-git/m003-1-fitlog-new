@@ -15,7 +15,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f1f8f7">
 <meta name="color-scheme" content="light only">
-<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.95">
+<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.96">
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -124,8 +124,11 @@
       <label class="pickbtn"><input type="file" accept="image/*" id="libInput" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 2.5-2.5L20 19"/></svg>Choose photo</label>
     </div>
-    <button class="gcbtn" type="button" id="restBtn"><span>🍽</span> Restaurants<b>›</b></button>
-    <button class="gcbtn" type="button" id="recBtn" hidden><span>📒</span> My recipes<b>›</b></button>
+    <div class="srct3">
+      <button class="srct" type="button" id="foodsBtn"><span class="e">⭐</span><b>My foods</b><small id="foodsBtnN"></small></button>
+      <button class="srct" type="button" id="recBtn" hidden><span class="e">📒</span><b>My recipes</b><small id="recBtnN"></small></button>
+      <button class="srct" type="button" id="restBtn"><span class="e">🍽</span><b>Restaurants</b><small id="restBtnN"></small></button>
+    </div>
     <div class="thumbs" id="thumbs"></div>
     <button class="btn primary big" type="button" id="addBtn">Analyse</button>
     <div id="againWrap" hidden>
@@ -438,7 +441,7 @@
 <!-- My recipes (2.5.74): list → recipe. Shown only with the My recipes subscription. -->
 <div class="sheet-bg" id="recListSheet" hidden>
   <div class="sheet full" role="dialog" aria-label="My recipes">
-    <div class="sheet-top"><button class="xbtn" type="button" id="recListBack" aria-label="Back">‹</button><h2>My recipes</h2><button class="rplus" type="button" id="recNew" aria-label="New recipe">＋</button></div>
+    <div class="sheet-top"><button class="xbtn" type="button" id="recListBack" aria-label="Back">‹</button><h2>My recipes</h2><button class="rpill" type="button" id="recNew">＋ New</button></div>
     <div class="card rlist" id="recList"></div>
   </div>
 </div>
@@ -474,8 +477,8 @@
 <div class="suggest card rsug" id="recSug" hidden></div>
 
 <div class="toast" id="toast" hidden></div>
-<script src="/lib/generated_libraries.js?v=2.5.95"></script>
-<script src="/app-kcal/gemini-prompt.js?v=2.5.95"></script>
-<script src="/app-kcal/app.js?v=2.5.95"></script>
+<script src="/lib/generated_libraries.js?v=2.5.96"></script>
+<script src="/app-kcal/gemini-prompt.js?v=2.5.96"></script>
+<script src="/app-kcal/app.js?v=2.5.96"></script>
 </body>
 </html>
