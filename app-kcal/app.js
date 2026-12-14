@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.94';
+  const VERSION = '2.5.95';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1021,8 +1021,8 @@
     } else $('#wGoal').hidden = true;
     if (latestKey) {
       const latest = num(weights[latestKey]); const gw = num(profile.goalWeight);
-      $('#weightTxt').textContent = `${latest} kg${gw > 0 ? (latest - gw > 0.05 ? ` · ${r1(latest - gw)} kg to go` : ' · goal reached') : ''}`;
-    } else $('#weightTxt').textContent = 'Not logged';
+      $('#weightTxt').textContent = num(today) > 0 ? `${num(today)} kg` : 'No log yet'; // this day only (2.5.95)
+    } else $('#weightTxt').textContent = 'No log yet';
     $('#wStat').innerHTML = stat || `<span class="muted">${goalW > 0 ? `Goal ${goalW} kg — log today's weight.` : 'Log your weight to see the trend.'}</span>`;
     const pts = keys.slice(-30).map((k) => num(weights[k]));
     if (pts.length > 1) {
@@ -2610,7 +2610,7 @@
   window.addEventListener('resize', () => { if (recMode === 'edit' && !$('#recSheet').hidden) $('#recEditor').querySelectorAll('textarea').forEach(grow); });
 
   // Ingredients: one row per line.
-  const ingRowHtml = (x, i) => `<div class="rir" data-i="${i}"><textarea rows="1" placeholder="${i ? 'e.g. 2 eggs' : 'e.g. 1 cup almond flour'}" autocomplete="off" enterkeyhint="next">${esc(ingLine(x))}</textarea><button class="x" type="button" aria-label="Remove">✕</button></div>`;
+  const ingRowHtml = (x, i) => `<div class="rir" data-i="${i}"><button class="grip" type="button" aria-label="Drag to move">⠿</button><textarea rows="1" placeholder="${i ? 'e.g. 2 eggs' : 'e.g. 1 cup almond flour'}" autocomplete="off" enterkeyhint="next">${esc(ingLine(x))}</textarea><button class="x" type="button" aria-label="Remove">✕</button></div>`;
   const ingTas = () => [...$('#recIngs').querySelectorAll('textarea')];
   function renderIngs() { $('#recIngs').innerHTML = rec.ings.map(ingRowHtml).join(''); ingTas().forEach(grow); }
   const reindexIngs = () => $('#recIngs').querySelectorAll('.rir').forEach((r, i) => { r.dataset.i = i; });
@@ -2654,6 +2654,26 @@
     const b = e.target.closest('.x'); if (!b) return; const row = b.closest('.rir'); rec.ings.splice(+row.dataset.i, 1); row.remove(); $('#recSug').hidden = true;
     if (!rec.ings.length) { rec.ings.push({ item: '', por: '' }); renderIngs(); } else reindexIngs(); recChanged();
   });
+  // Drag the ⠿ handle to move an ingredient (2.5.95).
+  let ingDrag = null;
+  $('#recIngs').addEventListener('pointerdown', (e) => {
+    const g = e.target.closest('.grip'); if (!g || ingDrag) return; e.preventDefault();
+    const row = g.closest('.rir'); $('#recSug').hidden = true; if (document.activeElement && document.activeElement.closest('#recIngs')) document.activeElement.blur();
+    ingDrag = { row, y0: e.clientY }; try { g.setPointerCapture(e.pointerId); } catch { /* old browsers */ } row.classList.add('drag');
+  });
+  $('#recIngs').addEventListener('pointermove', (e) => {
+    const d = ingDrag; if (!d) return; e.preventDefault();
+    const at = () => d.row.offsetTop; const before = at(); const dy = e.clientY - d.y0;
+    const c = before + dy + d.row.offsetHeight / 2; const prev = d.row.previousElementSibling; const next = d.row.nextElementSibling;
+    if (next && c > next.offsetTop + next.offsetHeight / 2) next.after(d.row); else if (prev && c < prev.offsetTop + prev.offsetHeight / 2) prev.before(d.row);
+    d.y0 += at() - before; d.row.style.transform = `translateY(${e.clientY - d.y0}px)`;
+  });
+  const ingDrop = () => {
+    const d = ingDrag; if (!d) return; ingDrag = null; d.row.classList.remove('drag'); d.row.style.transform = '';
+    const order = [...$('#recIngs').querySelectorAll('.rir')].map((r) => +r.dataset.i);
+    if (order.some((v, k) => v !== k)) { rec.ings = order.map((k) => rec.ings[k]); reindexIngs(); recChanged(); }
+  };
+  $('#recIngs').addEventListener('pointerup', ingDrop); $('#recIngs').addEventListener('pointercancel', ingDrop);
   $('#recAddIng').addEventListener('click', () => addIngRows(rec.ings.length - 1, [''], 'end'));
   $('#recPaste').addEventListener('click', async () => {
     let t = ''; try { t = await navigator.clipboard.readText(); } catch { t = ''; }

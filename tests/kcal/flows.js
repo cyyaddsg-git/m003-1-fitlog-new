@@ -96,6 +96,23 @@ const FLOWS = {
     ok(li.length === 2 && li.every((x) => x.k) && /AI/.test(li[0].t), 'kcal and source on every ingredient');
     ok(await pg.isVisible('#recKey'), 'key line shown');
   },
+  async 'drag an ingredient to a new place (2.5.95)'(pg, ok) {
+    await pg.click('#logBtn'); await pg.click('#recBtn'); await pg.waitForTimeout(300); await pg.click('#recList [data-rid="r-x"]'); await pg.waitForTimeout(300);
+    await pg.click('#recEdit'); await pg.waitForTimeout(200); await pg.click('#recAddIng'); await pg.keyboard.type('2 eggs'); await pg.keyboard.press('Enter'); await pg.keyboard.type('50 g butter'); await pg.click('#recName'); await pg.waitForTimeout(300);
+    const g = await pg.$$('#recIngs .grip'); ok(g.length === 3, 'a handle on every row');
+    const a = await g[2].boundingBox(); const t = await g[0].boundingBox();
+    await pg.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await pg.mouse.down();
+    for (let k = 1; k <= 8; k++) await pg.mouse.move(a.x + a.width / 2, a.y + a.height / 2 + (t.y - a.y - 6) * k / 8);
+    await pg.mouse.up(); await pg.waitForTimeout(150);
+    ok((await pg.$$eval('#recIngs textarea', (x) => x.map((e) => e.value))).join('|') === '50 g butter|100 g Almond flour|2 eggs', 'butter moved to the top');
+    await pg.click('#recDone'); await pg.waitForTimeout(1300);
+    ok((await store(pg, 'v3Recipes')).find((r) => r.id === 'r-x').ings.map((x) => x.item).join('|') === 'butter|Almond flour|eggs', 'new order saved');
+  },
+  async 'weight row: this day only, no "kg to go" (2.5.95)'(pg, ok) {
+    ok((await txt(pg, '#weightTxt')) === 'No log yet', 'no weight today → "No log yet"');
+    await pg.click('#weightRow'); await pg.waitForTimeout(200); await pg.fill('#wInput', '55.4'); await pg.waitForTimeout(200);
+    ok((await txt(pg, '#weightTxt')) === '55.4 kg', 'logged → just the weight');
+  },
   async 'sweetener stays 0 kcal (2.5.94)'(pg, ok) {
     await pg.click('#logBtn'); await pg.click('#mealText'); await pg.keyboard.type('lakanto 77g'); await pg.click('#addBtn'); await pg.waitForTimeout(1200);
     await pg.click('#logBtn'); await pg.click('#mealText'); await pg.keyboard.type('erythritol 50g'); await pg.click('#addBtn'); await pg.waitForTimeout(1200);
