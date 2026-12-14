@@ -79,6 +79,16 @@ const FLOWS = {
     ok(e && e.total.kcal === 285 && e.items.length === 2, 'logged as one entry with 2 items, 285 kcal');
     ok(e.items.some((x) => /Chicken Wing/.test(x.item) && x.amount === 60 && x.unit === 'g'), 'wing logged with its 60 g weight');
   },
+  async 'label kcal kept: EU-style carbs without fibre (2.5.93)'(pg, ok) {
+    await pg.click('#logBtn'); await pg.click('#mealText'); await pg.keyboard.type('cirio chickpeas 1 serving'); await pg.click('#addBtn'); await pg.waitForTimeout(1200);
+    const e = (await store(pg, 'v3Log'))[DAY].find((x) => /Cirio/.test(JSON.stringify(x.items)));
+    ok(e && e.items[0].kcal === 229 && e.items[0].kcalAI == null, 'label 229 kcal kept, not "corrected" to ~150');
+  },
+  async 'kcal far from its macros is still corrected'(pg, ok) {
+    await pg.click('#logBtn'); await pg.click('#mealText'); await pg.keyboard.type('badkcal noodles'); await pg.click('#addBtn'); await pg.waitForTimeout(1200);
+    const e = (await store(pg, 'v3Log'))[DAY].find((x) => /noodles 200g/.test(JSON.stringify(x.items)));
+    ok(e && e.items[0].kcalAI === 600 && e.items[0].kcal === 201, '600 → 201 from the macros');
+  },
   async 'day back / forward and open a meal'(pg, ok) {
     await pg.click('#dayPrev'); await pg.waitForTimeout(150); ok(/Fish soup/.test(await txt(pg, 'body')), 'yesterday shows its meal');
     await pg.click('#dayNext'); await pg.waitForTimeout(150); ok(/Chicken rice/.test(await txt(pg, 'body')), 'today again');

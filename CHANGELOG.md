@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.93
+agent: Claude
+change: Label kcal no longer "corrected" for European-style labels. EU / UK / AU / MY labels print carbohydrate without fibre (kcal = 4P + 4C + 2Fb + 9F); the app's kcal-vs-macros check assumed carbs include fibre and replaced e.g. Cirio chickpeas 229 kcal with 150. The check now accepts either style; prompt kcal-3.8: keep the label's kcal as printed, self-check only own estimates.
+
 version: v2.5.92
 agent: Claude
 change: Healthy facts: new Meat tab comparing chicken breast, chicken thigh, pork lean, pork belly, beef lean, mince (~20% fat), lamb, salmon, mackerel, prawn, squid and octopus per 100 g raw: kcal, protein, fat, saturated fat, cholesterol (USDA SR Legacy). Carbs left out (all ~0).

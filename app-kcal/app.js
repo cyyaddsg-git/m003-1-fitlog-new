@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.92';
+  const VERSION = '2.5.93';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -685,10 +685,12 @@
       if (num(it.count) > 0 && o.amount) o.count = r1(it.count);
       KEYS.forEach((k) => { o[k] = k === 'kcal' ? Math.round(num(it[k])) : r1(it[k]); });
       // kcal must agree with the macros (Atwater: 4 P, 4 C − 2 per g fibre, 9 F, 7 alcohol).
-      // More than 15% apart → the macros win; a read nutrition label is always within that.
+      // More than 15% apart → the macros win. 2.5.93: EU / UK / AU / MY labels print carbs WITHOUT fibre
+      // (kcal = 4 P + 4 C + 2 Fb + 9 F), so a kcal that fits that is kept (Cirio chickpeas: 229 was "corrected" to 150).
       const alc = Math.max(0, num(it.alc)); if (alc) o.alc = r1(alc);
-      const mk = macroKcal(o) + 7 * alc;
-      if (!/^\[lib\]/i.test(o.item) && mk > 20 && Math.abs(o.kcal - mk) / Math.max(o.kcal, mk) > 0.15) { o.kcalAI = o.kcal; o.kcal = Math.round(mk); }
+      const mk = macroKcal(o) + 7 * alc; const mkNet = mk + 4 * num(o.fb);
+      const off = (m) => Math.abs(o.kcal - m) / Math.max(o.kcal, m) > 0.15;
+      if (!/^\[lib\]/i.test(o.item) && mk > 20 && off(mk) && off(mkNet)) { o.kcalAI = o.kcal; o.kcal = Math.round(mk); }
       return o;
     });
     const total = {};
