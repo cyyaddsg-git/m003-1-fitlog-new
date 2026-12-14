@@ -15,7 +15,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f1f8f7">
 <meta name="color-scheme" content="light only">
-<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.93">
+<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.94">
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -228,7 +228,7 @@
 <!-- My foods: every saved food; swipe for edit / delete -->
 <div class="sheet-bg" id="foodsSheet" hidden>
   <div class="sheet full" role="dialog" aria-label="My foods">
-    <div class="sheet-top"><button class="xbtn" type="button" id="foodsBack" aria-label="Back">‹</button><h2>My foods</h2><span class="sp"></span></div>
+    <div class="sheet-top"><button class="xbtn" type="button" id="foodsBack" aria-label="Back">‹</button><h2>My foods</h2><button class="rpill" type="button" id="foodsNew">＋ New</button></div>
     <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="foodsQ" type="search" placeholder="Search" autocomplete="off"></label>
     <div class="eyebrow" id="foodsCnt"></div>
     <div class="card flist" id="foodsList"></div>
@@ -238,7 +238,8 @@
 <!-- Edit a saved food: saves on close -->
 <div class="sheet-bg" id="fedSheet" hidden>
   <div class="sheet" role="dialog" aria-label="Edit food">
-    <div class="sheet-top"><button class="xbtn" type="button" id="fedClose" aria-label="Close">✕</button><h2>Edit food</h2><span class="sp"></span></div>
+    <div class="sheet-top"><button class="xbtn" type="button" id="fedClose" aria-label="Close">✕</button><h2 id="fedTtl">Edit food</h2><span class="sp"></span></div>
+    <label class="scanl" id="fedScan" hidden><input type="file" accept="image/*" id="fedScanIn" hidden><b>📷 Read the label</b><small>fills the numbers · kcal kept as printed</small></label>
     <label class="field">Name<input id="fedName" type="text"></label>
     <div class="seg" id="fedBasis"><button type="button" data-b="100" id="fed100">Per 100 g</button><button type="button" data-b="serving">Per serving</button></div>
     <label class="field" id="fedSizeRow">1 serving =<span class="inunit"><input id="fedSize" type="number" inputmode="decimal"><span id="fedSizeUnit">g</span></span></label>
@@ -252,6 +253,7 @@
       <label>Fibre g<input data-k="fb" type="number" inputmode="decimal"></label>
     </div>
     <p class="muted small center" id="fedEq"></p>
+    <button class="btn primary big" type="button" id="fedSave" hidden>Save</button>
   </div>
 </div>
 
@@ -448,7 +450,7 @@
       <img class="rhero" id="recHero" alt="" hidden>
       <h1 class="rvt" id="recVName"></h1>
       <div class="rchips" id="recChips"></div>
-      <div class="rvs"><h3>🥣 Ingredients</h3><ul class="rbl" id="recVIngs"></ul></div>
+      <div class="rvs"><h3>🥣 Ingredients</h3><ul class="rbl" id="recVIngs"></ul><p class="rkey" id="recKey" hidden>kcal per ingredient · <b>My foods / Library</b> = saved values × your amount (exact) · <b>AI</b> = estimate from the name and amount</p></div>
       <div class="rvs"><h3>👩‍🍳 Method</h3><ol class="rnl" id="recVSteps"></ol></div>
       <div class="rkc" id="recKcal"></div>
     </div>
@@ -472,8 +474,8 @@
 <div class="suggest card rsug" id="recSug" hidden></div>
 
 <div class="toast" id="toast" hidden></div>
-<script src="/lib/generated_libraries.js?v=2.5.93"></script>
-<script src="/app-kcal/gemini-prompt.js?v=2.5.93"></script>
-<script src="/app-kcal/app.js?v=2.5.93"></script>
+<script src="/lib/generated_libraries.js?v=2.5.94"></script>
+<script src="/app-kcal/gemini-prompt.js?v=2.5.94"></script>
+<script src="/app-kcal/app.js?v=2.5.94"></script>
 </body>
 </html>

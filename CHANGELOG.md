@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.94
+agent: Claude
+change: New food: "＋ New" in My foods, and a "＋ Save … as my food" row under Log meal and recipe-ingredient suggestions when the name isn't saved yet. The form can read a nutrition label from a photo (numbers and kcal kept as printed) or take typed numbers; after saving, Log meal goes straight to the amount and the recipe row uses the new food. Recipes: an amount typed at the end ("CED peanut butter 65g") shows first in bold and is used for the saved-food match; each ingredient shows its kcal and source (My foods / Library / AI). Zero-kcal sweeteners (erythritol, allulose, monk fruit, stevia, Lakanto…) are no longer turned into ~4 kcal per g of carbs by the kcal check (prompt kcal-3.9: new "swt" grams).
+
 version: v2.5.93
 agent: Claude
 change: Label kcal no longer "corrected" for European-style labels. EU / UK / AU / MY labels print carbohydrate without fibre (kcal = 4P + 4C + 2Fb + 9F); the app's kcal-vs-macros check assumed carbs include fibre and replaced e.g. Cirio chickpeas 229 kcal with 150. The check now accepts either style; prompt kcal-3.8: keep the label's kcal as printed, self-check only own estimates.

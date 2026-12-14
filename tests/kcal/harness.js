@@ -26,12 +26,18 @@ function richSeed() {
     v3Water: { [DAY]: 750 }, v3Weight: { [YDAY]: 55.2 }, v3Move: { [DAY]: [{ id: 'm1', name: 'Walk', min: 30, kcal: 120 }] },
     library: [{ id: 'k3f-a', item: 'Almond flour', brand: '', basis: '100', unit: 'g', serving: '100 g', kcal: 578, p: 26, f: 50, c: 16, su: 4, fb: 9 },
       { id: 'k3f-b', item: 'Protein bar', brand: 'X', basis: 'serving', unit: 'g', servingSize: 60, serving: '1 serving (60 g)', kcal: 220, p: 20, f: 8, c: 20, su: 3, fb: 5 }],
-    v3Recipes: [{ id: 'r-x', name: 'Test cookies', makes: 10, unit: 'cookies', ings: [{ item: 'Almond flour', por: '100 g' }], steps: ['Mix.', 'Bake.'], calc: null }] } };
+    v3Recipes: [{ id: 'r-x', name: 'Test cookies', makes: 10, unit: 'cookies', ings: [{ item: 'Almond flour', por: '100 g' }], steps: ['Mix.', 'Bake.'], calc: null },
+      { id: 'r-y', name: 'Blondies', makes: 9, unit: 'pieces', steps: ['Blend.'], calc: { at: '2026-12-06T10:00:00Z' }, // amount typed at the end (2.5.94)
+        ings: [{ item: 'Lakanto Monk Fruit Sweetener 77g (4g is 0kcal)', por: '', v: { kcal: 0, p: 0, f: 0, c: 77, su: 0, fb: 0 }, src: 'ai' },
+          { item: 'Almond flour', por: '100 g', v: { kcal: 579, p: 21, f: 50, c: 22, su: 4, fb: 12 }, src: 'lib' }] }] } };
 }
 // AI stub: answers one item per numbered line it is asked for (recipes), else one rice item. Records each request.
 function aiAnswer(body) {
   const txt = JSON.stringify(body.contents); const lines = (txt.match(/\\n\d+\. [^\\"]*/g) || []).map((l) => l.replace(/^\\n\d+\. /, ''));
   const items = lines.length ? lines.map((l, i) => ({ item: l, amount: 1, unit: 'g', kcal: 100 + i, p: 1, f: 5, c: 10, su: 1, fb: 0 }))
+    : /NUTRITION LABEL ONLY/.test(txt) ? [{ item: 'Cirio Chick Peas (100g)', amount: 100, unit: 'g', kcal: 121, p: 7.7, f: 2.7, c: 11.2, su: 1.8, fb: 10.7 }]
+    : /lakanto/i.test(txt) ? [{ item: 'Lakanto sweetener 77g', amount: 77, unit: 'g', kcal: 0, p: 0, f: 0, c: 77, su: 0, fb: 0, swt: 77 }] // sweetener, reported as swt
+    : /erythritol/i.test(txt) ? [{ item: 'erythritol 50g', amount: 50, unit: 'g', kcal: 10, p: 0, f: 0, c: 50, su: 0, fb: 0 }] // no swt: the name protects it
     : /cirio/i.test(txt) ? [{ item: 'Cirio chickpeas 190g', amount: 190, unit: 'g', kcal: 229, p: 14.6, f: 5.1, c: 21.2, su: 3.4, fb: 20.3 }] // EU label: carbs without fibre
     : /badkcal/i.test(txt) ? [{ item: 'noodles 200g', amount: 200, unit: 'g', kcal: 600, p: 10, f: 5, c: 30, su: 2, fb: 2 }] // kcal far from its macros (~201)
     : [{ item: 'kimchi 70g', amount: 70, unit: 'g', kcal: 21, p: 1.1, f: 0.4, c: 3.5, su: 1.4, fb: 1.4 }];
