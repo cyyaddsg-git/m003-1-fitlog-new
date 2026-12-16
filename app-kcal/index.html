@@ -15,7 +15,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f1f8f7">
 <meta name="color-scheme" content="light only">
-<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.96">
+<link rel="stylesheet" href="/app-kcal/app.css?v=2.5.97">
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -367,8 +367,8 @@
     <div class="sheet-top"><button class="xbtn" type="button" id="itClose" aria-label="Close">✕</button><h2 id="itName">Item</h2><span class="sp"></span></div>
     <div class="card amt itamt" id="itAmt">
       <div class="itrow">
-        <div class="itf" id="itCountF"><div class="stepper sm"><button type="button" class="step" data-st="c" data-d="-1" aria-label="Fewer">−</button><label class="bignum sm"><input id="itC" type="number" inputmode="decimal"><span>pcs</span></label><button type="button" class="step" data-st="c" data-d="1" aria-label="More">+</button></div></div>
-        <div class="itf"><div class="stepper sm"><button type="button" class="step" data-st="w" data-d="-1" aria-label="Less">−</button><label class="bignum sm"><input id="itW" type="number" inputmode="decimal"><span id="itUnit">g</span></label><button type="button" class="step" data-st="w" data-d="1" aria-label="More">+</button></div></div>
+        <div class="itf" id="itCountF"><div class="stepper sm"><button type="button" class="step" data-st="c" data-d="-1" aria-label="Fewer">−</button><label class="bignum sm"><input id="itC" type="number" inputmode="decimal" step="any"><span id="itCU">pcs</span></label><button type="button" class="step" data-st="c" data-d="1" aria-label="More">+</button></div></div>
+        <div class="itf" id="itWF"><div class="stepper sm"><button type="button" class="step" data-st="w" data-d="-1" aria-label="Less">−</button><label class="bignum sm"><input id="itW" type="number" inputmode="decimal"><span id="itUnit">g</span></label><button type="button" class="step" data-st="w" data-d="1" aria-label="More">+</button></div></div>
       </div>
       <div class="amtout" id="itOut"></div>
     </div>
@@ -462,6 +462,7 @@
       <input class="rname" id="recName" type="text" placeholder="Recipe name" autocomplete="off" maxlength="80">
       <label class="rphoto" id="recPhoto"><input type="file" accept="image/*" id="recPhotoIn" hidden></label>
       <div class="rmk">Makes <input id="recMakes" type="number" inputmode="decimal" min="1" placeholder="12"> <input id="recUnit" type="text" placeholder="pieces" autocomplete="off" maxlength="20"></div>
+      <div class="rmk ryld">Total weight <input id="recYield" type="number" inputmode="decimal" min="0" placeholder="–"> g <small>after cooking · optional</small></div>
       <div class="res ing"><h3>Ingredients <small>one per line, like the recipe</small></h3>
         <div id="recIngs"></div>
         <div class="rbtns"><button class="raddi" type="button" id="recAddIng">＋ Add ingredient</button><button class="raddi" type="button" id="recPaste">📋 Paste a list</button></div>
@@ -477,8 +478,8 @@
 <div class="suggest card rsug" id="recSug" hidden></div>
 
 <div class="toast" id="toast" hidden></div>
-<script src="/lib/generated_libraries.js?v=2.5.96"></script>
-<script src="/app-kcal/gemini-prompt.js?v=2.5.96"></script>
-<script src="/app-kcal/app.js?v=2.5.96"></script>
+<script src="/lib/generated_libraries.js?v=2.5.97"></script>
+<script src="/app-kcal/gemini-prompt.js?v=2.5.97"></script>
+<script src="/app-kcal/app.js?v=2.5.97"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.96';
+  const VERSION = '2.5.97';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -400,7 +400,7 @@
     const v = (o, k) => na.has(k) ? '–' : r1(o[k]) + (est.has(k) ? '<sup>*</sup>' : '');
     const chips = [['p', 'Protein'], ['f', 'Fat'], ['c', 'Carbs'], ['su', 'Sugar'], ['fb', 'Fibre']].map(([k, l]) => `<div><b>${v(t, k)}</b>${l}</div>`).join('');
     const items = (e.items || []).map((it, i) => `<div class="swr" data-i="${i}"><div class="swa">${['save', 'edit', 'del'].map((a) => `<button type="button" class="${a}" data-act="${a}" aria-label="${{ save: 'Save', edit: 'Edit', del: 'Delete' }[a]}">${IC[a]}</button>`).join('')}</div>
-        <button class="mrow mit" type="button"><span class="n">${esc(cleanName(it.item))}${amtLabel(it) ? ` <span class="a">${amtLabel(it)}</span>` : ''}</span><b>${Math.round(num(it.kcal))}</b>
+        <button class="mrow mit" type="button"><span class="n">${esc(itName(it))}${amtLabel(it) ? ` <span class="a">${amtLabel(it)}</span>` : ''}</span><b>${Math.round(num(it.kcal))}</b>
         <span class="m">${adjOn(it.adj) && it.adjBase ? `<span class="adl">Adjusted: ${adjLabel(it.adj)}</span> · was ${Math.round(num(it.adjBase.kcal))} · ` : ''}P ${r1(it.p)} · F ${r1(it.f)} · C ${r1(it.c)}${na.size ? '' : ` · Su ${v(it, 'su')} · Fb ${v(it, 'fb')}`}</span></button></div>`).join('');
     const adjNotes = (e.items || []).filter((it) => adjOn(it.adj)).map((it) => `<div class="anote"><i class="ade">*</i><span>${esc(cleanName(it.item))} adjusted by you (${adjLabel(it.adj)}): estimate.</span></div>`).join('');
     const notes = [...(e.notes || []), ...(e.input ? [`You wrote: “${e.input}”`] : [])];
@@ -413,7 +413,16 @@
     document.querySelectorAll('.sheet-bg').forEach((x) => { x.hidden = true; });
     $('#mealSheet').hidden = false;
   }
-  const amtLabel = (it) => (num(it.amount) ? `${num(it.count) ? `${r1(it.count)} ${num(it.count) === 1 ? 'pc' : 'pcs'} · ` : ''}${r1(it.amount)} ${it.unit || 'g'}` : '');
+  // 2.5.97: pieces can be fractions (¼ piece); a food saved by the piece keeps its word (piece, cookie…)
+  const rq = (x) => Math.round(num(x) * 100) / 100;
+  const pcWord = (n, pc) => (pc ? (n === 1 ? pc : (PLUR[pc] || pc + 's')) : (n === 1 ? 'pc' : 'pcs'));
+  const PC_TAIL = /\s+\d+(?:\.\d+)?\s+[a-z]+(?:\s*\([^)]*\))?\s*$/i;
+  const itName = (it) => cleanName(it.pc ? String(it.item || '').replace(PC_TAIL, '') : it.item);
+  const amtLabel = (it) => { const c = num(it.count); const pcs = c ? `${rq(c)} ${pcWord(c, it.pc)}` : '';
+    return num(it.amount) ? `${pcs ? pcs + ' · ' : ''}${r1(it.amount)} ${it.unit || 'g'}` : pcs; };
+  // An older item logged by the piece without its count ("Blondies 2 pieces"): read it from the name.
+  const pcFromName = (t) => { const m = String(t || '').match(/\s(\d+(?:\.\d+)?)\s+([a-z]+)\s*$/i); if (!m) return null; const w = m[2].toLowerCase();
+    return (PLUR[w] || Object.values(PLUR).includes(w) || /s$/.test(w)) && !/^(g|ml|kcal|pcs?)$/.test(w) ? { n: +m[1], pc: unitOne(w) } : null; };
   const sumItems = (items) => { const t = {}; KEYS.forEach((k) => { t[k] = k === 'kcal' ? items.reduce((s, it) => s + Math.round(num(it.kcal)), 0) : r1(items.reduce((s, it) => s + num(it[k]), 0)); }); return t; };
   bindSwipe($('#mealBody'), (act, r) => itemAction(act, +r.dataset.i), (r) => openItem(+r.dataset.i));
   function itemAction(act, i) {
@@ -441,16 +450,19 @@
   const IF = () => [...document.querySelectorAll('#itNums input')];
   function openItem(i) {
     const m = mealOpen; const fm = m && findMeal(m.id); const it = fm && fm.e.items[i]; if (!it) return;
-    const amt = num(it.amount); const cnt = num(it.count); const base = it.adjBase || it; // numbers below are before any Adjust
+    const amt = num(it.amount); let cnt = num(it.count); let pc = it.pc || null; const base = it.adjBase || it; // numbers below are before any Adjust
+    if (!amt && !cnt) { const g = pcFromName(it.item); if (g) { cnt = g.n; pc = g.pc; } }
     itEd = { id: m.id, hist: m.hist, i, orig: JSON.parse(JSON.stringify(it)), per: amt ? scale(V(base), 1 / amt, true) : null, perPc: cnt && amt ? amt / cnt : null,
+      perC: cnt && !amt ? scale(V(base), 1 / cnt, true) : null, pc, // by the piece, no grams known (2.5.97)
       adj: { f: 0, c: 0, por: 1, ...(it.adj || {}) } };
-    $('#itName').textContent = cleanName(it.item);
-    $('#itAmt').hidden = false; $('#itAmt .itrow').hidden = !amt; $('#itCountF').hidden = !itEd.perPc; $('#itAmt').classList.toggle('two', !!itEd.perPc);
-    $('#itUnit').textContent = it.unit || 'g';
-    $('#itW').value = amt ? r1(amt) : ''; $('#itC').value = cnt ? r1(cnt) : '';
+    $('#itName').textContent = itName(it);
+    const byPc = !!(itEd.perPc || itEd.perC);
+    $('#itAmt').hidden = false; $('#itAmt .itrow').hidden = !amt && !cnt; $('#itCountF').hidden = !byPc; $('#itWF').hidden = !amt; $('#itAmt').classList.toggle('two', !!itEd.perPc);
+    $('#itUnit').textContent = it.unit || 'g'; $('#itCU').textContent = pc ? (PLUR[pc] || pc + 's') : 'pcs';
+    $('#itW').value = amt ? r1(amt) : ''; $('#itC').value = cnt ? rq(cnt) : '';
     IF().forEach((x) => { x.value = x.dataset.k === 'kcal' ? Math.round(num(base.kcal)) : r1(base[x.dataset.k]); });
-    $('#itWas').textContent = `Logged: ${amtLabel(it) ? amtLabel(it) + ' · ' : ''}${Math.round(num(it.kcal))} kcal`;
-    $('#itNums').hidden = !!amt; $('#itFold').hidden = !amt; $('#itFold').setAttribute('aria-expanded', 'false');
+    $('#itWas').textContent = `Logged: ${amtLabel(it) ? amtLabel(it) + ' · ' : ''}${Math.round(num(it.kcal))} kcal${itEd.perPc ? ` · 1 ${pc || 'pc'} = ${r1(itEd.perPc)} ${it.unit || 'g'}` : ''}`;
+    $('#itNums').hidden = !!(amt || itEd.perC); $('#itFold').hidden = !(amt || itEd.perC); $('#itFold').setAttribute('aria-expanded', 'false');
     renderItOut(); closeSheets(); $('#itSheet').hidden = false;
   }
   const itVals = () => { const o = {}; IF().forEach((x) => { o[x.dataset.k] = x.dataset.k === 'kcal' ? Math.round(num(x.value)) : r1(x.value); }); return o; };
@@ -482,16 +494,26 @@
     const w = num($('#itW').value); if (!itEd.per) return;
     const v = scale(itEd.per, w); IF().forEach((x) => { x.value = v[x.dataset.k]; }); renderItOut();
   }
-  $('#itW').addEventListener('input', () => { if (itEd.perPc) $('#itC').value = r1(num($('#itW').value) / itEd.perPc); itScale(); });
-  $('#itC').addEventListener('input', () => { $('#itW').value = r1(num($('#itC').value) * itEd.perPc); itScale(); });
+  $('#itW').addEventListener('input', () => { if (itEd.perPc) $('#itC').value = rq(num($('#itW').value) / itEd.perPc); itScale(); });
+  $('#itC').addEventListener('input', () => {
+    if (itEd.perPc) { $('#itW').value = r1(num($('#itC').value) * itEd.perPc); itScale(); return; }
+    if (itEd.perC) { const v = scale(itEd.perC, num($('#itC').value)); IF().forEach((x) => { x.value = v[x.dataset.k]; }); renderItOut(); }
+  });
   $('#itAmt').addEventListener('click', (e) => {
     const b = e.target.closest('[data-st]'); if (!b || !itEd) return;
     const d = +b.dataset.d;
-    if (b.dataset.st === 'c') { $('#itC').value = Math.max(0.5, r1(num($('#itC').value) + d)); $('#itC').dispatchEvent(new Event('input')); }
+    if (b.dataset.st === 'c') { // whole pieces above 1, quarters at 1 and below
+      const c = num($('#itC').value); const n = d > 0 ? (c < 1 ? c + 0.25 : c + 1) : (c <= 1 ? c - 0.25 : c - 1);
+      $('#itC').value = Math.max(0.25, rq(n)); $('#itC').dispatchEvent(new Event('input'));
+    }
     else { const st = (itEd.orig.unit === 'ml' ? 25 : 10) * d; $('#itW').value = Math.max(0, Math.round((num($('#itW').value) + st) / Math.abs(st)) * Math.abs(st)); $('#itW').dispatchEvent(new Event('input')); }
   });
   // A number typed by hand becomes the new base for later weight changes.
-  $('#itNums').addEventListener('input', () => { const w = num($('#itW').value); if (w && itEd.per) itEd.per = scale(itVals(), 1 / w, true); renderItOut(); });
+  $('#itNums').addEventListener('input', () => {
+    const w = num($('#itW').value); if (w && itEd.per) itEd.per = scale(itVals(), 1 / w, true);
+    const c = num($('#itC').value); if (c && itEd.perC) itEd.perC = scale(itVals(), 1 / c, true);
+    renderItOut();
+  });
   $('#itFold').addEventListener('click', () => { const open = $('#itNums').hidden; $('#itNums').hidden = !open; $('#itFold').setAttribute('aria-expanded', String(open)); });
   function itDone() {
     if (!itEd) return; const ed = itEd; itEd = null;
@@ -501,10 +523,12 @@
       const base = itVals(); const upd = { ...ed.orig, ...base }; delete upd.kcalAI; delete upd.adj; delete upd.adjBase;
       if (adjOn(ed.adj)) { upd.adjBase = base; upd.adj = { ...ed.adj }; Object.assign(upd, applyAdj(base, ed.adj)); }
       if (num(ed.orig.amount) && w) upd.amount = r1(w);
-      if (ed.perPc) upd.count = r1(num($('#itC').value));
+      if (ed.perPc) upd.count = rq(num($('#itC').value));
+      if (ed.perC) { const c = rq(num($('#itC').value)); upd.count = c; if (ed.pc) upd.pc = ed.pc;
+        upd.item = `${String(ed.orig.item || '').replace(PC_TAIL, '')} ${c} ${pcWord(c, ed.pc)}`; }
       if (JSON.stringify(upd) !== JSON.stringify(ed.orig)) {
         const before = e.total; e.items[ed.i] = upd; e.total = sumItems(e.items); e.edited = true; save('log'); renderAll(); if (ed.hist) renderHist();
-        toast(`${cleanName(upd.item)}${amtLabel(upd) ? ' · ' + amtLabel(upd) : ''}`, 5000, { label: 'Undo', fn: () => {
+        toast(`${itName(upd)}${amtLabel(upd) ? ' · ' + amtLabel(upd) : ''}`, 5000, { label: 'Undo', fn: () => {
           e.items[ed.i] = ed.orig; e.total = before; save('log'); renderAll(); if (mealOpen && mealOpen.id === ed.id) openMeal(ed.id, ed.hist); } });
       }
     }
@@ -1382,7 +1406,8 @@
     const qty = af.mode === 'w' ? `${n} ${f.unit}` : pLabel(n, f) + (f.pW ? ` (${r1(n * f.pW)} ${f.unit})` : '');
     const amt = af.mode === 'w' ? n : (f.pW ? r1(n * f.pW) : null);
     const label = af.mode === 'w' ? `${n} ${f.unit}` : pLabel(n, f);
-    toBasket({ name: f.name, label, items: [{ item: `${f.name} ${qty}`, amount: amt, unit: f.unit, ...o }], total: { ...o } });
+    const pcs = af.mode === 'p' && f.pName ? { count: n, pc: f.pName } : {}; // 2.5.97: editable by the piece later
+    toBasket({ name: f.name, label, items: [{ item: `${f.name} ${qty}`, amount: amt, unit: f.unit, ...pcs, ...o }], total: { ...o } });
     closeSheets(); $('#logSheet').hidden = false;
   });
   $('#amtDel').addEventListener('click', async () => {
@@ -2511,6 +2536,7 @@
   const recUnit = (r) => String(r.unit || '').trim() || 'pieces';
   const unitOne = (u) => { const t = u.toLowerCase(); return SING[t] || (t.endsWith('ies') ? t.slice(0, -3) + 'y' : t.endsWith('s') && !t.endsWith('ss') ? t.slice(0, -1) : t); };
   const recReady = (r) => r.calc && r.ings.some((x) => x.v);
+  const recPcG = (r) => (num(r.yieldG) > 0 ? r1(num(r.yieldG) / recMakes(r)) : null); // 2.5.97: grams per piece, from the weight after cooking
   const recLine = (r) => (recReady(r) ? `${n0(recMakes(r))} ${recUnit(r)} · ${Math.round(recTotal(r).kcal / recMakes(r))} kcal each` : 'Kcal not calculated yet');
 
   async function openRecipes() {
@@ -2574,7 +2600,7 @@
     $('#recTtl').textContent = ed ? (rec.isNew ? 'New recipe' : 'Edit recipe') : '';
     $('#recSug').hidden = true;
     if (ed) {
-      $('#recName').value = rec.name || ''; $('#recMakes').value = rec.makes || ''; $('#recUnit').value = rec.unit || '';
+      $('#recName').value = rec.name || ''; $('#recMakes').value = rec.makes || ''; $('#recUnit').value = rec.unit || ''; $('#recYield').value = rec.yieldG || '';
       $('#recDel').hidden = !!rec.isNew;
       renderRecPhoto(recPhotoNew === undefined ? rec.thumb || rec.photoUrl || null : recPhotoNew ? recPhotoNew.thumb : null);
       renderIngs(); renderSteps();
@@ -2593,6 +2619,7 @@
     $('#recVName').textContent = rec.name || 'Untitled';
     $('#recChips').innerHTML = [num(rec.makes) ? `<span>Makes <b>${n0(recMakes(rec))} ${esc(recUnit(rec))}</b></span>` : '',
       ready && !stale ? `<span><b>${Math.round(recTotal(rec).kcal / recMakes(rec))}</b> kcal each</span>` : '',
+      recPcG(rec) ? `<span><b>${recPcG(rec)} g</b> each</span>` : '',
       `<span>${ings.length} ingredient${ings.length === 1 ? '' : 's'}</span>`].join('');
     const { mine } = recFoods(); const shown = ings.some((x) => x.v);
     const tag = (x, pt) => (x.src === 'ai' ? '<small class="ai">AI</small>' : `<small>${mine.some((f) => (x.fid ? f.id === x.fid : f.name.toLowerCase() === pt.item.toLowerCase())) ? 'My foods' : 'Library'}</small>`);
@@ -2605,9 +2632,9 @@
   }
   function renderRecKcal() {
     const ings = rec.ings.filter((x) => ingLine(x)); const ready = recReady(rec); const stale = ready && ings.some((x) => !x.v);
-    const t = recTotal(rec); const m = recMakes(rec); const u = esc(unitOne(recUnit(rec)));
+    const t = recTotal(rec); const m = recMakes(rec); const u = esc(unitOne(recUnit(rec))); const uG = u + (recPcG(rec) ? ` (${recPcG(rec)} g)` : '');
     const box = $('#recKcal'); box.className = 'rkc' + (stale ? ' stale' : '');
-    box.innerHTML = (ready ? `<div class="top"><b>${Math.round(t.kcal / m)}</b><span>kcal per ${u}</span><em>batch ${n0(t.kcal)} kcal</em></div><div class="m">P ${r1(t.p / m)} · F ${r1(t.f / m)} · C ${r1(t.c / m)} per ${u}</div>`
+    box.innerHTML = (ready ? `<div class="top"><b>${Math.round(t.kcal / m)}</b><span>kcal per ${uG}</span><em>batch ${n0(t.kcal)} kcal</em></div><div class="m">P ${r1(t.p / m)} · F ${r1(t.f / m)} · C ${r1(t.c / m)} per ${u}</div>`
       : `<div class="none">${ings.length ? `Tap Calculate kcal to get the kcal per ${u}.` : 'Tap Edit to add the ingredients.'}</div>`)
       + (stale ? '<div class="warn">Ingredients changed · tap Update kcal</div>' : '')
       + `<div class="rrow2"><button class="p" type="button" id="recCalc"${ings.length ? '' : ' disabled'}>${rec.calc ? 'Update kcal' : 'Calculate kcal'}</button><button class="w" type="button" id="recFood"${!ready || stale ? ' disabled' : ''}>Save to My foods</button></div>`;
@@ -2624,6 +2651,7 @@
   $('#recName').addEventListener('input', () => { rec.name = $('#recName').value; recChanged(); });
   $('#recMakes').addEventListener('input', () => { rec.makes = $('#recMakes').value; recChanged(); });
   $('#recUnit').addEventListener('input', () => { rec.unit = $('#recUnit').value; recChanged(); });
+  $('#recYield').addEventListener('input', () => { rec.yieldG = $('#recYield').value; recChanged(); });
   function grow(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
   window.addEventListener('resize', () => { if (recMode === 'edit' && !$('#recSheet').hidden) $('#recEditor').querySelectorAll('textarea').forEach(grow); });
 
@@ -2799,7 +2827,7 @@
     return null;
   }
   // The stored recipe (photo changes are applied by Done).
-  const recOut = () => ({ id: rec.id, name: String(rec.name || '').trim(), makes: num(rec.makes) || '', unit: String(rec.unit || '').trim(),
+  const recOut = () => ({ id: rec.id, name: String(rec.name || '').trim(), makes: num(rec.makes) || '', unit: String(rec.unit || '').trim(), yieldG: num(rec.yieldG) || '',
     ings: rec.ings.filter((x) => ingLine(x)).map((x) => ({ item: x.item.trim(), por: String(x.por || '').trim(), ...(x.fid ? { fid: x.fid } : {}), ...(x.v ? { v: x.v, src: x.src } : {}) })),
     steps: rec.steps.map((t) => t.trim()).filter(Boolean), calc: rec.calc || null,
     thumb: recPhotoNew === undefined ? rec.thumb || null : recPhotoNew ? recPhotoNew.thumb : null,
@@ -2888,10 +2916,11 @@
     const name = String(rec.name || '').trim(); if (!name) { toast('Give the recipe a name'); return; }
     const m = recMakes(rec); const t = recTotal(rec); const one = unitOne(recUnit(rec));
     const per = {}; KEYS.forEach((k) => { per[k] = k === 'kcal' ? Math.round(t[k] / m) : r1(t[k] / m); });
-    const food = { id: 'k3f-' + newId(), item: name, brand: '', serving: `1 ${one}`, ...per, recipe: rec.id, addedAt: new Date().toISOString() };
+    const g = recPcG(rec); // with the weight after cooking, the food can be logged in grams too
+    const food = { id: 'k3f-' + newId(), item: name, brand: '', serving: `1 ${one}${g ? ` (${g} g)` : ''}`, ...per, recipe: rec.id, addedAt: new Date().toISOString() };
     try {
       await writeLibrary((lib) => [...lib.filter((x) => String(x.item || '').toLowerCase() !== name.toLowerCase() || String(x.id || '').startsWith('seed-')), food]);
-      toast(`☆ ${name} saved to My foods · 1 ${one} = ${per.kcal} kcal`, 4000);
+      toast(`☆ ${name} saved to My foods · 1 ${one}${g ? ` (${g} g)` : ''} = ${per.kcal} kcal`, 4000);
     } catch (e) { console.error(e); toast('Could not save (' + (e.code || e.message) + ')'); }
   }
 

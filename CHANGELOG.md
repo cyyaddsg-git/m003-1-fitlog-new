@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.97
+agent: Claude
+change: Recipes: optional "Total weight after cooking" (g); the recipe then shows grams per piece and Save to My foods stores "1 piece (45 g)", so the food can be logged by pieces or grams. Logged items from a food saved by the piece keep their count and can be edited by the piece (whole pieces above 1, quarters at 1 and below; grams per piece shown when known). Older items like "Blondies 2 pieces" are read from their name.
+
 version: v2.5.96
 agent: Claude
 change: Log meal: My foods, My recipes and Restaurants are now three equal tiles (with counts) under the photo buttons; the My foods dropdown on an empty box is gone (it covered them). Typed results show where they come from (My food / Restaurant / Library). New food: Save goes back at once and the cloud write follows (it waited for the network before, which could look like a hang); a tap outside no longer drops a new food. My recipes header uses the same "＋ New" pill as My foods (no wrap).

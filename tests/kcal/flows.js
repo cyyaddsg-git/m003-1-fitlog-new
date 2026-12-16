@@ -112,6 +112,31 @@ const FLOWS = {
     ok(await pg.isVisible('#amtSheet') && !(await pg.isVisible('#fedSheet')), 'Save goes on at once');
     await pg.waitForTimeout(1200); ok((await store(pg, 'library')).some((x) => x.item === 'Crisps buckwheat'), 'and is saved');
   },
+  async 'recipe weight after cooking → grams per piece in My foods (2.5.97)'(pg, ok) {
+    await pg.click('#logBtn'); await pg.click('#recBtn'); await pg.waitForTimeout(300); await pg.click('#recList [data-rid="r-y"]'); await pg.waitForTimeout(300);
+    await pg.click('#recEdit'); await pg.waitForTimeout(150); await pg.fill('#recYield', '405'); await pg.click('#recDone'); await pg.waitForTimeout(1300);
+    ok(/45 g each/.test(await txt(pg, '#recChips')), '405 g / 9 pieces = 45 g each');
+    ok((await store(pg, 'v3Recipes')).find((r) => r.id === 'r-y').yieldG === 405, 'weight saved with the recipe');
+    await pg.click('#recFood'); await pg.waitForTimeout(1300);
+    ok((await store(pg, 'library')).some((x) => x.item === 'Blondies' && x.serving === '1 piece (45 g)'), 'My food: 1 piece (45 g)');
+    await pg.click('#recBack'); await pg.waitForTimeout(150); await pg.click('#recListBack'); await pg.click('#mealText'); await pg.keyboard.type('blondies'); await pg.waitForTimeout(250);
+    await pg.click('#suggest [data-s="0"]'); await pg.waitForTimeout(250);
+    ok(await pg.isVisible('#amtMode') && /45 g/.test(await txt(pg, '#amtOut')), 'log by pieces or grams');
+  },
+  async 'logged recipe food: edit by the piece, down to ¼ (2.5.97)'(pg, ok) {
+    await pg.click('#logBtn'); await pg.click('#recBtn'); await pg.waitForTimeout(300); await pg.click('#recList [data-rid="r-y"]'); await pg.waitForTimeout(300);
+    await pg.click('#recFood'); await pg.waitForTimeout(1300); await pg.click('#recBack'); await pg.waitForTimeout(150); await pg.click('#recListBack');
+    await pg.click('#mealText'); await pg.keyboard.type('blondies'); await pg.waitForTimeout(250); await pg.click('#suggest [data-s="0"]'); await pg.waitForTimeout(250);
+    await pg.click('#amtAdd'); await pg.waitForTimeout(200); await pg.click('#addBtn'); await pg.waitForTimeout(1200);
+    const e = (await store(pg, 'v3Log'))[DAY].find((x) => /Blondies/.test(x.name)); ok(e && e.items[0].count === 1 && e.items[0].pc === 'piece', 'logged with its piece count');
+    await pg.click(`[data-meal="${e.id}"] .mrow`); await pg.waitForTimeout(250); await pg.click('#mealBody .mit'); await pg.waitForTimeout(250);
+    ok(await pg.isVisible('#itCountF') && !(await pg.isVisible('#itWF')), 'pieces field, no grams (none known)');
+    await pg.click('#itCountF [data-d="-1"]'); await pg.waitForTimeout(100);
+    ok((await pg.inputValue('#itC')) === '0.75' && /48 kcal/.test(await txt(pg, '#itOut')), '− from 1 → ¾ piece = 48 kcal');
+    await pg.click('#itClose'); await pg.waitForTimeout(1200);
+    const it = (await store(pg, 'v3Log'))[DAY].find((x) => x.id === e.id).items[0];
+    ok(it.count === 0.75 && it.kcal === 48 && /0.75 pieces$/.test(it.item), 'saved as 0.75 piece, 48 kcal');
+  },
   async 'drag an ingredient to a new place (2.5.95)'(pg, ok) {
     await pg.click('#logBtn'); await pg.click('#recBtn'); await pg.waitForTimeout(300); await pg.click('#recList [data-rid="r-x"]'); await pg.waitForTimeout(300);
     await pg.click('#recEdit'); await pg.waitForTimeout(200); await pg.click('#recAddIng'); await pg.keyboard.type('2 eggs'); await pg.keyboard.press('Enter'); await pg.keyboard.type('50 g butter'); await pg.click('#recName'); await pg.waitForTimeout(300);
