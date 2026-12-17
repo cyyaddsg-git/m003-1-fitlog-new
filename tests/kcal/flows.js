@@ -48,6 +48,20 @@ const FLOWS = {
     await pg.fill('#recName', 'New one'); await pg.click('#recDone'); await pg.waitForTimeout(300);
     ok((await store(pg, 'v3Recipes')).some((r) => r.name === 'New one'), 'new recipe saved');
   },
+  async 'smart suggestion brief: protein idea, fat swap, one eat-out pick, rotating (2.5.101)'(pg, ok) {
+    await pg.click('#nudge'); await pg.waitForTimeout(200);
+    const rows = await pg.$$eval('#nextBody .nbrr', (r) => r.map((x) => x.textContent));
+    ok(rows.length === 2 && /Protein 61 g to go · e\.g\. ~250 g prawns/.test(rows[0]) && /Fat 3 g left · idea: clear soup/.test(rows[1]), 'protein idea + fat swap');
+    ok(/Eat out options/.test(await txt(pg, '#nextBody')) && (await pg.$$('#nextBody .eyebrow + .flist .irow')).length >= 1, 'eat out options shown');
+    ok(await pg.isVisible('#nextMore'), 'older lists behind More ideas');
+    await pg.click('#nextBody .nbrr[data-ft="5"]'); await pg.waitForTimeout(200);
+    ok(await pg.isVisible('#factsSheet') && (await txt(pg, '#factTabs .on')) === 'Protein', 'Protein opens Healthy facts on Protein');
+    await pg.click('#factsBack'); await pg.waitForTimeout(200);
+    ok(/prawns/.test(await txt(pg, '#nextBody .nbrr')), 'back from facts: same idea');
+    await pg.click('#nextSheet [data-close]'); await pg.click('#nudge'); await pg.waitForTimeout(200);
+    const again = await pg.$$eval('#nextBody .nbrr', (r) => r.map((x) => x.textContent));
+    ok(/sliced fish/.test(again[0]) && /skin off/.test(again[1]), 'next open: a different food and tip');
+  },
   async 'smart suggestion opens with a coloured card (2.5.81)'(pg, ok) {
     ok(await pg.isVisible('#nudge'), 'nudge visible'); await pg.click('#nudge'); await pg.waitForTimeout(200);
     ok(await pg.isVisible('.nst .nhd b') && (await txt(pg, '.nst .nsub')).length > 5, 'headline + short line');
