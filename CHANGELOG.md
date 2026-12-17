@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.102
+agent: Claude
+change: Healthy facts: Flours tab is now Carb: rice (cooked) and flours (almond, chickpea, oat, whole wheat, green banana, plain white), ranked cleanest first by carbs per 1 g fibre (10 : 1 or less = teal). Protein tab sorted by protein, most first. Fat tab gets a Fat column next to Sat fat (still sorted by sat fat).
+
 version: v2.5.101
 agent: Claude
 change: Smart suggestion: under the card, a short brief: one protein idea sized to close the gap (prawns, fish, lean pork, chicken, Greek yogurt, eggs, egg whites, tofu, edamame, soy milk; only ones that fit the kcal and fat left), one fat swap tip, and "Eat out options" with one pick. Each open shows a different food, tip and pick (back from Healthy facts keeps them). Protein / Fat buttons open that Healthy facts tab. The older idea lists are under "More ideas".
