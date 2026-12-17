@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.100
+agent: Claude
+change: Healthy facts: tabs reordered Protein · Fat · Flours · Sugar · Berries · Vitamins (opens on Protein); "Meat" is now "Protein"; a line explains raw vs cooked (100 g cooked ≈ 130 g raw, cooked chicken breast ≈ 30 g protein per 100 g).
+
 version: v2.5.99
 agent: Claude
 change: Colie Cafe* is now a build-your-own bowl like Grains & Co: base, protein (pick 1), sides (1–3), toppings (up to 5), dressing (tap again for ½). Components from the real order: Slow-Cooked Chicken 100 g 150 kcal, Garden Green 9, Edamame 30 g 36, Broccoli 30 g 11, Pickled Purple Cabbage 12, Sesame 11, Black Olive 12, Furikake 8, Seaweed Flakes 3, Ebiko 7, Balsamic Orange ~25 ml 80 (½ = 40). The full order = 339 kcal.
