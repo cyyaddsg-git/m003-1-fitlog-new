@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.99
+agent: Claude
+change: Colie Cafe* is now a build-your-own bowl like Grains & Co: base, protein (pick 1), sides (1–3), toppings (up to 5), dressing (tap again for ½). Components from the real order: Slow-Cooked Chicken 100 g 150 kcal, Garden Green 9, Edamame 30 g 36, Broccoli 30 g 11, Pickled Purple Cabbage 12, Sesame 11, Black Olive 12, Furikake 8, Seaweed Flakes 3, Ebiko 7, Balsamic Orange ~25 ml 80 (½ = 40). The full order = 339 kcal.
+
 version: v2.5.98
 agent: Claude
 change: Restaurants: Colie Cafe* (estimated from a real order). Chicken Bowl (BYOB Regular, greens base; weighed 100 g slow-cooked chicken, 30 g broccoli, 30 g edamame) 260 kcal · P 37.5 · F 7.5 · C 12 · Su 4 · Fb 5; Balsamic Orange Dressing (~25 ml cup) 80 kcal, ticked separately.

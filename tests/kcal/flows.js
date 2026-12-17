@@ -79,14 +79,18 @@ const FLOWS = {
     ok(e && e.total.kcal === 285 && e.items.length === 2, 'logged as one entry with 2 items, 285 kcal');
     ok(e.items.some((x) => /Chicken Wing/.test(x.item) && x.amount === 60 && x.unit === 'g'), 'wing logged with its 60 g weight');
   },
-  async 'Colie Cafe: chicken bowl + dressing → one entry (2.5.98)'(pg, ok) {
+  async 'Colie Cafe: build a bowl, limits, ½ dressing (2.5.99)'(pg, ok) {
     await pg.click('#logBtn'); await pg.click('#restBtn'); await pg.click('[data-r="cc"]'); await pg.waitForTimeout(150);
-    ok((await pg.$$('#gcBody .gcc')).length === 2, 'bowl + dressing listed');
-    await pg.click('[data-gc^="Colie Cafe Chicken Bowl"]'); await pg.click('[data-gc^="Colie Cafe Balsamic"]'); await pg.waitForTimeout(100);
-    ok(/340/.test(await txt(pg, '#gcTotal')), 'total 260 + 80 = 340 kcal');
+    ok((await pg.$$('#gcBody .gcc')).length === 11, '1 base + 1 protein + 3 sides + 5 toppings + 1 dressing');
+    await pg.click('[data-gc^="Colie Cafe Garden"]'); await pg.click('[data-gc^="Colie Cafe Slow"]'); await pg.click('#gcUse'); await pg.waitForTimeout(200);
+    ok(!(await store(pg, 'v3Log'))[DAY].some((x) => /^Colie Cafe/.test(x.name || '')), 'no side yet → not added');
+    for (const x of ['Edamame', 'Broccoli', 'Pickled', 'Sesame', 'Black Olive', 'Furikake', 'Seaweed', 'Ebiko']) await pg.click(`[data-gc^="Colie Cafe ${x}"]`);
+    await pg.click('[data-gc^="Colie Cafe Balsamic"]'); await pg.click('[data-gc^="Colie Cafe Balsamic"]'); await pg.waitForTimeout(100);
+    ok(/½/.test(await txt(pg, '[data-gc^="Colie Cafe Balsamic"]')) && /299/.test(await txt(pg, '#gcTotal')), 'dressing ½: 339 − 40 = 299 kcal');
     await pg.click('#gcUse'); await pg.waitForTimeout(1200);
     const e = (await store(pg, 'v3Log'))[DAY].find((x) => /^Colie Cafe/.test(x.name || ''));
-    ok(e && e.total.kcal === 340 && e.items.length === 2 && e.total.p === 37.5, 'logged as one entry, 340 kcal, P 37.5');
+    ok(e && e.name === 'Colie Cafe Slow-Cooked Chicken bowl' && e.total.kcal === 299 && e.items.length === 11, 'one entry, 11 items, 299 kcal');
+    ok(e.items.some((x) => x.item === 'Balsamic Orange (~25ml cup) ½' && x.kcal === 40 && x.amount === 12.5 && x.unit === 'ml'), 'dressing logged as ½ cup (12.5 ml)');
   },
   async 'label kcal kept: EU-style carbs without fibre (2.5.93)'(pg, ok) {
     await pg.click('#logBtn'); await pg.click('#mealText'); await pg.keyboard.type('cirio chickpeas 1 serving'); await pg.click('#addBtn'); await pg.waitForTimeout(1200);

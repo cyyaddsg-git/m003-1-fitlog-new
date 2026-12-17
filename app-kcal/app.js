@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.98';
+  const VERSION = '2.5.99';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1784,12 +1784,14 @@
         'Noodles: 50 ml of soup, ¼ of any dipping sauce, less oil, no meat or crispy pork skin; ~g = cooked noodles only.',
         'Single plate: ~g = cooked rice; less oil; ¼ of any dipping sauce; separable skin skipped (e.g. R18 chicken), crispy pork and catfish kept (R01-2, R02-1, R03-2, R19); seafood = three 25 g prawns; R17: skin and fat layer skipped, clinging gravy only.',
         'Soup (from a real order): 130 g skinless chicken thigh/leg, 60 g mushrooms, 100 ml broth; 90 g aromatics, tomato and chili not eaten.'], est: ['kcal', 'p', 'f', 'c', 'su', 'fb'] },
-    cc: { title: 'Colie Cafe*', intro: '*Estimated from a real order, for a healthy way of ordering and eating.', pre: 'Colie Cafe', add: 'Add', rows: true,
-      sections: [['Bowl', 'Bowls', 'on', 'greens base · real order'], ['Dressing', 'Dressing', 'on', 'on the side · tick if eaten']],
-      name: (picked) => 'Colie Cafe ' + picked.map((x) => x.label + (x.n > 1 ? ` ×${x.n}` : '')).join(' + '),
-      notes: ['Colie Cafe estimates (not published).',
-        'Chicken Bowl (from a real order, BYOB Regular): weighed 100 g slow-cooked chicken breast, 30 g broccoli, 30 g edamame; estimated ~60 g garden greens, ~30 g pickled purple cabbage, 1 tsp ebiko, ~2 g each sesame and furikake, a few black olive slices, seaweed flakes.',
-        'Balsamic orange dressing: the whole ~25 ml cup.'], est: ['kcal', 'p', 'f', 'c', 'su', 'fb'] },
+    // 2.5.99: Colie Cafe (Malaysia) — build-your-own bowl from the owner's real order (weighed: chicken, broccoli, edamame).
+    // A 5th section field gives the pick limits; 'half' = on → ½ → off (dressing on the side).
+    cc: { title: 'Colie Cafe*', intro: '*Estimated from a real order, for a healthy way of ordering and eating.', pre: 'Colie Cafe', add: 'Add bowl',
+      sections: [['Base', 'Base', 'one', '', { min: 1 }], ['Protein', 'Protein · pick 1', 'one', 'weighed', { min: 1 }], ['Side', 'Sides · pick 1–3', 'on', '', { min: 1, max: 3 }],
+        ['Topping', 'Toppings · up to 5', 'on', '', { max: 5 }], ['Dressing', 'Dressing · tap again for ½', 'half', 'on the side', { max: 1 }]],
+      name: (picked) => `Colie Cafe ${((picked.find((x) => x.sec === 'Protein') || {}).label || '').replace(/\s*\(.*$/, '')} bowl`.replace(/\s+/g, ' '),
+      notes: ['Colie Cafe estimates (not published), from a real order: chicken, broccoli and edamame weighed; greens, cabbage and toppings estimated from the photo.',
+        'Dressing: balsamic orange, ~25 ml cup (½ = half the cup).'], est: ['kcal', 'p', 'f', 'c', 'su', 'fb'] },
   };
   let menu = null; let menuPick = {}; let menuFrom = 'log'; // where ‹ goes back to
   const menuItems = (m, sec) => HOST_FOODS.filter((e) => e.cat === `${m.pre} - ${sec}`);
@@ -1799,7 +1801,7 @@
     $('#gcTitle').textContent = m.title; $('#gcUse').textContent = m.add;
     $('#gcBody').innerHTML = (m.intro ? `<div class="sfnote">${esc(m.intro)}</div>` : '') + m.sections.map(([sec, label, , note]) => `<div class="eyebrow">${esc(label)}${note ? `<span class="secnote"> · ${esc(note)}</span>` : ''}</div>
       <div class="gcchips${m.rows ? ' rows' : ''}">${menuItems(m, sec).map((e) => { const n = menuPick[e.item] || 0;
-        return `<button type="button" class="gcc${n ? ' on' : ''}" data-gc="${esc(e.item)}" data-sec="${esc(sec)}">${esc(menuName(m, e))}<small>${Math.round(e.kcal)}</small>${n > 1 ? `<i>×${n}</i>` : ''}</button>`; }).join('')}</div>`).join('');
+        return `<button type="button" class="gcc${n ? ' on' : ''}" data-gc="${esc(e.item)}" data-sec="${esc(sec)}">${esc(menuName(m, e))}<small>${Math.round(e.kcal * (n === 0.5 ? 0.5 : 1))}</small>${n > 1 ? `<i>×${n}</i>` : n === 0.5 ? '<i>½</i>' : ''}</button>`; }).join('')}</div>`).join('');
     const t = { kcal: 0, p: 0, f: 0, c: 0 }; let count = 0;
     m.sections.forEach(([sec]) => menuItems(m, sec).forEach((e) => { const n = menuPick[e.item] || 0; count += n; ['kcal', 'p', 'f', 'c'].forEach((k) => { t[k] += n * e[k]; }); }));
     $('#gcTotal').innerHTML = count ? `<b>${Math.round(t.kcal)}</b> kcal · P ${r1(t.p)} · F ${r1(t.f)} · C ${r1(t.c)}` : 'Tap to add';
@@ -1816,7 +1818,7 @@
     { id: 'sf', name: "Stuff'd", sub: 'Kebab, burrito, quesadilla, daily bowl', emoji: '🥙', open: () => openSF('rest') },
     { id: 'yk', name: 'Ya Kun', sub: 'Kopi, teh, Milo · drinks', emoji: '🫖', open: () => openYK('rest') },
     { id: 'kt', name: 'Krua Thai Mookata*', sub: 'Salads, BBQ, noodles, rice plates, soup · *estimated', emoji: '🌶️', open: () => openMenu('kt', 'rest') },
-    { id: 'cc', name: 'Colie Cafe*', sub: 'Build-your-own bowls · *estimated', emoji: '🥬', open: () => openMenu('cc', 'rest') }];
+    { id: 'cc', name: 'Colie Cafe*', sub: 'Build your own bowl · *estimated', emoji: '🥬', open: () => openMenu('cc', 'rest') }];
   $('#restBtn').addEventListener('click', () => {
     $('#restList').innerHTML = RESTAURANTS.map((r) => `<button class="frow" type="button" data-r="${r.id}"><span><b>${r.emoji} ${esc(r.name)}</b><small>${esc(r.sub)}</small></span><span class="plus1">›</span></button>`).join('');
     $('#logSheet').hidden = true; $('#restSheet').hidden = false;
@@ -1966,18 +1968,23 @@
   $('#gcBody').addEventListener('click', (e) => {
     const b = e.target.closest('[data-gc]'); if (!b) return; const k = b.dataset.gc; const n = menuPick[k] || 0;
     const sec = menu.sections.find(([x]) => x === b.dataset.sec); const how = (sec && sec[2]) || 'on';
+    const max = sec && sec[4] && sec[4].max; const inSec = () => menuItems(menu, sec[0]).filter((x) => menuPick[x.item]).length;
     if (how === 'one') { menuItems(menu, sec[0]).forEach((x) => { delete menuPick[x.item]; }); if (!n) menuPick[k] = 1; } // tap the picked one again to clear
+    else if (!n && max && inSec() >= max) { toast(`Up to ${max} · tap one to remove it first`); return; }
     else if (how === 'x2') menuPick[k] = (n + 1) % 3;
+    else if (how === 'half') menuPick[k] = n === 1 ? 0.5 : n ? 0 : 1; // 2.5.99: full → ½ → off
     else menuPick[k] = n ? 0 : 1;
     renderMenu();
   });
   // Add: published numbers, added up here — logged straight away, no AI call.
   $('#gcUse').addEventListener('click', () => {
     const m = menu; const items = []; const picked = []; const total = { kcal: 0, p: 0, f: 0, c: 0, su: 0, fb: 0 };
+    const short = m.sections.find(([sec, , , , lim]) => lim && lim.min && menuItems(m, sec).filter((e) => menuPick[e.item]).length < lim.min);
+    if (short) { toast(short[4].min === 1 && short[2] === 'one' ? `Pick a ${short[0].toLowerCase()}` : `Pick at least ${short[4].min} ${short[0].toLowerCase()}`); return; }
     m.sections.forEach(([sec]) => menuItems(m, sec).filter((e) => menuPick[e.item]).forEach((e) => {
-      const n = menuPick[e.item]; const label = menuName(m, e); picked.push({ label, n });
-      const w = parseSize(e.serving).w; const it = { item: label + (n > 1 ? ` ×${n}` : '') };
-      if (w) { it.amount = r1(w * n); it.unit = 'g'; }
+      const n = menuPick[e.item]; const label = menuName(m, e); picked.push({ label, n, sec });
+      const w = parseSize(e.serving).w; const it = { item: label + (n > 1 ? ` ×${n}` : n === 0.5 ? ' ½' : '') };
+      if (w) { it.amount = r1(w * n); it.unit = parseSize(e.serving).unit === 'ml' ? 'ml' : 'g'; }
       KEYS.forEach((k) => { it[k] = k === 'kcal' ? Math.round(e[k] * n) : r1(e[k] * n); total[k] += e[k] * n; });
       items.push(it);
     }));
