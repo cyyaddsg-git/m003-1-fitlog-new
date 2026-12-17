@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.100';
+  const VERSION = '2.5.101';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2400,6 +2400,8 @@
     return say('👍', 'teal', 'Nicely balanced so far', 'Nicely balanced', `${kLeft} · ${pNote}.`);
   }
   const n0 = (v) => Math.round(v).toLocaleString();
+  // Which kind of eat-out pick fits best: fat or carbs nearly used → lean / lighter-carb; protein behind → protein-rich.
+  const fr0 = (x) => (x.t.f && x.fr('f') >= 0.75 ? 'f' : x.t.c && x.fr('c') >= 0.8 ? 'c' : x.fr('p') < x.fr('kcal') - 0.1 ? 'p' : '');
   function renderNudge() {
     $('#recBtn').hidden = !recipesOn();
     const x = smartPlan(); const el = $('#nudge');
@@ -2462,8 +2464,40 @@
     const fixed = [...(x.B ? SNACKS.build : []), ...SNACKS.fine].map(estIdea).filter((o) => o.v.kcal <= cap && pr(o.v));
     return [...own.filter((o) => o.src === 'mine').slice(0, 1), ...(kind === 'p' ? own.filter((o) => o.src === 'lib').slice(0, 1) : []), ...fixed].slice(0, 3);
   }
+  // 2.5.101: the brief under the card — one protein idea, one fat swap, one eat-out pick; a different one each open.
+  // Protein foods as eaten (cooked), per 100 g|ml: [emoji, name, protein, kcal, fat, most in one go, unit].
+  const P_IDEAS = [['🦐', 'prawns', 24, 99, 0.3, 250], ['🐟', 'sliced fish', 23, 105, 1.2, 250], ['🥩', 'lean pork', 26, 143, 3.5, 200],
+    ['🍗', 'chicken breast', 30, 160, 3.6, 200], ['🥛', 'plain Greek yogurt (0% fat)', 10, 59, 0.4, 400], ['🥚', 'eggs', 12.6, 143, 9.5, 150],
+    ['🍳', 'egg whites', 11, 52, 0.2, 300], ['🫘', 'firm tofu', 15, 130, 8, 300], ['🫛', 'edamame', 12, 121, 5.2, 200], ['🧃', 'unsweetened soy milk', 3.3, 33, 1.8, 500, 'ml']];
+  const F_TIPS = [['clear soup', 'instead of curry or laksa', 'curry gravy alone can be 15–20 g'], ['skin off', 'chicken or duck', 'the skin holds most of the fat'],
+    ['dressing on the side', 'use half', 'saves about 4–7 g'], ['steamed or grilled', 'instead of fried', 'frying adds about 5–15 g'],
+    ['Kopi O or teh O', 'instead of with milk', 'condensed milk adds 3–5 g a cup'], ['less oil', 'when ordering a stir-fry', 'a ladle of oil is about 10 g']];
+  const rotGet = () => { try { return JSON.parse(localStorage.getItem('kcalRot') || '{}') || {}; } catch { return {}; } };
+  const rotSet = (o) => { try { localStorage.setItem('kcalRot', JSON.stringify(o)); } catch { /* private mode: no rotation memory */ } };
+  // From the one shown last time (or the next one, on a fresh open), the first that fits.
+  const rotPick = (n, last, step, fits) => { for (let k = 0; k < n; k++) { const i = (((last ?? -1) + step + k) % n + n) % n; if (fits(i)) return i; } return -1; };
+  function briefHtml(x, rot, step) {
+    const out = { html: '', rot: { ...rot } }; const R = x.R; const pLeft = Math.round(R.p); const fLeft = Math.round(R.f);
+    const rows = [];
+    if (pLeft > 5) {
+      const fit = (i) => { const [, , p, k, f, max] = P_IDEAS[i]; const a = Math.min(max, Math.max(50, Math.round(pLeft / p * 10) * 10));
+        return a * k / 100 <= x.left * 1.1 && a * f / 100 <= Math.max(R.f, 2) + 2; };
+      const i = rotPick(P_IDEAS.length, rot.p, step, fit);
+      if (i >= 0) { out.rot.p = i; const [ic, name, p, k, f, max, u = 'g'] = P_IDEAS[i];
+        const a = Math.min(max, Math.max(50, Math.round(pLeft / p * 10) * 10)); const got = Math.round(a * p / 100); const fat = a * f / 100;
+        const amt = name === 'eggs' ? `~${Math.round(a / 50)} eggs` : `~${a} ${u} ${esc(name)}`;
+        rows.push(['5', ic, `Protein ${pLeft} g to go · e.g. <span class="w">${amt}</span>`, `about ${Math.round(a * k / 100)} kcal · ${fat < 1 ? 'almost no fat' : `${r1(fat)} g fat`}${got < pLeft - 3 ? ` · covers ${got} g` : ''}`, 'Protein']); }
+    }
+    if (x.t.f) {
+      const i = rotPick(F_TIPS.length, rot.f, step, () => true); out.rot.f = i; const [b, rest, sub] = F_TIPS[i];
+      rows.push(['4', '🥑', `${fLeft >= 0 ? `Fat ${fLeft} g left` : `Fat ${-fLeft} g over`} · idea: <span class="w">${esc(b)}</span>, ${esc(rest)}`, esc(sub), 'Fat']);
+    }
+    if (rows.length) out.html = `<div class="nbr">${rows.map(([ft, ic, t, sub, lab]) => `<button class="nbrr" type="button" data-ft="${ft}"><span class="ic">${ic}</span><span><b>${t}</b><small>${sub}</small></span><span class="fl">${lab} ›</span></button>`).join('')}</div>`;
+    return out;
+  }
   let ideaView = [];
-  function openNext() {
+  function openNext(e) {
+    const fresh = !!(e && e.type === 'click' && e.currentTarget && e.currentTarget.id === 'nudge'); // a new open moves on; back from Healthy facts keeps what was shown
     const x = smartPlan(); if (!x) return;
     const T = x.t.kcal; const E = x.e.kcal; const W = Math.max(T, E) || 1; const pc = (v) => `${Math.max(0, (v / W) * 100).toFixed(1)}%`;
     const over = E > T; const okOver = x.B && E - T <= 300; // muscle build: a little over is on plan (not red)
@@ -2475,8 +2509,16 @@
     const row = (o) => { ideaView.push(o); const v = o.v;
       return `<button class="frow irow" type="button" data-idea="${ideaView.length - 1}"><span><b class="inm">${esc(o.name)}</b><small class="imt"><b>${Math.round(v.kcal)} kcal</b> · P ${Math.round(v.p)} · F ${Math.round(v.f)} · C ${Math.round(v.c)}</small><small class="int">${tag(o)}${o.ask ? `<em>${esc(o.ask)}</em>` : ''}</small></span><span class="plus1">＋</span></button>`; };
     const list = (title, l) => (l.length ? `<div class="eyebrow">${esc(title)}</div><div class="card flist">${l.map(row).join('')}</div>` : '');
+    const rot = rotGet(); const step = fresh ? 1 : 0; let brief = ''; let eo = '';
+    if (x.e.kcal > 0 && x.left > 50) {
+      const b = briefHtml(x, rot, step); brief = b.html; Object.assign(rot, b.rot);
+      const opts = mealIdeas(x, fr0(x)); // eat-out: one pick, a different one each open
+      if (opts.length) { const i = rotPick(opts.length, rot.eo, step, () => true); rot.eo = i; eo = list('Eat out options', [opts[i]]); }
+      rotSet(rot);
+    }
+    const more = list(x.ih, x.ideas ? x.ideas() : []) + list(x.sh, x.snacks ? x.snacks() : []);
     $('#nextBody').innerHTML = `<div class="nst ${x.tone}"><div class="nhd"><i>${x.ic}</i><b>${esc(x.head)}</b></div><p class="nsub">${esc(x.sub)}</p><div class="nbar">${bar}</div><div class="nlg">${lg}</div>${x.logBtn ? '<button class="btn primary" type="button" id="nextLog">Log a meal</button>' : ''}</div>`
-      + list(x.ih, x.ideas ? x.ideas() : []) + list(x.sh, x.snacks ? x.snacks() : [])
+      + brief + eo + (brief && more ? `<button class="nmore" type="button" id="nextMore">More ideas ›</button><div id="nextMoreL" hidden>${more}</div>` : more)
       + '<button class="ftile" type="button" id="factsBtn"><span><b>Healthy facts</b><small>Protein · Fat · Flours · Sugar · Berries · Vitamins</small><span class="ftem"><i>🍗</i><i>🥑</i><i>🌾</i><i>🍬</i><i>🫐</i><i>💊</i></span></span><em>›</em></button>'
       + '<div class="nfoot">No AI · from what\'s left today · nothing logged until you tap ＋</div>';
     closeSheets(); $('#nextSheet').hidden = false;
@@ -2485,6 +2527,8 @@
   $('#nextBody').addEventListener('click', (e) => {
     if (e.target.closest('#nextLog')) { closeSheets(); $('#logBtn').click(); return; }
     if (e.target.closest('#factsBtn')) { openFacts(); return; }
+    const fb = e.target.closest('.nbrr'); if (fb) { openFacts(+fb.dataset.ft); return; } // the brief links to its Healthy facts tab
+    if (e.target.closest('#nextMore')) { $('#nextMoreL').hidden = false; e.target.closest('#nextMore').remove(); return; }
     const b = e.target.closest('[data-idea]'); if (!b) return; const o = ideaView[+b.dataset.idea]; if (!o) return;
     if (o.food) { openAmount(o.food); return; } // amount sheet → basket → Log meal
     o.pick(); closeSheets(); renderAgain(); $('#suggest').hidden = true; $('#logSheet').hidden = false;
@@ -3014,7 +3058,7 @@
     ][factTab]();
     $('#factsBody').scrollTop = 0;
   }
-  function openFacts() { closeSheets(); renderFacts(); $('#factsSheet').hidden = false; }
+  function openFacts(tab) { if (Number.isInteger(tab)) factTab = tab; closeSheets(); renderFacts(); $('#factsSheet').hidden = false; }
   $('#factTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; factTab = +b.dataset.ft; renderFacts(); });
   $('#factsBack').addEventListener('click', openNext);
   $('#setTargetBtn').addEventListener('click', openProfile);

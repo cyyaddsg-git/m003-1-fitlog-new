@@ -850,3 +850,12 @@ button.cd2.pick { box-shadow: inset 0 0 0 2px #d99a00; background: #fff8e6; }
 
 /* 2.5.97: recipe weight after cooking */
 .rmk.ryld { margin-top: 8px; } .rmk #recYield { width: 72px; text-align: center; } .rmk.ryld small { font-size: .72rem; }
+
+/* 2.5.101: Smart suggestion brief: one protein idea, one fat swap (each links to its Healthy facts tab) */
+.nbr { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); padding: 2px 14px; margin-top: 12px; }
+.nbrr { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; font: inherit; color: var(--ink); }
+.nbrr:last-child { border-bottom: 0; } .nbrr .ic { font-size: 1.3rem; text-align: center; }
+.nbrr b { display: block; font-size: .92rem; line-height: 1.3; } .nbrr small { display: block; color: var(--muted); font-size: .76rem; margin-top: 2px; line-height: 1.35; }
+.nbrr .w { color: var(--accent); font-weight: 800; }
+.nbrr .fl { font-size: .72rem; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 99px; padding: 5px 9px; white-space: nowrap; }
+.nmore { display: block; width: 100%; text-align: center; color: var(--accent); font-weight: 650; font-size: .85rem; padding: 12px 0 4px; background: none; border: 0; }

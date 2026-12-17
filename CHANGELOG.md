@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.101
+agent: Claude
+change: Smart suggestion: under the card, a short brief: one protein idea sized to close the gap (prawns, fish, lean pork, chicken, Greek yogurt, eggs, egg whites, tofu, edamame, soy milk; only ones that fit the kcal and fat left), one fat swap tip, and "Eat out options" with one pick. Each open shows a different food, tip and pick (back from Healthy facts keeps them). Protein / Fat buttons open that Healthy facts tab. The older idea lists are under "More ideas".
+
 version: v2.5.100
 agent: Claude
 change: Healthy facts: tabs reordered Protein · Fat · Flours · Sugar · Berries · Vitamins (opens on Protein); "Meat" is now "Protein"; a line explains raw vs cooked (100 g cooked ≈ 130 g raw, cooked chicken breast ≈ 30 g protein per 100 g).
