@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.102';
+  const VERSION = '2.5.103';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2361,7 +2361,9 @@
     const last = day[day.length - 1]; const since = last ? (now - new Date(last.at)) / 36e5 : null;
     // Goal (2.5.73): fat loss keeps the original wording; maintain / muscle build get their own where it matters.
     const g = goalOn(dayKey()) || 'cut'; const B = g === 'build';
-    const x = { t, e, R, h, left, fr, g, B };
+    // 2.5.103: evening = 8 pm on, or dinner already logged (150+ kcal from 5 pm). Then no meal-sized ideas, only bites.
+    const eve = late || day.some((m) => hourOf(new Date(m.at)) >= 17 && num(m.total?.kcal) >= 150);
+    const x = { t, e, R, h, left, fr, g, B, eve };
     // 2.5.81: hint = the pill on Home; head + sub = the coloured card in the sheet. tone: amber watch · teal good / room · coral over.
     const say = (ic, tone, hint, head, sub, more = {}) => Object.assign(x, { ic, tone, hint, head, sub }, more);
     const ideas = (mode, ih) => ({ ideas: () => mealIdeas(x, mode), ih });
@@ -2437,11 +2439,11 @@
   }
   const dens = (v) => (v.kcal ? (v.p * 4) / v.kcal : 0); // share of kcal from protein
   // Meal ideas sized to what's left (not to a meal slot). mode: 'am' breakfast · 'f' lean · 'c' lighter carbs · 'p' protein-rich.
-  function mealIdeas(x, mode) {
+  function mealIdeas(x, mode, out) { // out (2.5.103): eat-out picks only, none of your own foods
     const pool = ideaPool(x.B); const today = new Set((log[dayKey()] || []).map((e) => String(e.name || '').trim().toLowerCase()));
     const hi = Math.min(x.left * 1.1 + 20, mode === 'am' ? (x.B ? 700 : 500) : (x.B ? 1000 : 750)); const lo = mode === 'am' ? 150 : Math.max(200, Math.min(hi * 0.45, 250));
     const T = Math.min(x.left, x.B ? 900 : 600) * 0.85; const R = x.R;
-    const ok = (o) => { const v = o.v; if (o.src === 'lib' || o.part || v.kcal < lo || v.kcal > hi || today.has(o.name.trim().toLowerCase())) return false;
+    const ok = (o) => { const v = o.v; if (o.src === 'lib' || o.part || (out && o.src === 'mine') || v.kcal < lo || v.kcal > hi || today.has(o.name.trim().toLowerCase())) return false;
       if (o.src !== 'mine' && v.f * 9 > v.kcal * (mode === 'am' ? 0.35 : 0.45)) return false; // nothing where fat is most of the kcal (morning: stricter)
       if (mode === 'am') return !!o.am;
       if (o.am && o.src !== 'mine') return false; // breakfast-only restaurant items stay in the morning
@@ -2469,6 +2471,7 @@
   const P_IDEAS = [['🦐', 'prawns', 24, 99, 0.3, 250], ['🐟', 'sliced fish', 23, 105, 1.2, 250], ['🥩', 'lean pork', 26, 143, 3.5, 200],
     ['🍗', 'chicken breast', 30, 160, 3.6, 200], ['🥛', 'plain Greek yogurt (0% fat)', 10, 59, 0.4, 400], ['🥚', 'eggs', 12.6, 143, 9.5, 150],
     ['🍳', 'egg whites', 11, 52, 0.2, 300], ['🫘', 'firm tofu', 15, 130, 8, 300], ['🫛', 'edamame', 12, 121, 5.2, 200], ['🧃', 'unsweetened soy milk', 3.3, 33, 1.8, 500, 'ml']];
+  const P_BITE = { 'plain Greek yogurt (0% fat)': 200, 'egg whites': 150, edamame: 100, 'unsweetened soy milk': 300 }; // 2.5.103: evening bites, with a bite-sized most
   const F_TIPS = [['clear soup', 'instead of curry or laksa', 'curry gravy alone can be 15–20 g'], ['skin off', 'chicken or duck', 'the skin holds most of the fat'],
     ['dressing on the side', 'use half', 'saves about 4–7 g'], ['steamed or grilled', 'instead of fried', 'frying adds about 5–15 g'],
     ['Kopi O or teh O', 'instead of with milk', 'condensed milk adds 3–5 g a cup'], ['less oil', 'when ordering a stir-fry', 'a ladle of oil is about 10 g']];
@@ -2480,15 +2483,17 @@
     const out = { html: '', rot: { ...rot } }; const R = x.R; const pLeft = Math.round(R.p); const fLeft = Math.round(R.f);
     const rows = [];
     if (pLeft > 5) {
-      const fit = (i) => { const [, , p, k, f, max] = P_IDEAS[i]; const a = Math.min(max, Math.max(50, Math.round(pLeft / p * 10) * 10));
-        return a * k / 100 <= x.left * 1.1 && a * f / 100 <= Math.max(R.f, 2) + 2; };
+      const most = (i) => (x.eve ? P_BITE[P_IDEAS[i][1]] || 0 : P_IDEAS[i][5]);
+      const amt0 = (i) => Math.min(most(i), Math.max(50, Math.round(pLeft / P_IDEAS[i][2] * 10) * 10));
+      const fit = (i) => { const [, , , k, f] = P_IDEAS[i]; const a = amt0(i);
+        return most(i) > 0 && a * k / 100 <= x.left * 1.1 && a * f / 100 <= Math.max(R.f, 2) + 2; };
       const i = rotPick(P_IDEAS.length, rot.p, step, fit);
-      if (i >= 0) { out.rot.p = i; const [ic, name, p, k, f, max, u = 'g'] = P_IDEAS[i];
-        const a = Math.min(max, Math.max(50, Math.round(pLeft / p * 10) * 10)); const got = Math.round(a * p / 100); const fat = a * f / 100;
+      if (i >= 0) { out.rot.p = i; const [ic, name, p, k, f, , u = 'g'] = P_IDEAS[i];
+        const a = amt0(i); const got = Math.round(a * p / 100); const fat = a * f / 100;
         const amt = name === 'eggs' ? `~${Math.round(a / 50)} eggs` : `~${a} ${u} ${esc(name)}`;
-        rows.push(['5', ic, `Protein ${pLeft} g to go · e.g. <span class="w">${amt}</span>`, `about ${Math.round(a * k / 100)} kcal · ${fat < 1 ? 'almost no fat' : `${r1(fat)} g fat`}${got < pLeft - 3 ? ` · covers ${got} g` : ''}`, 'Protein']); }
+        rows.push(['5', ic, `Protein ${pLeft} g to go · ${x.eve ? 'a bite:' : 'e.g.'} <span class="w">${amt}</span>`, `about ${Math.round(a * k / 100)} kcal · ${fat < 1 ? 'almost no fat' : `${r1(fat)} g fat`}${got < pLeft - 3 ? ` · covers ${got} g` : ''}`, 'Protein']); }
     }
-    if (x.t.f) {
+    if (x.t.f && !x.eve && x.fr('f') >= 0.75) { // 2.5.103: only when fat is what's tight, and a meal is still ahead
       const i = rotPick(F_TIPS.length, rot.f, step, () => true); out.rot.f = i; const [b, rest, sub] = F_TIPS[i];
       rows.push(['4', '🥑', `${fLeft >= 0 ? `Fat ${fLeft} g left` : `Fat ${-fLeft} g over`} · idea: <span class="w">${esc(b)}</span>, ${esc(rest)}`, esc(sub), 'Fat']);
     }
@@ -2510,9 +2515,10 @@
       return `<button class="frow irow" type="button" data-idea="${ideaView.length - 1}"><span><b class="inm">${esc(o.name)}</b><small class="imt"><b>${Math.round(v.kcal)} kcal</b> · P ${Math.round(v.p)} · F ${Math.round(v.f)} · C ${Math.round(v.c)}</small><small class="int">${tag(o)}${o.ask ? `<em>${esc(o.ask)}</em>` : ''}</small></span><span class="plus1">＋</span></button>`; };
     const list = (title, l) => (l.length ? `<div class="eyebrow">${esc(title)}</div><div class="card flist">${l.map(row).join('')}</div>` : '');
     const rot = rotGet(); const step = fresh ? 1 : 0; let brief = ''; let eo = '';
-    if (x.e.kcal > 0 && x.left > 50) {
+    if (x.e.kcal > 0 && x.left > 50 && !x.logBtn) {
       const b = briefHtml(x, rot, step); brief = b.html; Object.assign(rot, b.rot);
-      const opts = mealIdeas(x, fr0(x)); // eat-out: one pick, a different one each open
+      // eat-out: one restaurant pick, a different one each open; only while a meal is still ahead (2.5.103: not your own foods, not in the evening)
+      const opts = x.eve || x.left < 250 ? [] : mealIdeas(x, fr0(x), true);
       if (opts.length) { const i = rotPick(opts.length, rot.eo, step, () => true); rot.eo = i; eo = list('Eat out options', [opts[i]]); }
       rotSet(rot);
     }

@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.103
+agent: Claude
+change: Smart suggestion follows the day: the fat tip shows only when fat is what's tight (75%+ used) and a meal is still ahead. Eat out options show only before dinner (not from 8 pm or once a 150+ kcal meal is logged after 5 pm), only with 250+ kcal left, and only restaurant picks (not your own foods). In the evening the protein idea is a bite (Greek yogurt, egg whites, edamame, soy milk, bite-sized). No brief while asking you to log a meal.
+
 version: v2.5.102
 agent: Claude
 change: Healthy facts: Flours tab is now Carb: rice (cooked) and flours (almond, chickpea, oat, whole wheat, green banana, plain white), ranked cleanest first by carbs per 1 g fibre (10 : 1 or less = teal). Protein tab sorted by protein, most first. Fat tab gets a Fat column next to Sat fat (still sorted by sat fat).

@@ -227,6 +227,22 @@ const FLOWS = {
 };
 // Different times / goals: the Smart suggestion card must render without errors.
 const SCENES = [['cut', '07:30', 0], ['cut', '21:30', 1], ['build', '21:30', 1], ['maintain', '15:30', 1]];
+// 2.5.103: evening, dinner logged, protein done, fat not tight: light bites only (no fat tip, no eat-out, no own-food 'eat out').
+async function eveningCase(browser, srv) {
+  const D = DAY; const it = (kcal, p, f, c) => ({ item: 'x', kcal, p, f, c, su: 0, fb: 0 });
+  const ent = (id, hm, name, i) => ({ id, at: `${D}T${hm}:00+08:00`, name, items: [i], total: { ...i } });
+  const seed = richSeed(); seed.docs.v3Move = {};
+  seed.docs.v3Log = { [D]: [ent('a', '08:10', 'Breakfast', it(400, 40, 8, 40)), ent('b', '12:13', 'Shake', it(180, 34, 2, 14)), ent('c', '14:27', 'Pretzels', it(39, 1, 0, 8)), ent('d', '19:44', 'Pumpkin stir-fry', it(450, 38, 10, 50))] };
+  const { ctx, pg } = await openApp(browser, srv, { seed, time: `${D}T20:01:00+08:00` }); const fails = []; const ok = (c, w) => { if (!c) fails.push(w); };
+  try {
+    await pg.click('#nudge'); await pg.waitForTimeout(200); const t = await txt(pg, '#nextBody');
+    ok(/Most of today's room is used/.test(t) && /Light bites/.test(t), 'light bites card');
+    ok(!(await pg.$('#nextBody .nbrr')), 'no protein / fat brief');
+    ok(!/Eat out options/.test(t) && !(await pg.isVisible('#nextMore')), 'no eat-out pick, bites shown directly');
+  } catch (e) { fails.push('threw: ' + e.message.split('\n')[0]); }
+  if (pg.errs.length) fails.push(...new Set(pg.errs)); await ctx.close();
+  return { name: 'smart suggestion evening: light bites only (2.5.103)', fails };
+}
 module.exports = async function flows(browser, srv) {
   const out = [];
   for (const [name, fn] of Object.entries(FLOWS)) {
@@ -241,5 +257,6 @@ module.exports = async function flows(browser, srv) {
     try { if (await pg.isVisible('#nudge')) { await pg.click('#nudge'); await pg.waitForTimeout(200); if (!(await pg.isVisible('.nst'))) fails.push('no card'); } else fails.push('no nudge'); } catch (e) { fails.push('threw: ' + e.message.split('\n')[0]); }
     if (pg.errs.length) fails.push(...new Set(pg.errs)); out.push({ name: `smart suggestion ${goal} ${hm}${meals ? '' : ' (empty day)'}`, fails }); await ctx.close();
   }
+  out.push(await eveningCase(browser, srv));
   return out;
 };
