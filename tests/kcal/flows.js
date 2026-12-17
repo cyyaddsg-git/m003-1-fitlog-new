@@ -79,6 +79,15 @@ const FLOWS = {
     ok(e && e.total.kcal === 285 && e.items.length === 2, 'logged as one entry with 2 items, 285 kcal');
     ok(e.items.some((x) => /Chicken Wing/.test(x.item) && x.amount === 60 && x.unit === 'g'), 'wing logged with its 60 g weight');
   },
+  async 'Colie Cafe: chicken bowl + dressing → one entry (2.5.98)'(pg, ok) {
+    await pg.click('#logBtn'); await pg.click('#restBtn'); await pg.click('[data-r="cc"]'); await pg.waitForTimeout(150);
+    ok((await pg.$$('#gcBody .gcc')).length === 2, 'bowl + dressing listed');
+    await pg.click('[data-gc^="Colie Cafe Chicken Bowl"]'); await pg.click('[data-gc^="Colie Cafe Balsamic"]'); await pg.waitForTimeout(100);
+    ok(/340/.test(await txt(pg, '#gcTotal')), 'total 260 + 80 = 340 kcal');
+    await pg.click('#gcUse'); await pg.waitForTimeout(1200);
+    const e = (await store(pg, 'v3Log'))[DAY].find((x) => /^Colie Cafe/.test(x.name || ''));
+    ok(e && e.total.kcal === 340 && e.items.length === 2 && e.total.p === 37.5, 'logged as one entry, 340 kcal, P 37.5');
+  },
   async 'label kcal kept: EU-style carbs without fibre (2.5.93)'(pg, ok) {
     await pg.click('#logBtn'); await pg.click('#mealText'); await pg.keyboard.type('cirio chickpeas 1 serving'); await pg.click('#addBtn'); await pg.waitForTimeout(1200);
     const e = (await store(pg, 'v3Log'))[DAY].find((x) => /Cirio/.test(JSON.stringify(x.items)));

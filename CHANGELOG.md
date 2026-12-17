@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.98
+agent: Claude
+change: Restaurants: Colie Cafe* (estimated from a real order). Chicken Bowl (BYOB Regular, greens base; weighed 100 g slow-cooked chicken, 30 g broccoli, 30 g edamame) 260 kcal · P 37.5 · F 7.5 · C 12 · Su 4 · Fb 5; Balsamic Orange Dressing (~25 ml cup) 80 kcal, ticked separately.
+
 version: v2.5.97
 agent: Claude
 change: Recipes: optional "Total weight after cooking" (g); the recipe then shows grams per piece and Save to My foods stores "1 piece (45 g)", so the food can be logged by pieces or grams. Logged items from a food saved by the piece keep their count and can be edited by the piece (whole pieces above 1, quarters at 1 and below; grams per piece shown when known). Older items like "Blondies 2 pieces" are read from their name.

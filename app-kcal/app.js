@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.97';
+  const VERSION = '2.5.98';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1285,7 +1285,7 @@
     $('#mealText').value = head ? head + '; ' : '';
   }
   // 2.5.96: where a typed result comes from
-  const REST_CAT = /^(McDonald's|Ya Kun|Subway|Stuff'd|Grains & Co|Krua Thai|Starbucks) - /;
+  const REST_CAT = /^(McDonald's|Ya Kun|Subway|Stuff'd|Grains & Co|Krua Thai|Colie Cafe|Starbucks) - /;
   const srcTag = (f) => { const h = /^host-(\d+)$/.exec(f.id || ''); const cat = h ? String((HOST_FOODS[+h[1]] || {}).cat || '') : '';
     return !h ? '<i class="stag m">My food</i>' : REST_CAT.test(cat) ? '<i class="stag r">Restaurant</i>' : '<i class="stag">Library</i>'; };
   function renderSuggest() {
@@ -1784,6 +1784,12 @@
         'Noodles: 50 ml of soup, ¼ of any dipping sauce, less oil, no meat or crispy pork skin; ~g = cooked noodles only.',
         'Single plate: ~g = cooked rice; less oil; ¼ of any dipping sauce; separable skin skipped (e.g. R18 chicken), crispy pork and catfish kept (R01-2, R02-1, R03-2, R19); seafood = three 25 g prawns; R17: skin and fat layer skipped, clinging gravy only.',
         'Soup (from a real order): 130 g skinless chicken thigh/leg, 60 g mushrooms, 100 ml broth; 90 g aromatics, tomato and chili not eaten.'], est: ['kcal', 'p', 'f', 'c', 'su', 'fb'] },
+    cc: { title: 'Colie Cafe*', intro: '*Estimated from a real order, for a healthy way of ordering and eating.', pre: 'Colie Cafe', add: 'Add', rows: true,
+      sections: [['Bowl', 'Bowls', 'on', 'greens base · real order'], ['Dressing', 'Dressing', 'on', 'on the side · tick if eaten']],
+      name: (picked) => 'Colie Cafe ' + picked.map((x) => x.label + (x.n > 1 ? ` ×${x.n}` : '')).join(' + '),
+      notes: ['Colie Cafe estimates (not published).',
+        'Chicken Bowl (from a real order, BYOB Regular): weighed 100 g slow-cooked chicken breast, 30 g broccoli, 30 g edamame; estimated ~60 g garden greens, ~30 g pickled purple cabbage, 1 tsp ebiko, ~2 g each sesame and furikake, a few black olive slices, seaweed flakes.',
+        'Balsamic orange dressing: the whole ~25 ml cup.'], est: ['kcal', 'p', 'f', 'c', 'su', 'fb'] },
   };
   let menu = null; let menuPick = {}; let menuFrom = 'log'; // where ‹ goes back to
   const menuItems = (m, sec) => HOST_FOODS.filter((e) => e.cat === `${m.pre} - ${sec}`);
@@ -1809,7 +1815,8 @@
     { id: 'mc', name: "McDonald's", sub: 'Burgers, fries, drinks · all day', emoji: '🍟', open: () => openMC('rest') },
     { id: 'sf', name: "Stuff'd", sub: 'Kebab, burrito, quesadilla, daily bowl', emoji: '🥙', open: () => openSF('rest') },
     { id: 'yk', name: 'Ya Kun', sub: 'Kopi, teh, Milo · drinks', emoji: '🫖', open: () => openYK('rest') },
-    { id: 'kt', name: 'Krua Thai Mookata*', sub: 'Salads, BBQ, noodles, rice plates, soup · *estimated', emoji: '🌶️', open: () => openMenu('kt', 'rest') }];
+    { id: 'kt', name: 'Krua Thai Mookata*', sub: 'Salads, BBQ, noodles, rice plates, soup · *estimated', emoji: '🌶️', open: () => openMenu('kt', 'rest') },
+    { id: 'cc', name: 'Colie Cafe*', sub: 'Build-your-own bowls · *estimated', emoji: '🥬', open: () => openMenu('cc', 'rest') }];
   $('#restBtn').addEventListener('click', () => {
     $('#restList').innerHTML = RESTAURANTS.map((r) => `<button class="frow" type="button" data-r="${r.id}"><span><b>${r.emoji} ${esc(r.name)}</b><small>${esc(r.sub)}</small></span><span class="plus1">›</span></button>`).join('');
     $('#logSheet').hidden = true; $('#restSheet').hidden = false;
