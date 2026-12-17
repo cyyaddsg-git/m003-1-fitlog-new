@@ -62,6 +62,12 @@ const FLOWS = {
     const again = await pg.$$eval('#nextBody .nbrr', (r) => r.map((x) => x.textContent));
     ok(/sliced fish/.test(again[0]) && /skin off/.test(again[1]), 'next open: a different food and tip');
   },
+  async 'goal info card shows the healthy day guide (2.5.104)'(pg, ok) {
+    await pg.evaluate(() => { const b = document.querySelector('#infoBtn'); b.hidden = false; b.click(); }); await pg.waitForTimeout(200);
+    const t = await txt(pg, '#infoBody');
+    ok(/A healthy day · in order/.test(t) && (await pg.$$('#infoBody .hrow')).length === 5, 'five rows');
+    ok(/±10% of 1,310/.test(t) && /110 g or more/.test(t) && /29–36 g/.test(t) && /Fat left over\?/.test(t), 'numbers from your goal');
+  },
   async 'smart suggestion opens with a coloured card (2.5.81)'(pg, ok) {
     ok(await pg.isVisible('#nudge'), 'nudge visible'); await pg.click('#nudge'); await pg.waitForTimeout(200);
     ok(await pg.isVisible('.nst .nhd b') && (await txt(pg, '.nst .nsub')).length > 5, 'headline + short line');
