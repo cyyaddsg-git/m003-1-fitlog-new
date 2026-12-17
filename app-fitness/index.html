@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fitness Guide</title>
+<!-- FITNESS GUIDE APP — skeleton (2026-11-28). Its own page, independent of the Kcal app (spec/README.md).
+     Public content: no sign-in. Menu → workout page (clip, muscle map, steps, read aloud). -->
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fitness">
+<meta name="theme-color" content="#eef3fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a1020" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="app.css?v=3.0.0-s2">
+</head>
+<body>
+<main class="screen">
+
+  <section class="view" id="menu">
+    <div class="top">
+      <div><h1 class="title">Fitness Guide</h1><p class="sub">Anytime Fitness machines + barbell</p></div>
+    </div>
+    <div class="chips" id="equipChips" role="tablist" aria-label="Equipment"></div>
+    <div id="list" class="view"></div>
+  </section>
+
+  <section class="view" id="detail" hidden>
+    <button class="back" id="back" type="button">‹ All workouts</button>
+    <div class="top"><h1 class="title" id="dName"></h1><span class="badge" id="dEquip"></span></div>
+    <div class="clip card"><span>Movement clip<br><small>phase 2</small></span></div>
+    <div class="card muscles">
+      <svg class="body" viewBox="0 0 120 200" aria-hidden="true">
+        <!-- placeholder silhouette; real front/back muscle map in phase 2 -->
+        <circle cx="60" cy="20" r="14"/><rect x="38" y="38" width="44" height="66" rx="14"/>
+        <rect x="20" y="42" width="14" height="60" rx="7"/><rect x="86" y="42" width="14" height="60" rx="7"/>
+        <rect x="40" y="106" width="17" height="80" rx="8"/><rect x="63" y="106" width="17" height="80" rx="8"/>
+      </svg>
+      <div>
+        <div class="eyebrow">Primary</div><div id="dPrimary" class="mus"></div>
+        <div class="eyebrow">Secondary</div><div id="dSecondary" class="mus muted"></div>
+      </div>
+    </div>
+    <div class="eyebrow">How to</div>
+    <ol class="card steps" id="dSteps"></ol>
+    <div class="eyebrow">Tips</div>
+    <ul class="card tips" id="dTips"></ul>
+    <div class="speak">
+      <button class="btn primary" id="speakBtn" type="button">▶ Read aloud</button>
+      <button class="btn" id="rateBtn" type="button">1×</button>
+    </div>
+  </section>
+
+</main>
+<div class="toast" id="toast" hidden></div>
+<script src="guide-data.js?v=3.0.0-s2"></script>
+<script src="app.js?v=3.0.0-s2"></script>
+</body>
+</html>

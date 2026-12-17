@@ -1,0 +1,55 @@
+/* FITNESS GUIDE APP — phone-first (iPhone 15 Pro, 393 × 852). Power blue. No brand bar, no tab bar. */
+:root {
+  --bg: #eef3fb; --card: #fff; --ink: #0d1630; --muted: #56637f; --line: #dbe3f1;
+  --accent: #1747c9; --accent-ink: #fff; --accent-soft: #dfe7fb;
+  --shadow: 0 1px 2px rgba(13, 22, 48, .05), 0 6px 18px rgba(13, 22, 48, .06);
+  --r-card: 16px; --gap: 12px;
+  --f-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0a1020; --card: #121a2e; --ink: #e7ecf8; --muted: #97a3bf; --line: #212c47;
+    --accent: #5b8cff; --accent-ink: #08102a; --accent-soft: #18244a; color-scheme: dark;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 18px rgba(0, 0, 0, .25); }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--f-ui); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.muted { color: var(--muted); }
+
+.screen {
+  max-width: 560px; margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) max(16px, env(safe-area-inset-right, 0px))
+           calc(env(safe-area-inset-bottom, 0px) + 24px) max(16px, env(safe-area-inset-left, 0px));
+}
+.view { display: flex; flex-direction: column; gap: var(--gap); }
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 2px 2px 0; }
+.title { font-size: 2rem; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; margin: 0; }
+.sub { color: var(--muted); margin: 4px 0 0; font-size: .92rem; }
+.eyebrow { font-size: .74rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 4px 4px 0; }
+.card { background: var(--card); border-radius: var(--r-card); box-shadow: var(--shadow); padding: 14px 16px; }
+.badge { background: var(--accent-soft); color: var(--accent); font-size: .74rem; font-weight: 600; border-radius: 99px; padding: 3px 10px; white-space: nowrap; }
+.btn { border: 0; border-radius: 14px; min-height: 52px; padding: 0 18px; background: var(--card); box-shadow: var(--shadow); font-weight: 600; }
+.btn.primary { flex: 1; background: var(--accent); color: var(--accent-ink); }
+
+.chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px 4px; }
+.chip { border: 0; border-radius: 99px; padding: 8px 14px; min-height: 36px; background: var(--card); box-shadow: var(--shadow); font-weight: 600; font-size: .88rem; white-space: nowrap; }
+.chip[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.tile { border: 0; background: var(--card); border-radius: 14px; box-shadow: var(--shadow); padding: 0; text-align: left; overflow: hidden; display: flex; flex-direction: column; }
+.tile .thumb { aspect-ratio: 1; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 1.6rem; font-weight: 700; }
+.tile .nm { font-size: .8rem; font-weight: 600; line-height: 1.2; padding: 7px 8px 2px; min-height: 2.6em; }
+.tile .eq { font-size: .68rem; color: var(--muted); padding: 0 8px 8px; }
+
+.back { align-self: flex-start; border: 0; background: none; color: var(--accent); font-weight: 600; padding: 6px 0; min-height: 44px; }
+.clip { aspect-ratio: 16 / 10; display: grid; place-items: center; text-align: center; color: var(--muted); background: var(--accent-soft); }
+.muscles { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: center; }
+.body { width: 96px; fill: var(--accent-soft); }
+.mus { font-weight: 600; padding: 0 4px 6px; text-transform: capitalize; }
+.steps, .tips { margin: 0; padding-left: 34px; display: flex; flex-direction: column; gap: 8px; }
+.steps li.now { color: var(--accent); font-weight: 600; }
+.speak { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); display: flex; gap: 10px; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 80px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: .9rem; z-index: 30; max-width: 90vw; }

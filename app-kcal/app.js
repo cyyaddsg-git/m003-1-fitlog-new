@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.101';
+  const VERSION = '2.5.102';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2519,7 +2519,7 @@
     const more = list(x.ih, x.ideas ? x.ideas() : []) + list(x.sh, x.snacks ? x.snacks() : []);
     $('#nextBody').innerHTML = `<div class="nst ${x.tone}"><div class="nhd"><i>${x.ic}</i><b>${esc(x.head)}</b></div><p class="nsub">${esc(x.sub)}</p><div class="nbar">${bar}</div><div class="nlg">${lg}</div>${x.logBtn ? '<button class="btn primary" type="button" id="nextLog">Log a meal</button>' : ''}</div>`
       + brief + eo + (brief && more ? `<button class="nmore" type="button" id="nextMore">More ideas ›</button><div id="nextMoreL" hidden>${more}</div>` : more)
-      + '<button class="ftile" type="button" id="factsBtn"><span><b>Healthy facts</b><small>Protein · Fat · Flours · Sugar · Berries · Vitamins</small><span class="ftem"><i>🍗</i><i>🥑</i><i>🌾</i><i>🍬</i><i>🫐</i><i>💊</i></span></span><em>›</em></button>'
+      + '<button class="ftile" type="button" id="factsBtn"><span><b>Healthy facts</b><small>Protein · Fat · Carb · Sugar · Berries · Vitamins</small><span class="ftem"><i>🍗</i><i>🥑</i><i>🍚</i><i>🍬</i><i>🫐</i><i>💊</i></span></span><em>›</em></button>'
       + '<div class="nfoot">No AI · from what\'s left today · nothing logged until you tap ＋</div>';
     closeSheets(); $('#nextSheet').hidden = false;
   }
@@ -2986,8 +2986,13 @@
   // Flours: Foundation Foods (almond 2261420, oat whole grain 2261421). Berries: SR Legacy (171711, 167755, 173946);
   // anthocyanins: USDA Flavonoid Database 3.2 (sum of the six anthocyanidins). Vitamin stars: SR Legacy; % of FDA daily values.
   const FACTS = {
-    flours: { cols: ['kcal', 'Protein', 'Fat', 'Carbs', 'Fibre'], best: ['lo', 'hi', 'lo', 'lo', 'hi'], unit: ['', ' g', ' g', ' g', ' g'],
-      rows: [['🌰', 'Almond', [578, 26.2, 50.2, 16.2, 9.3]], ['🌾', 'Oat', [386, 13.2, 6.3, 69.9, 10.5]]] },
+    // Carb (2.5.102): [emoji, name, kcal, carbs, fibre, protein, fat] per 100 g. Rice cooked: SR Legacy brown long-grain 169704,
+    // white long-grain enriched 168878. Flours dry: almond + oat Foundation (2261420, 2261421), whole wheat Foundation 790085,
+    // chickpea (besan) SR 174288, plain white SR 169761. Green banana flour: no USDA record, a label (Branded 2387534), varies.
+    // Ranked by carb : fibre, lowest first (Harvard's 10:1 rule: 10 g carbs or less per 1 g fibre = whole, slow carb).
+    rice: [['🍚', 'Brown rice', 123, 25.6, 1.6, 2.7, 1.0], ['🍚', 'White rice', 130, 28.2, 0.4, 2.7, 0.3]],
+    flours: [['🌰', 'Almond', 578, 16.2, 9.3, 26.2, 50.2], ['🫘', 'Chickpea (besan)', 387, 57.8, 10.8, 22.4, 6.7], ['🌾', 'Oat', 386, 69.9, 10.5, 13.2, 6.3],
+      ['🌾', 'Whole wheat', 370, 71.2, 10.6, 15.1, 2.7], ['🍌', 'Green banana*', 333, 80, 10, 3.3, 0], ['🥖', 'Plain white', 364, 76.3, 2.7, 10.3, 1.0]],
     berries: { cols: ['kcal', 'Carbs', 'Fibre', 'Sugar', 'Protein'], best: ['lo', 'lo', 'hi', 'lo', 'hi'], unit: ['', ' g', ' g', ' g', ' g'],
       rows: [['blueberry', 'Blue', [57, 14.5, 2.4, 10, 0.7]], ['raspberry', 'Rasp', [52, 11.9, 6.5, 4.4, 1.2]], ['blackberry', 'Black', [43, 9.6, 5.3, 4.9, 1.4]]] },
     benefits: { cols: ['Vit C|immunity', 'Vit K|bones', 'Manganese|metabolism', 'Anthocyanin|antioxidant'], best: ['hi', 'hi', 'hi', 'hi'], unit: [' mg', ' µg', ' mg', ' mg'],
@@ -3009,13 +3014,14 @@
       [5, 'Dextrose', '~390', '100+', '0.7×', 'Raises blood sugar', 1]],
     // Fats (2.5.72), for high LDL: saturated fat per usual portion, USDA SR Legacy. Portion weights: oil tbsp 13.6 g, butter 14.2 g,
     // ghee 12.8 g, desiccated coconut 2 tbsp 10 g, coconut water 1 cup 240 g, egg 50 g. Day's limit 13 g (≈6% of 2,000 kcal, AHA).
-    // [name, portion, saturated fat g, cholesterol mg]
-    fats: [['Prawns', '100 g', 0.1, 161], ['Coconut water', '1 cup', 0.4, 0], ['Chicken breast, no skin', '100 g', 0.6, 73], ['Canola oil', '1 tbsp', 1.0, 0],
-      ['Tofu, firm', '100 g', 1.3, 0], ['Lean pork (tenderloin)', '100 g', 0.7, 65], ['Lean beef (eye of round)', '100 g', 1.0, 62], ['Egg', '1 egg', 1.6, 186], ['Olive oil', '1 tbsp', 1.9, 0],
-      ['Salmon', '100 g', 3.1, 55], ['Milk chocolate', '20 g', 3.7, 5], ['Chicken thigh, with skin', '100 g', 4.5, 98],
-      ['Dark chocolate 70–85%', '20 g', 4.9, 1], ['Desiccated coconut', '2 tbsp', 5.7, 0], ['Palm oil', '1 tbsp', 6.7, 0], ['Butter', '1 tbsp', 7.3, 31],
-      ['Beef mince, 20% fat', '100 g', 7.6, 71], ['Ghee', '1 tbsp', 7.7, 38], ['Coconut oil', '1 tbsp', 11.2, 0], ['Pork belly', '100 g', 19.3, 72],
-      ['Santan (coconut milk)', '100 ml', 21.1, 0]],
+    // [name, portion, saturated fat g, cholesterol mg, total fat g (2.5.102: SR Legacy, e.g. tofu 172475, thigh with skin 172385,
+    // eye of round 171761, coconut water 170174, dark chocolate 170273, desiccated coconut 170170, butter 173410, ghee 173412, santan 170172)]
+    fats: [['Prawns', '100 g', 0.1, 161, 0.5], ['Coconut water', '1 cup', 0.4, 0, 0.5], ['Chicken breast, no skin', '100 g', 0.6, 73, 2.6], ['Canola oil', '1 tbsp', 1.0, 0, 13.6],
+      ['Tofu, firm', '100 g', 1.3, 0, 8.7], ['Lean pork (tenderloin)', '100 g', 0.7, 65, 2.2], ['Lean beef (eye of round)', '100 g', 1.0, 62, 2.5], ['Egg', '1 egg', 1.6, 186, 4.8], ['Olive oil', '1 tbsp', 1.9, 0, 13.5],
+      ['Salmon', '100 g', 3.1, 55, 13.4], ['Milk chocolate', '20 g', 3.7, 5, 5.9], ['Chicken thigh, with skin', '100 g', 4.5, 98, 16.6],
+      ['Dark chocolate 70–85%', '20 g', 4.9, 1, 8.5], ['Desiccated coconut', '2 tbsp', 5.7, 0, 6.5], ['Palm oil', '1 tbsp', 6.7, 0, 13.6], ['Butter', '1 tbsp', 7.3, 31, 11.5],
+      ['Beef mince, 20% fat', '100 g', 7.6, 71, 20], ['Ghee', '1 tbsp', 7.7, 38, 12.7], ['Coconut oil', '1 tbsp', 11.2, 0, 13.6], ['Pork belly', '100 g', 19.3, 72, 53],
+      ['Santan (coconut milk)', '100 ml', 21.1, 0, 23.8]],
     // Meat & seafood (2.5.92): per 100 g raw, USDA SR Legacy (SR28): breast 05746, thigh meat 05096, pork tenderloin lean 10060,
     // pork belly 10005, beef top sirloin lean 23625, beef 80/20 ground 23572 (pork ground 10219 is about the same), lamb composite 17001,
     // farmed Atlantic salmon 15236, Atlantic mackerel 15046, shrimp 15270, squid 15175, octopus 15166.
@@ -3027,12 +3033,18 @@
         ['🦐', 'Prawn', [85, 20.1, 0.5, 0.1, 161]], ['🦑', 'Squid', [92, 15.6, 1.4, 0.4, 233]], ['🐙', 'Octopus', [82, 14.9, 1.0, 0.2, 48]]] },
   };
   const FACT_IMG = (k) => `/app-kcal/facts/${k}.jpg`;
-  let factTab = 5; // 2.5.100: tabs in order Protein · Fat · Flours · Sugar · Berries · Vitamins (data-ft = the page below)
+  let factTab = 5; // 2.5.100: tabs in order Protein · Fat · Carb (2.5.102) · Sugar · Berries · Vitamins (data-ft = the page below)
   function factTable(t, noKcal) { // noKcal (2.5.73): not fat loss, so lowest kcal isn't marked best
     const best = t.cols.map((_, j) => { if (noKcal && t.cols[j] === 'kcal') return NaN; const v = t.rows.map((r) => r[2][j]).filter((x) => typeof x === 'number'); return t.best[j] === 'hi' ? Math.max(...v) : Math.min(...v); });
     const pic = (k) => (!k ? '' : /^\p{Extended_Pictographic}/u.test(k) ? `<span class="fem">${k}</span>` : `<img src="${FACT_IMG(k)}" alt="" loading="lazy">`);
     const cell = (v, j) => (v == null ? '—' : typeof v === 'string' ? esc(v) : `${v.toLocaleString()}${t.unit[j]}`);
     return `<table class="ftab"><tr><th></th>${t.cols.map((c) => `<th>${c.split('|').map(esc).join('<br>')}</th>`).join('')}</tr>${t.rows.map((r) => `<tr><td><span class="fnm">${pic(r[0])}${esc(r[1])}</span></td>${r[2].map((v, j) => `<td${v === best[j] ? ' class="fb"' : ''}>${cell(v, j)}</td>`).join('')}</tr>`).join('')}</table>`;
+  }
+  function carbTable(rows) { // 2.5.102: ranked by carb : fibre, lowest (cleanest) first; 10:1 or less = teal
+    const ratio = (r) => r[3] / r[4];
+    return `<table class="ftab carbs"><tr><th></th><th>kcal</th><th>Carbs</th><th>Fibre</th><th>Protein</th><th>Carb :<br>fibre</th></tr>${rows.slice().sort((a, b) => ratio(a) - ratio(b)).map((r, i) => {
+      const x = ratio(r); const ok = x <= 10;
+      return `<tr><td><span class="fnm"><span class="rk${ok ? '' : ' bad'}">${i + 1}</span>${esc(r[1])}</span></td><td>${r[2]}</td><td>${r[3]} g</td><td>${r[4]} g</td><td>${r[5]} g</td><td class="${ok ? 'fb' : 'no'}">${Math.round(x)} : 1</td></tr>`; }).join('')}</table>`;
   }
   function renderFacts() {
     document.querySelectorAll('#factTabs button').forEach((b) => b.classList.toggle('on', +b.dataset.ft === factTab));
@@ -3040,7 +3052,9 @@
     const src = (s) => `<div class="fsrc">${s}</div>`;
     const cutNow = (goalOn(keyOf(new Date())) || 'cut') === 'cut';
     $('#factsBody').innerHTML = [
-      () => h('Almond flour vs oat flour', 'per 100 g') + `<div class="card">${factTable(FACTS.flours, !cutNow)}${src(cutNow ? 'Teal = better for a calorie-controlled day. Source: USDA FoodData Central.' : 'Teal = best per column. Source: USDA FoodData Central.')}</div>`,
+      () => h('Clean carb first', 'ranked by carbs per 1 g fibre · 10 : 1 or less = whole, slow carb')
+        + h('Rice', 'per 100 g cooked') + `<div class="card">${carbTable(FACTS.rice)}</div>`
+        + h('Flours', 'per 100 g dry') + `<div class="card">${carbTable(FACTS.flours)}${src('Fibre slows how fast carbs turn into blood sugar and keeps you full longer. Almond flour is mostly fat (50 g per 100 g): low carb, but high kcal. * Green banana flour: from a pack label, brands vary; rich in resistant starch, which acts like fibre. Rice: brown keeps the bran, white has it polished off.<br>Rule: Harvard School of Public Health (10:1 carb to fibre). Source: USDA FoodData Central.')}</div>`,
       () => h('Blueberry vs raspberry vs blackberry', 'per 100 g, fresh') + `<div class="card">${factTable(FACTS.berries, !cutNow)}</div>`
         + h('Benefits', '') + `<div class="card">${factTable(FACTS.benefits)}${src('Anthocyanins: the purple-blue pigments, measured antioxidants. Source: USDA.<br>Photos, Wikimedia Commons: Vaccinium corymbosum(01) (CC BY-SA 3.0); raspberries Dominique Lyon (CC0); blackberries Ivar Leidus (CC BY-SA 4.0).')}</div>`,
       () => h('Vitamin stars', 'best everyday food for each, per 100 g') + `<div class="vgrid">${FACTS.vitamins.map((v, i) => `<div class="vcard${i === 4 ? ' wide' : ''}"><img src="${FACT_IMG(v[1])}" alt="${esc(v[2])}" loading="lazy"><div><span class="vl">${v[0]}</span><b>${esc(v[2])}</b><p><em>${v[3]}</em> · ${v[4]}% of daily</p><small>${esc(v[5])}</small><small>${esc(v[6])}</small></div></div>`).join('')}</div>`
@@ -3050,11 +3064,11 @@
         + `<div class="card"><table class="ftab sweet"><tr><th></th><th>kcal</th><th>GI</th><th>Sweet</th><th>Watch</th></tr>${FACTS.sweet.map((r) => `<tr><td><span class="fnm"><span class="rk${r[6] ? ' bad' : ''}">${r[0]}</span>${esc(r[1])}</span></td><td${r[2] === 0 ? ' class="fb"' : ''}>${esc(String(r[2]))}</td><td class="${r[6] ? 'no' : 'fb'}">${esc(r[3])}</td><td>${esc(r[4])}</td><td class="wt${r[6] ? ' no' : ''}">${esc(r[5])}</td></tr>`).join('')}</table>`
         + src('Monk fruit and stevia: pure extract, equal rank. Dextrose / maltodextrin: filler in many "0 kcal" packets (under 5 kcal a packet rounds to 0). Erythritol: a 2023 study linked high blood levels to clotting, still debated. WHO 2023: no sweetener helps long-term weight loss.<br>Sources: USDA, FDA, WHO, University of Sydney GI database, Nature Medicine 2023.') + '</div>',
       () => h('Saturated fat · for high LDL', 'per usual portion · lowest first · bar: share of a day\'s limit (13 g)')
-        + `<div class="card"><table class="ftab fats"><tr><th></th><th>Sat fat</th><th>Day's limit</th><th>Chol.*</th></tr>${FACTS.fats.slice().sort((a, b) => a[2] - b[2]).map((r, i) => {
+        + `<div class="card"><table class="ftab fats"><tr><th></th><th>Fat</th><th>Sat fat</th><th>Of day</th><th>Chol.*<br>mg</th></tr>${FACTS.fats.slice().sort((a, b) => a[2] - b[2]).map((r, i) => {
           const pc = Math.round((r[2] / 13) * 100); const bad = pc > 50;
-          return `<tr><td><span class="fnm"><span class="rk${bad ? ' bad' : ''}">${i + 1}</span><span>${esc(r[0])}<small>${esc(r[1])}</small></span></span></td><td class="${bad ? 'no' : pc < 10 ? 'fb' : ''}">${r[2]} g</td><td><span class="fbar"><i class="${bad ? 'r' : ''}" style="width:${Math.min(pc, 100) * 0.42}px"></i><em>${pc}%</em></span></td><td>${r[3] ? r[3] + ' mg' : '0'}</td></tr>`; }).join('')}</table>`
+          return `<tr><td><span class="fnm"><span class="rk${bad ? ' bad' : ''}">${i + 1}</span><span>${esc(r[0])}<small>${esc(r[1])}</small></span></span></td><td class="ft">${r[4]} g</td><td class="${bad ? 'no' : pc < 10 ? 'fb' : ''}">${r[2]} g</td><td><span class="fbar"><i class="${bad ? 'r' : ''}" style="width:${Math.min(pc, 100) * 0.22}px"></i><em>${pc}%</em></span></td><td>${r[3]}</td></tr>`; }).join('')}</table>`
         + src('* Cholesterol in food does not directly become LDL. Saturated fat is the main thing that raises LDL: keep it under ~6% of kcal (13 g on 2,000 kcal). Chicken: the skin holds the fat. Egg white has none. Coconut and palm have no cholesterol but still raise LDL. Chocolate: look for cocoa butter, not vegetable fat. Processed meats: keep rare.<br>Sources: USDA, American Heart Association.') + '</div>',
-      () => h('Protein · meat &amp; seafood', 'per 100 g raw') + `<div class="card">${factTable(FACTS.meat, !cutNow)}${src('Cooked meat weighs about 25% less (water cooks out): 100 g cooked ≈ 130 g raw, so cooked chicken breast ≈ 30 g protein per 100 g. Teal = best per column. * Mince: pork or beef with ~20% fat, varies by shop. Chicken: no skin. Carbs left out: all are 0 (squid and octopus 2–3 g). Omega-3: salmon, mackerel. Iron: octopus, beef. For LDL, saturated fat matters more than cholesterol (see Fats). Source: USDA SR Legacy.')}</div>`,
+      () => h('Protein · meat &amp; seafood', 'per 100 g raw · most protein first') + `<div class="card">${factTable({ ...FACTS.meat, rows: FACTS.meat.rows.slice().sort((a, b) => b[2][1] - a[2][1]) }, !cutNow)}${src('Cooked meat weighs about 25% less (water cooks out): 100 g cooked ≈ 130 g raw, so cooked chicken breast ≈ 30 g protein per 100 g. Teal = best per column. * Mince: pork or beef with ~20% fat, varies by shop. Chicken: no skin. Carbs left out: all are 0 (squid and octopus 2–3 g). Omega-3: salmon, mackerel. Iron: octopus, beef. For LDL, saturated fat matters more than cholesterol (see Fats). Source: USDA SR Legacy.')}</div>`,
     ][factTab]();
     $('#factsBody').scrollTop = 0;
   }
