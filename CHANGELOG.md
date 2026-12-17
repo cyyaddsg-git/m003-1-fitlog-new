@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.104
+agent: Claude
+change: Goal info card (the i next to Daily target / Mode): new "A healthy day · in order" card with your numbers: calories ±10% (judge by the week), protein at goal or over (up to ~20% over is fine), fat between a floor (20% of kcal) and goal with low sat fat, fibre goal, carbs fill the rest (clean first, sugar under limit). Plus: being a little under is fine, big gaps aren't; leftover fat can go to clean carb within kcal (1 g fat ≈ 2¼ g carbs).
+
 version: v2.5.103
 agent: Claude
 change: Smart suggestion follows the day: the fat tip shows only when fat is what's tight (75%+ used) and a meal is still ahead. Eat out options show only before dinner (not from 8 pm or once a 150+ kcal meal is logged after 5 pm), only with 250+ kcal left, and only restaurant picks (not your own foods). In the evening the protein idea is a bite (Greek yogurt, egg whites, edamame, soy milk, bite-sized). No brief while asking you to log a meal.

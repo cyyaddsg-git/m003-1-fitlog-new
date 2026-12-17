@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.103';
+  const VERSION = '2.5.104';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1759,8 +1759,21 @@
             <b class="tM">Med</b><span>Light session or steady cardio</span><span>200–300</span>
             <b class="tL">Low</b><span>Rest or a walk</span><span>under 150</span></div></div>
       </div>
+      ${healthyDay(t)}
       <div class="card safe"><span class="ic">✓</span><span>Never below <b>${t.bmr.toLocaleString()} kcal</b> or <b>100 g</b> carbs<small>on any day, in any mode</small></span></div>`;
     $('#infoSheet').hidden = false;
+  }
+  // 2.5.104: how the numbers work together, in order of what matters most (fat floor: 20% of kcal).
+  function healthyDay(t) {
+    const floor = Math.round((t.kcal * 0.2) / 9); const row = (n, b, s, v) => `<div class="hrow"><span class="dot">${n}</span><span><b>${b}</b><small>${s}</small></span><em>${v}</em></div>`;
+    return `<div class="card"><h3>A healthy day · in order</h3>
+        ${row(1, 'Calories', 'judge by the week, not one day', `±10% of ${t.kcal.toLocaleString()}`)}
+        ${row(2, 'Protein', `over is good, up to ~${Math.round(t.p * 1.2)} g`, `${t.p} g or more`)}
+        ${row(3, 'Fat', 'under is fine, not below the low end · keep sat fat low', `${Math.min(floor, t.f)}–${t.f} g`)}
+        ${row(4, 'Fibre', 'fills you up, eases night cravings', `${t.fb || 25} g or more`)}
+        ${row(5, 'Carbs', `fill the rest, clean first${t.su ? ` · sugar under ${t.su} g` : ''}`, 'the rest')}
+        <ul class="cyc"><li><b>Under on kcal?</b> 5–10% is fine. Big gaps day after day bring muscle loss and night cravings.</li>
+          <li><b>Fat left over?</b> 1 g fat ≈ 2¼ g carbs: spend it on clean carb within your kcal. On Low days, veg or berries.</li></ul></div>`;
   }
   $('#modeInfo').addEventListener('click', () => openInfo(modeKey));
   $('#infoBtn').addEventListener('click', () => openInfo(keyOf(new Date())));
