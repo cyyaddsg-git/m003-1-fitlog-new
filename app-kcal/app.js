@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.99';
+  const VERSION = '2.5.100';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2477,7 +2477,7 @@
     const list = (title, l) => (l.length ? `<div class="eyebrow">${esc(title)}</div><div class="card flist">${l.map(row).join('')}</div>` : '');
     $('#nextBody').innerHTML = `<div class="nst ${x.tone}"><div class="nhd"><i>${x.ic}</i><b>${esc(x.head)}</b></div><p class="nsub">${esc(x.sub)}</p><div class="nbar">${bar}</div><div class="nlg">${lg}</div>${x.logBtn ? '<button class="btn primary" type="button" id="nextLog">Log a meal</button>' : ''}</div>`
       + list(x.ih, x.ideas ? x.ideas() : []) + list(x.sh, x.snacks ? x.snacks() : [])
-      + '<button class="ftile" type="button" id="factsBtn"><span><b>Healthy facts</b><small>Flours · Berries · Vitamins · Sugar · Fats</small><span class="ftem"><i>🌾</i><i>🫐</i><i>💊</i><i>🍬</i><i>🥑</i></span></span><em>›</em></button>'
+      + '<button class="ftile" type="button" id="factsBtn"><span><b>Healthy facts</b><small>Protein · Fat · Flours · Sugar · Berries · Vitamins</small><span class="ftem"><i>🍗</i><i>🥑</i><i>🌾</i><i>🍬</i><i>🫐</i><i>💊</i></span></span><em>›</em></button>'
       + '<div class="nfoot">No AI · from what\'s left today · nothing logged until you tap ＋</div>';
     closeSheets(); $('#nextSheet').hidden = false;
   }
@@ -2983,7 +2983,7 @@
         ['🦐', 'Prawn', [85, 20.1, 0.5, 0.1, 161]], ['🦑', 'Squid', [92, 15.6, 1.4, 0.4, 233]], ['🐙', 'Octopus', [82, 14.9, 1.0, 0.2, 48]]] },
   };
   const FACT_IMG = (k) => `/app-kcal/facts/${k}.jpg`;
-  let factTab = 0;
+  let factTab = 5; // 2.5.100: tabs in order Protein · Fat · Flours · Sugar · Berries · Vitamins (data-ft = the page below)
   function factTable(t, noKcal) { // noKcal (2.5.73): not fat loss, so lowest kcal isn't marked best
     const best = t.cols.map((_, j) => { if (noKcal && t.cols[j] === 'kcal') return NaN; const v = t.rows.map((r) => r[2][j]).filter((x) => typeof x === 'number'); return t.best[j] === 'hi' ? Math.max(...v) : Math.min(...v); });
     const pic = (k) => (!k ? '' : /^\p{Extended_Pictographic}/u.test(k) ? `<span class="fem">${k}</span>` : `<img src="${FACT_IMG(k)}" alt="" loading="lazy">`);
@@ -2991,7 +2991,7 @@
     return `<table class="ftab"><tr><th></th>${t.cols.map((c) => `<th>${c.split('|').map(esc).join('<br>')}</th>`).join('')}</tr>${t.rows.map((r) => `<tr><td><span class="fnm">${pic(r[0])}${esc(r[1])}</span></td>${r[2].map((v, j) => `<td${v === best[j] ? ' class="fb"' : ''}>${cell(v, j)}</td>`).join('')}</tr>`).join('')}</table>`;
   }
   function renderFacts() {
-    document.querySelectorAll('#factTabs button').forEach((b, i) => b.classList.toggle('on', i === factTab));
+    document.querySelectorAll('#factTabs button').forEach((b) => b.classList.toggle('on', +b.dataset.ft === factTab));
     const h = (t, s) => `<div class="fhd">${t}<small>${s}</small></div>`;
     const src = (s) => `<div class="fsrc">${s}</div>`;
     const cutNow = (goalOn(keyOf(new Date())) || 'cut') === 'cut';
@@ -3010,7 +3010,7 @@
           const pc = Math.round((r[2] / 13) * 100); const bad = pc > 50;
           return `<tr><td><span class="fnm"><span class="rk${bad ? ' bad' : ''}">${i + 1}</span><span>${esc(r[0])}<small>${esc(r[1])}</small></span></span></td><td class="${bad ? 'no' : pc < 10 ? 'fb' : ''}">${r[2]} g</td><td><span class="fbar"><i class="${bad ? 'r' : ''}" style="width:${Math.min(pc, 100) * 0.42}px"></i><em>${pc}%</em></span></td><td>${r[3] ? r[3] + ' mg' : '0'}</td></tr>`; }).join('')}</table>`
         + src('* Cholesterol in food does not directly become LDL. Saturated fat is the main thing that raises LDL: keep it under ~6% of kcal (13 g on 2,000 kcal). Chicken: the skin holds the fat. Egg white has none. Coconut and palm have no cholesterol but still raise LDL. Chocolate: look for cocoa butter, not vegetable fat. Processed meats: keep rare.<br>Sources: USDA, American Heart Association.') + '</div>',
-      () => h('Meat &amp; seafood', 'per 100 g raw') + `<div class="card">${factTable(FACTS.meat, !cutNow)}${src('Teal = best per column. * Mince: pork or beef with ~20% fat, varies by shop. Chicken: no skin. Carbs left out: all are 0 (squid and octopus 2–3 g). Omega-3: salmon, mackerel. Iron: octopus, beef. For LDL, saturated fat matters more than cholesterol (see Fats). Source: USDA SR Legacy.')}</div>`,
+      () => h('Protein · meat &amp; seafood', 'per 100 g raw') + `<div class="card">${factTable(FACTS.meat, !cutNow)}${src('Cooked meat weighs about 25% less (water cooks out): 100 g cooked ≈ 130 g raw, so cooked chicken breast ≈ 30 g protein per 100 g. Teal = best per column. * Mince: pork or beef with ~20% fat, varies by shop. Chicken: no skin. Carbs left out: all are 0 (squid and octopus 2–3 g). Omega-3: salmon, mackerel. Iron: octopus, beef. For LDL, saturated fat matters more than cholesterol (see Fats). Source: USDA SR Legacy.')}</div>`,
     ][factTab]();
     $('#factsBody').scrollTop = 0;
   }

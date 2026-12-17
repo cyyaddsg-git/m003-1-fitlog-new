@@ -54,6 +54,8 @@ const FLOWS = {
     await pg.click('#factsBtn'); await pg.waitForTimeout(200); ok(await pg.isVisible('#factsSheet'), 'Healthy facts opens');
     for (let i = 0; i < 6; i++) { await pg.click(`#factTabs [data-ft="${i}"]`); await pg.waitForTimeout(80); ok((await pg.$$('#factsBody .card, #factsBody .vcard')).length > 0, `facts tab ${i} renders`); }
     ok((await pg.$$('#factsBody .ftab tr')).length === 13, 'Meat tab: 12 meats + header (2.5.92)');
+    ok((await pg.$$eval('#factTabs button', (b) => b.map((x) => x.textContent).join(' '))) === 'Protein Fat Flours Sugar Berries Vitamins', 'tab order (2.5.100)');
+    ok(/100 g cooked ≈ 130 g raw/.test(await txt(pg, '#factsBody')), 'raw vs cooked line');
   },
   async 'restaurants open and come back'(pg, ok) {
     await pg.click('#logBtn'); await pg.click('#restBtn'); await pg.waitForTimeout(150);
