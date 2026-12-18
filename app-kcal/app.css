@@ -869,3 +869,23 @@ button.cd2.pick { box-shadow: inset 0 0 0 2px #d99a00; background: #fff8e6; }
 .hrow:first-of-type { padding-top: 0; } .hrow small { display: block; color: var(--muted); font-size: .76rem; line-height: 1.3; }
 .hrow em { font-style: normal; font-weight: 800; font-size: .84rem; color: var(--accent); text-align: right; white-space: nowrap; }
 .ftab.carbs tr.cfat td { background: #fbf7ee; } .ftab.carbs .cfat .fnm small { display: block; font-weight: 600; color: var(--bad); font-size: .64rem; }
+/* 2.5.105: Healthy facts, 3 checks per row */
+.cstory { display: flex; gap: 8px; align-items: center; background: var(--card); border-radius: 14px; padding: 10px 12px; font-size: .8rem; line-height: 1.35; margin: 0 0 10px; box-shadow: var(--shadow); }
+.cstory i { font-style: normal; font-size: 1.2rem; }
+.ftab.ck td { white-space: normal; text-align: center; padding: 8px 2px; }
+.ftab.ck th { text-align: center; } .ftab.ck th:first-child, .ftab.ck td:first-child { text-align: left; }
+.cnm { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: .84rem; line-height: 1.15; }
+.cnm img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; } .cnm .fem { font-size: 1rem; }
+.cnm small { font-weight: 500; color: var(--muted); font-size: .68rem; }
+.cnum { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; font-size: .67rem; color: var(--muted); margin-top: 3px; line-height: 1.3; }
+.cnum b { color: var(--ink); font-weight: 700; } .cnum b.hi { color: var(--hero-a); } .cnum b.bad { color: var(--bad); }
+.cfb { display: inline-flex; height: 7px; border-radius: 4px; overflow: hidden; background: #5cbfb9; } .cfb i { display: block; background: #f08c88; }
+.ftab.ck td.ckk { font-weight: 800; font-size: .86rem; }
+.cv { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-weight: 900; font-size: .78rem; }
+.cv.ok { background: var(--accent-soft); color: #08635f; } .cv.mid { background: #f1f1ee; color: #8a8a80; } .cv.no { background: #fde9e8; color: var(--bad); }
+.ftab.ck td.cna { color: #b9c4c2; font-size: .7rem; }
+.crules { margin-top: 8px; font-size: .66rem; color: var(--muted); }
+.clg { display: flex; gap: 12px; margin-bottom: 6px; } .cfl { display: inline-flex; gap: 4px; align-items: center; }
+.cfl i { display: inline-block; width: 14px; height: 7px; border-radius: 3px; background: #5cbfb9; } .cfl i.s { background: #f08c88; }
+.crules table { width: 100%; border-collapse: collapse; } .crules td { padding: 4px 2px; border-top: 1px solid var(--line); vertical-align: top; }
+.crules td:first-child { font-weight: 800; color: var(--ink); white-space: nowrap; padding-right: 8px; }

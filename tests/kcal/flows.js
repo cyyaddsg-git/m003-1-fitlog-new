@@ -73,8 +73,18 @@ const FLOWS = {
     ok(await pg.isVisible('.nst .nhd b') && (await txt(pg, '.nst .nsub')).length > 5, 'headline + short line');
     await pg.click('#factsBtn'); await pg.waitForTimeout(200); ok(await pg.isVisible('#factsSheet'), 'Healthy facts opens');
     for (let i = 0; i < 6; i++) { await pg.click(`#factTabs [data-ft="${i}"]`); await pg.waitForTimeout(80); ok((await pg.$$('#factsBody .card, #factsBody .vcard')).length > 0, `facts tab ${i} renders`); }
-    ok((await pg.$$('#factsBody .ftab tr')).length === 13, 'Meat tab: 12 meats + header (2.5.92)');
-    ok((await pg.$$eval('#factTabs button', (b) => b.map((x) => x.textContent).join(' '))) === 'Protein Fat Carb Sugar Berries Vitamins', 'tab order (2.5.100)');
+    ok((await pg.$$('#factsBody .ftab.ck tr')).length === 16, 'Protein tab: 15 foods + header (2.5.105)');
+    ok((await pg.$$eval('#factTabs button', (b) => b.map((x) => x.textContent).join(' '))) === 'Protein Oils Grains Sugars Fruit Vitamins', 'tab order (2.5.105)');
+    ok((await pg.$$eval('#factsBody .ftab.ck tr', (r) => r.slice(1, 4).map((x) => x.querySelector('.cnm > span:last-child').textContent.trim()))).join('|') === 'Chicken breast no skin|Pork lean tenderloin|Prawn', 'Protein: most ✓ first');
+    const row = async (n) => pg.$$eval('#factsBody .ftab.ck tr', (r, n) => { const x = r.find((y) => y.querySelector('.cnm')?.textContent.includes(n)); return x ? [...x.querySelectorAll('td')].slice(2).map((d) => d.textContent.trim()).join(' ') : ''; }, n);
+    ok((await row('Pork belly')) === '! ! n/a', 'pork belly: ! fat loss, ! LDL, n/a sugar');
+    await pg.click('#factTabs [data-ft="0"]'); await pg.waitForTimeout(80);
+    ok((await row('Almond')) === '! ✓ ✓' && (await row('Chickpea')) === '✓ ✓ ✓' && (await row('Plain white')) === '! ✓ !', 'flours: almond is kcal-dense, chickpea passes all');
+    await pg.click('#factTabs [data-ft="4"]'); await pg.waitForTimeout(80);
+    ok((await row('Olive')) === '! ✓ n/a' && (await row('Coconut oil')) === '! ! n/a' && /Hidden sat fat/.test(await txt(pg, '#factsBody')), 'oils: olive ✓ LDL, coconut !, hidden sat fat list kept');
+    await pg.click('#factTabs [data-ft="3"]'); await pg.waitForTimeout(80);
+    ok((await row('Allulose')) === '✓ ✓ ✓' && (await row('Coconut sugar')) === '! ✓ !', 'sugars: coconut sugar is still sugar');
+    await pg.click('#factTabs [data-ft="5"]'); await pg.waitForTimeout(80);
     ok(/100 g cooked ≈ 130 g raw/.test(await txt(pg, '#factsBody')), 'raw vs cooked line');
   },
   async 'restaurants open and come back'(pg, ok) {
