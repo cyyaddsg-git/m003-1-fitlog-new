@@ -3060,10 +3060,11 @@
     return `<table class="ftab"><tr><th></th>${t.cols.map((c) => `<th>${c.split('|').map(esc).join('<br>')}</th>`).join('')}</tr>${t.rows.map((r) => `<tr><td><span class="fnm">${pic(r[0])}${esc(r[1])}</span></td>${r[2].map((v, j) => `<td${v === best[j] ? ' class="fb"' : ''}>${cell(v, j)}</td>`).join('')}</tr>`).join('')}</table>`;
   }
   function carbTable(rows) { // 2.5.102: ranked by carb : fibre, lowest (cleanest) first; 10:1 or less = teal
-    const ratio = (r) => r[3] / r[4];
-    return `<table class="ftab carbs"><tr><th></th><th>kcal</th><th>Carbs</th><th>Fibre</th><th>Protein</th><th>Carb :<br>fibre</th></tr>${rows.slice().sort((a, b) => ratio(a) - ratio(b)).map((r, i) => {
+    const ratio = (r) => r[3] / r[4]; const fatty = (r) => r[6] * 9 > r[2] * 0.5; // 2.5.105: over half the kcal from fat = a fat, not a carb: not ranked, listed last
+    const ranked = rows.filter((r) => !fatty(r)).sort((a, b) => ratio(a) - ratio(b));
+    return `<table class="ftab carbs"><tr><th></th><th>kcal</th><th>Carbs</th><th>Fibre</th><th>Protein</th><th>Carb :<br>fibre</th></tr>${ranked.map((r, i) => {
       const x = ratio(r); const ok = x <= 10;
-      return `<tr><td><span class="fnm"><span class="rk${ok ? '' : ' bad'}">${i + 1}</span>${esc(r[1])}</span></td><td>${r[2]}</td><td>${r[3]} g</td><td>${r[4]} g</td><td>${r[5]} g</td><td class="${ok ? 'fb' : 'no'}">${Math.round(x)} : 1</td></tr>`; }).join('')}</table>`;
+      return `<tr><td><span class="fnm"><span class="rk${ok ? '' : ' bad'}">${i + 1}</span>${esc(r[1])}</span></td><td>${r[2]}</td><td>${r[3]} g</td><td>${r[4]} g</td><td>${r[5]} g</td><td class="${ok ? 'fb' : 'no'}">${Math.round(x)} : 1</td></tr>`; }).join('')}${rows.filter(fatty).map((r) => `<tr class="cfat"><td><span class="fnm"><span class="rk">–</span><span>${esc(r[1])}<small>not a carb: ${Math.round(r[6])} g fat</small></span></span></td><td class="no">${r[2]}</td><td>${r[3]} g</td><td>${r[4]} g</td><td>${r[5]} g</td><td class="no">fat</td></tr>`).join('')}</table>`;
   }
   function renderFacts() {
     document.querySelectorAll('#factTabs button').forEach((b) => b.classList.toggle('on', +b.dataset.ft === factTab));
@@ -3073,7 +3074,7 @@
     $('#factsBody').innerHTML = [
       () => h('Clean carb first', 'ranked by carbs per 1 g fibre · 10 : 1 or less = whole, slow carb')
         + h('Rice', 'per 100 g cooked') + `<div class="card">${carbTable(FACTS.rice)}</div>`
-        + h('Flours', 'per 100 g dry') + `<div class="card">${carbTable(FACTS.flours)}${src('Fibre slows how fast carbs turn into blood sugar and keeps you full longer. Almond flour is mostly fat (50 g per 100 g): low carb, but high kcal. * Green banana flour: from a pack label, brands vary; rich in resistant starch, which acts like fibre. Rice: brown keeps the bran, white has it polished off.<br>Rule: Harvard School of Public Health (10:1 carb to fibre). Source: USDA FoodData Central.')}</div>`,
+        + h('Flours', 'per 100 g dry') + `<div class="card">${carbTable(FACTS.flours)}${src('Fibre slows how fast carbs turn into blood sugar and keeps you full longer. Almond flour is not ranked: about 80% of its kcal is fat (50 g per 100 g), so it counts as a fat, not a clean carb. Fine as a low-carb swap in small amounts. * Green banana flour: from a pack label, brands vary; rich in resistant starch, which acts like fibre. Rice: brown keeps the bran, white has it polished off.<br>Rule: Harvard School of Public Health (10:1 carb to fibre). Source: USDA FoodData Central.')}</div>`,
       () => h('Blueberry vs raspberry vs blackberry', 'per 100 g, fresh') + `<div class="card">${factTable(FACTS.berries, !cutNow)}</div>`
         + h('Benefits', '') + `<div class="card">${factTable(FACTS.benefits)}${src('Anthocyanins: the purple-blue pigments, measured antioxidants. Source: USDA.<br>Photos, Wikimedia Commons: Vaccinium corymbosum(01) (CC BY-SA 3.0); raspberries Dominique Lyon (CC0); blackberries Ivar Leidus (CC BY-SA 4.0).')}</div>`,
       () => h('Vitamin stars', 'best everyday food for each, per 100 g') + `<div class="vgrid">${FACTS.vitamins.map((v, i) => `<div class="vcard${i === 4 ? ' wide' : ''}"><img src="${FACT_IMG(v[1])}" alt="${esc(v[2])}" loading="lazy"><div><span class="vl">${v[0]}</span><b>${esc(v[2])}</b><p><em>${v[3]}</em> · ${v[4]}% of daily</p><small>${esc(v[5])}</small><small>${esc(v[6])}</small></div></div>`).join('')}</div>`

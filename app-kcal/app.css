@@ -868,3 +868,4 @@ button.cd2.pick { box-shadow: inset 0 0 0 2px #d99a00; background: #fff8e6; }
 .hrow { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .hrow:first-of-type { padding-top: 0; } .hrow small { display: block; color: var(--muted); font-size: .76rem; line-height: 1.3; }
 .hrow em { font-style: normal; font-weight: 800; font-size: .84rem; color: var(--accent); text-align: right; white-space: nowrap; }
+.ftab.carbs tr.cfat td { background: #fbf7ee; } .ftab.carbs .cfat .fnm small { display: block; font-weight: 600; color: var(--bad); font-size: .64rem; }
