@@ -80,6 +80,16 @@ const FLOWS = {
     const m = (await store(pg, 'v3Log'))[DAY].find((e) => e.name === 'Subway Wondersub');
     ok(m && m.total.kcal === 217 && !m.items.some((i) => /Bread|Wrap/.test(i.item)), 'logged without bread');
   },
+  async 'Subway cookies à la carte (2.5.107)'(pg, ok) {
+    await pg.click('#logBtn'); await pg.click('#restBtn'); await pg.click('[data-r="sw"]'); await pg.waitForTimeout(150);
+    await pg.click('[data-swm="ck"]'); await pg.waitForTimeout(100);
+    ok((await pg.$$('[data-swk]')).length === 5 && (await pg.isDisabled('#swUse')), 'five cookies, nothing picked yet');
+    await pg.click('[data-swk="Chocolate Chip Cookie"]'); await pg.click('[data-swk="Chocolate Chip Cookie"]'); await pg.click('[data-swk="Raspberry Cheesecake Cookie"]'); await pg.waitForTimeout(100);
+    ok(/^660 kcal/.test(await txt(pg, '#swTotal')), '2 chocolate chip + 1 raspberry = 660 kcal');
+    await pg.click('#swUse'); await pg.waitForTimeout(1200);
+    const m = (await store(pg, 'v3Log'))[DAY].find((e) => e.name === 'Subway cookies ×3');
+    ok(m && m.total.kcal === 660 && m.items.length === 2, 'logged as one entry');
+  },
   async 'smart suggestion opens with a coloured card (2.5.81)'(pg, ok) {
     ok(await pg.isVisible('#nudge'), 'nudge visible'); await pg.click('#nudge'); await pg.waitForTimeout(200);
     ok(await pg.isVisible('.nst .nhd b') && (await txt(pg, '.nst .nsub')).length > 5, 'headline + short line');

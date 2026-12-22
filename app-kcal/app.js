@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.106';
+  const VERSION = '2.5.107';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -1825,7 +1825,7 @@
   const openGC = (from) => openMenu('gc', from);
   // Restaurants: each one opens its own menu builder.
   const RESTAURANTS = [{ id: 'gc', name: 'Grains & Co', sub: 'Custom bowl', emoji: '🥗', open: () => openMenu('gc', 'rest') },
-    { id: 'sw', name: 'Subway', sub: 'Subs, wraps · breakfast', emoji: '🥖', open: () => openSW('rest') },
+    { id: 'sw', name: 'Subway', sub: 'Subs, wraps · breakfast · cookies', emoji: '🥖', open: () => openSW('rest') },
     { id: 'sb', name: 'Starbucks', sub: 'Breakfast, bakery, pies, cakes', emoji: '☕', open: () => openMenu('sb', 'rest') },
     { id: 'mc', name: "McDonald's", sub: 'Burgers, fries, drinks · all day', emoji: '🍟', open: () => openMC('rest') },
     { id: 'sf', name: "Stuff'd", sub: 'Kebab, burrito, quesadilla, daily bowl', emoji: '🥙', open: () => openSF('rest') },
@@ -2073,13 +2073,28 @@
     return { items: out, total, s };
   }
   const swDefault = (s) => ({ cheese: s.ch, sauces: new Set(s.sa), veg: new Set(s.veg), bread: s.br });
+  // 2.5.107: Cookies, à la carte (Subway Singapore Aug 2026 guide; Cookie & Cream from its Oct 2025 product guide). Tap adds one, up to 3, then off.
+  function ckRows(b) {
+    const items = swList('Cookie').filter((k) => b.ck[k]).map((k) => { const e = SW[k]; const n = b.ck[k]; const it = { item: k + (n > 1 ? ` ×${n}` : ''), amount: 45 * n, unit: 'g' };
+      KEYS.forEach((x) => { it[x] = x === 'kcal' ? Math.round(e[x] * n) : r1(e[x] * n); }); return it; });
+    if (!items.length) return null;
+    const total = {}; KEYS.forEach((x) => { const v = items.reduce((a, it) => a + it[x], 0); total[x] = x === 'kcal' ? Math.round(v) : r1(v); });
+    return { items, total };
+  }
   function renderSW() {
-    const b = sw; const cur = SW_SUBS[b.mode].find((x) => x.n === b.sub); const nb = !!cur?.nb; const m = !nb && b.size === '12' ? 2 : 1; const amt = m * (b.little ? 0.5 : 1);
+    const b = sw;
+    if (b.mode === 'ck') {
+      const seg0 = '<div class="seg three"><button type="button" data-swm="bf" aria-pressed="false">Breakfast</button><button type="button" data-swm="day" aria-pressed="false">All day</button><button type="button" data-swm="ck" aria-pressed="true">Cookies</button></div>';
+      $('#swBody').innerHTML = seg0 + `<div class="eyebrow">Cookies<span> · 45 g each · tap again for more</span></div><div class="gcchips">${swList('Cookie').map((k) => { const n = b.ck[k] || 0;
+        return `<button type="button" class="gcc${n ? ' on' : ''}" data-swk="${esc(k)}">${esc(k.replace(/ Cookie$/, ''))}${n > 1 ? ` ×${n}` : ''}<small>${Math.round(SW[k].kcal)}</small></button>`; }).join('')}</div>`
+        + '<p class="small muted swnb">Each has 5–6 g sat fat. Cookie &amp; Cream was a limited item.</p>';
+      const r = ckRows(b); $('#swTotal').innerHTML = r ? `<b>${r.total.kcal}</b> kcal · P ${r.total.p} · F ${r.total.f} · C ${r.total.c}` : 'Pick a cookie'; $('#swUse').disabled = !r; return;
+    } const cur = SW_SUBS[b.mode].find((x) => x.n === b.sub); const nb = !!cur?.nb; const m = !nb && b.size === '12' ? 2 : 1; const amt = m * (b.little ? 0.5 : 1);
     const chip = (attr, v, on, label, kc) => `<button type="button" class="gcc${on ? ' on' : ''}" ${attr}="${esc(v)}">${esc(label)}${kc === '' ? '' : `<small>${Math.round(kc)}</small>`}</button>`;
     const seg = (attr, opts, cur, cls = '') => `<div class="seg ${cls}">${opts.map(([v, l, dis]) => `<button type="button" ${attr}="${v}" aria-pressed="${v === cur}"${dis ? ' disabled' : ''}>${l}</button>`).join('')}</div>`;
     const subs = SW_SUBS[b.mode].map((s) => { const r = swRows({ ...b, sub: s.n, ...swDefault(s), little: false, bread: b.size === 'wrap' ? '' : s.br });
       return chip('data-sws', s.n, b.sub === s.n, s.n, r.total.kcal); }).join('');
-    $('#swBody').innerHTML = seg('data-swm', [['bf', 'Breakfast'], ['day', 'All day']], b.mode)
+    $('#swBody').innerHTML = seg('data-swm', [['bf', 'Breakfast'], ['day', 'All day'], ['ck', 'Cookies']], b.mode, 'three')
       + `<div class="eyebrow">Sub</div><div class="gcchips">${subs}</div>`
       + (nb ? '<p class="small muted swnb">No bread: 2 chicken breast patties hold it together · one size</p>' : `<div class="eyebrow">Size</div>` + seg('data-swz', SIZES.map(([v, l]) => [v, l, b.mode === 'bf' && v !== 'wrap']), b.size, 'three'))
       + (b.size === 'wrap' || nb ? '' : `<div class="eyebrow">Bread</div><div class="gcchips">${swList('Bread').filter((k) => k !== 'Wheat Wrap').map((k) => chip('data-swb', k, b.bread === k, k.replace(/ Bread$/, ''), SW[k].kcal * m)).join('')}</div>`)
@@ -2091,12 +2106,13 @@
     $('#swTotal').innerHTML = r ? `<b>${r.total.kcal}</b> kcal · P ${r.total.p} · F ${r.total.f} · C ${r.total.c}` : 'Pick a sub';
     $('#swUse').disabled = !r;
   }
-  function swMode(mode) { sw = { mode, sub: null, size: mode === 'bf' ? 'wrap' : '6', bread: 'Wheat Bread', cheese: 'Cheese Slice', sauces: new Set(), little: false, veg: new Set(mode === 'bf' ? ['Lettuce', 'Tomato'] : STD) }; }
+  function swMode(mode) { if (mode === 'ck') { sw = { mode, ck: {} }; return; } sw = { mode, sub: null, size: mode === 'bf' ? 'wrap' : '6', bread: 'Wheat Bread', cheese: 'Cheese Slice', sauces: new Set(), little: false, veg: new Set(mode === 'bf' ? ['Lettuce', 'Tomato'] : STD) }; }
   function openSW(from = 'log') { swFrom = from; swMode(new Date().getHours() < 11 ? 'bf' : 'day'); renderSW();
     $('#logSheet').hidden = true; $('#restSheet').hidden = true; $('#swSheet').hidden = false; $('#swSheet .sheet').scrollTop = 0; }
   $('#swBody').addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t || t.disabled) return; const d = t.dataset;
     if (d.swm) { if (d.swm !== sw.mode) swMode(d.swm); }
+    else if (d.swk) { const n = (sw.ck[d.swk] || 0) + 1; sw.ck = { ...sw.ck, [d.swk]: n > 3 ? 0 : n }; }
     else if (d.sws) { const s = SW_SUBS[sw.mode].find((x) => x.n === d.sws); sw.sub = s.n; Object.assign(sw, swDefault(s)); }
     else if (d.swz) { sw.size = d.swz; const s = SW_SUBS[sw.mode].find((x) => x.n === sw.sub); if (sw.size !== 'wrap' && !SW[sw.bread]) sw.bread = s ? s.br : 'Wheat Bread'; }
     else if (d.swb) sw.bread = d.swb;
@@ -2109,6 +2125,9 @@
     renderSW();
   });
   $('#swUse').addEventListener('click', () => {
+    if (sw.mode === 'ck') { const c = ckRows(sw); if (!c) return; const n = Object.values(sw.ck).reduce((a, x) => a + x, 0);
+      const name = n === 1 ? `Subway ${c.items[0].item}` : `Subway cookies ×${n}`;
+      closeSheets(); addEntry({ id: newId(), at: new Date().toISOString(), name, input: '', items: c.items, total: c.total, notes: ['Subway Singapore published values.'], confidence: 'high', model: 'restaurant', est: [] }, dayKey(), `${name} · ${c.total.kcal} kcal`); return; }
     const r = swRows(sw); if (!r) return;
     const name = r.s.nb ? `Subway ${sw.sub}` : `Subway ${sw.sub} (${SIZES.find((z) => z[0] === sw.size)[1]})`;
     const entry = { id: newId(), at: new Date().toISOString(), name, input: '', items: r.items, total: r.total,
