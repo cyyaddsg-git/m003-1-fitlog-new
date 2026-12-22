@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.107
+agent: Claude
+change: Subway: Cookies tab in the builder (Breakfast · All day · Cookies). Chocolate Chip 228, Double Chocolate Chip 212, Raspberry Cheesecake 204, White Chip Macadamia Nut 245, Cookie & Cream 165 kcal (45 g each). Tap adds one, up to 3, then off. Official Subway Singapore values (Aug 2026 guide; Cookie & Cream: Oct 2025 product guide). Also found by typing the cookie name.
+
 version: v2.5.106
 agent: Claude
 change: Subway: Wondersub added (Subway Singapore's bread-free sub, limited time from Oct 2026): 2 roasted chicken breast patties, cheese slice, up to 3 veggies (default lettuce, tomato, cucumber), any sauce. No size or bread choice. Official Subway Singapore component values.
