@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.106
+agent: Claude
+change: Subway: Wondersub added (Subway Singapore's bread-free sub, limited time from Oct 2026): 2 roasted chicken breast patties, cheese slice, up to 3 veggies (default lettuce, tomato, cucumber), any sauce. No size or bread choice. Official Subway Singapore component values.
+
 version: v2.5.105
 agent: Claude
 change: Healthy facts redesign. Tabs by what you swap: Protein · Oils · Grains · Sugars · Fruit · Vitamins, per usual portion (1 tbsp oil, 30 g flour, a bowl of rice, 100 g meat, 1 tsp sugar). Every row gets the same 3 checks with fixed rules: 🔥 Fat loss (protein + fibre per 100 kcal, kcal-dense), ❤️ LDL (sat fat, FDA high = 4 g), 🩸 Blood sugar (carbs per 1 g fibre, GI for sweeteners); most ✓ first. Fat shows as a bar, red = sat fat. One story line on top; rules under each table. Almond flour now reads honestly: ! fat loss (kcal-dense), ✓ LDL, ✓ blood sugar. Added tofu, Greek yogurt, eggs, oils, guava, apple, banana; the "Hidden sat fat" list stays under Oils.

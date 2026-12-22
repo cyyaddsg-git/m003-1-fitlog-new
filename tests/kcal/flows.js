@@ -68,6 +68,18 @@ const FLOWS = {
     ok(/A healthy day · in order/.test(t) && (await pg.$$('#infoBody .hrow')).length === 5, 'five rows');
     ok(/±10% of 1,310/.test(t) && /110 g or more/.test(t) && /29–36 g/.test(t) && /Fat left over\?/.test(t), 'numbers from your goal');
   },
+  async 'Subway Wondersub: no bread, 2 patties, up to 3 veggies (2.5.106)'(pg, ok) {
+    await pg.click('#logBtn'); await pg.click('#restBtn'); await pg.click('[data-r="sw"]'); await pg.waitForTimeout(150);
+    if (!(await pg.isVisible('[data-swm="day"][aria-pressed="true"]'))) await pg.click('[data-swm="day"]');
+    await pg.click('[data-sws="Wondersub"]'); await pg.waitForTimeout(100);
+    ok(!(await pg.$('[data-swz]')) && !(await pg.$('[data-swb]')), 'no size or bread');
+    ok(/^217 kcal · P 34 /.test(await txt(pg, '#swTotal')), 'default: 2 patties + cheese + 3 veg = 217 kcal');
+    await pg.click('[data-swv="Onion"]'); await pg.waitForTimeout(100);
+    ok(!(await pg.isVisible('[data-swv="Onion"].on')), 'a 4th veggie is refused');
+    await pg.click('#swUse'); await pg.waitForTimeout(1200);
+    const m = (await store(pg, 'v3Log'))[DAY].find((e) => e.name === 'Subway Wondersub');
+    ok(m && m.total.kcal === 217 && !m.items.some((i) => /Bread|Wrap/.test(i.item)), 'logged without bread');
+  },
   async 'smart suggestion opens with a coloured card (2.5.81)'(pg, ok) {
     ok(await pg.isVisible('#nudge'), 'nudge visible'); await pg.click('#nudge'); await pg.waitForTimeout(200);
     ok(await pg.isVisible('.nst .nhd b') && (await txt(pg, '.nst .nsub')).length > 5, 'headline + short line');

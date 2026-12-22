@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.105';
+  const VERSION = '2.5.106';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2020,14 +2020,16 @@
   const SW = {}; HOST_FOODS.filter((e) => /^Subway - /.test(e.cat || '')).forEach((e) => { SW[e.item.replace(/^Subway /, '')] = e; });
   const swList = (cat) => HOST_FOODS.filter((e) => e.cat === 'Subway - ' + cat).map((e) => e.item.replace(/^Subway /, ''));
   const STD = ['Lettuce', 'Tomato', 'Cucumber', 'Onion', 'Green Pepper'];
-  const sub = (n, fill, sa = [], o = {}) => ({ n, fill, sa, ch: o.ch === undefined ? 'Cheese Slice' : o.ch, veg: [...(o.vb || STD), ...(o.veg || [])], br: o.br || 'Wheat Bread' });
+  const sub = (n, fill, sa = [], o = {}) => ({ n, fill, sa, ch: o.ch === undefined ? 'Cheese Slice' : o.ch, veg: [...(o.vb || STD), ...(o.veg || [])], br: o.br || 'Wheat Bread', nb: !!o.nb, vmax: o.vmax || 0 });
+  // 2.5.106: Wondersub (Subway Singapore, Oct 2026, limited time): no bread, 2 chicken breast patties, cheese slice, up to 3 veggies, a sauce. One size.
   const SW_SUBS = {
     bf: [sub('Loaded Breakfast', { 'Rotisserie-Style Chicken': 1, 'Egg Omelette Patty': 1 }, [], { vb: ['Lettuce', 'Tomato'], veg: ['Mushroom'] }),
       sub('Chicken Avo', { 'Roasted Chicken Breast Patty': 1 }, [], { vb: ['Lettuce', 'Tomato'], veg: ['Avocado'] }),
       sub('Omelette & Cheese', { 'Egg Omelette Patty': 1 }, [], { vb: ['Lettuce', 'Tomato'] }),
       sub('Chicken Ham & Cheese', { 'Chicken Ham': 1 }, [], { vb: ['Lettuce', 'Tomato'] }),
       sub('Mushroom & Omelette', { 'Egg Omelette Patty': 1 }, [], { vb: ['Lettuce', 'Tomato'], veg: ['Mushroom'] })],
-    day: [sub('Beef Brisket', { 'Beef Brisket': 1 }, ['Chipotle Southwest']),
+    day: [sub('Wondersub', { 'Roasted Chicken Breast Patty': 2 }, [], { nb: true, vb: ['Lettuce', 'Tomato', 'Cucumber'], vmax: 3 }),
+      sub('Beef Brisket', { 'Beef Brisket': 1 }, ['Chipotle Southwest']),
       sub('Cheesy Chicken BLT', { 'Chicken Bacon': 2, 'Cheese Slice': 1 }),
       sub('Chicken Bacon Ranch', { 'Roasted Chicken Breast Patty': 1, 'Chicken Bacon': 1 }, ['Ranch'], { veg: ['Pickle'] }),
       sub('Chicken Chorizo', { 'Chicken Chorizo': 1 }, ['Chipotle Southwest']),
@@ -2053,9 +2055,9 @@
   // One build → item rows ({item, amount, unit, kcal…}) + total. b: { mode, sub, size, bread, cheese, sauces:Set, little, veg:Set }
   function swRows(b) {
     const s = SW_SUBS[b.mode].find((x) => x.n === b.sub); if (!s) return null;
-    const m = b.size === '12' ? 2 : 1; const rows = [];
+    const m = !s.nb && b.size === '12' ? 2 : 1; const rows = [];
     const add = (label, name, n) => { const e = SW[name]; if (!e || !n) return; const r = { item: label, n, e }; rows.push(r); };
-    add(b.size === 'wrap' ? 'Wheat Wrap' : `${b.bread} (${b.size === '12' ? 'footlong' : '6-inch'})`, b.size === 'wrap' ? 'Wheat Wrap' : b.bread, m);
+    if (!s.nb) add(b.size === 'wrap' ? 'Wheat Wrap' : `${b.bread} (${b.size === '12' ? 'footlong' : '6-inch'})`, b.size === 'wrap' ? 'Wheat Wrap' : b.bread, m);
     Object.entries(s.fill).forEach(([k, n]) => add(k + (n * m > 1 ? ` ×${n * m}` : ''), k, n * m));
     if (b.cheese) add(b.cheese + (m > 1 ? ' ×2' : ''), b.cheese, m);
     swList('Sauce').filter((k) => b.sauces.has(k)).forEach((k) => add(k + (b.little ? ' (little)' : ''), k, m * (b.little ? 0.5 : 1)));
@@ -2072,19 +2074,19 @@
   }
   const swDefault = (s) => ({ cheese: s.ch, sauces: new Set(s.sa), veg: new Set(s.veg), bread: s.br });
   function renderSW() {
-    const b = sw; const m = b.size === '12' ? 2 : 1; const amt = m * (b.little ? 0.5 : 1);
+    const b = sw; const cur = SW_SUBS[b.mode].find((x) => x.n === b.sub); const nb = !!cur?.nb; const m = !nb && b.size === '12' ? 2 : 1; const amt = m * (b.little ? 0.5 : 1);
     const chip = (attr, v, on, label, kc) => `<button type="button" class="gcc${on ? ' on' : ''}" ${attr}="${esc(v)}">${esc(label)}${kc === '' ? '' : `<small>${Math.round(kc)}</small>`}</button>`;
     const seg = (attr, opts, cur, cls = '') => `<div class="seg ${cls}">${opts.map(([v, l, dis]) => `<button type="button" ${attr}="${v}" aria-pressed="${v === cur}"${dis ? ' disabled' : ''}>${l}</button>`).join('')}</div>`;
     const subs = SW_SUBS[b.mode].map((s) => { const r = swRows({ ...b, sub: s.n, ...swDefault(s), little: false, bread: b.size === 'wrap' ? '' : s.br });
       return chip('data-sws', s.n, b.sub === s.n, s.n, r.total.kcal); }).join('');
     $('#swBody').innerHTML = seg('data-swm', [['bf', 'Breakfast'], ['day', 'All day']], b.mode)
       + `<div class="eyebrow">Sub</div><div class="gcchips">${subs}</div>`
-      + `<div class="eyebrow">Size</div>` + seg('data-swz', SIZES.map(([v, l]) => [v, l, b.mode === 'bf' && v !== 'wrap']), b.size, 'three')
-      + (b.size === 'wrap' ? '' : `<div class="eyebrow">Bread</div><div class="gcchips">${swList('Bread').filter((k) => k !== 'Wheat Wrap').map((k) => chip('data-swb', k, b.bread === k, k.replace(/ Bread$/, ''), SW[k].kcal * m)).join('')}</div>`)
+      + (nb ? '<p class="small muted swnb">No bread: 2 chicken breast patties hold it together · one size</p>' : `<div class="eyebrow">Size</div>` + seg('data-swz', SIZES.map(([v, l]) => [v, l, b.mode === 'bf' && v !== 'wrap']), b.size, 'three'))
+      + (b.size === 'wrap' || nb ? '' : `<div class="eyebrow">Bread</div><div class="gcchips">${swList('Bread').filter((k) => k !== 'Wheat Wrap').map((k) => chip('data-swb', k, b.bread === k, k.replace(/ Bread$/, ''), SW[k].kcal * m)).join('')}</div>`)
       + `<div class="eyebrow">Cheese</div><div class="gcchips">${chip('data-swc', '', !b.cheese, 'None', '')}${swList('Cheese').map((k) => chip('data-swc', k, b.cheese === k, k, SW[k].kcal * m)).join('')}</div>`
       + `<div class="eyebrow">Sauces</div><div class="gcchips">${swList('Sauce').map((k) => chip('data-swa', k, b.sauces.has(k), k, SW[k].kcal * amt)).join('')}</div>`
       + `<div class="eyebrow swamt">Sauce amount<span>applies to all sauces</span></div>` + seg('data-swl', [['1', 'Little (½)'], ['0', 'Normal']], b.little ? '1' : '0')
-      + `<div class="eyebrow">Veggies</div><div class="gcchips">${swList('Veggie').map((k) => chip('data-swv', k, b.veg.has(k), k, SW[k].kcal * m)).join('')}</div>`;
+      + `<div class="eyebrow">Veggies${cur?.vmax ? `<span> · up to ${cur.vmax}</span>` : ''}</div><div class="gcchips">${swList('Veggie').map((k) => chip('data-swv', k, b.veg.has(k), k, SW[k].kcal * m)).join('')}</div>`;
     const r = swRows(b);
     $('#swTotal').innerHTML = r ? `<b>${r.total.kcal}</b> kcal · P ${r.total.p} · F ${r.total.f} · C ${r.total.c}` : 'Pick a sub';
     $('#swUse').disabled = !r;
@@ -2101,13 +2103,14 @@
     else if (d.swc !== undefined) sw.cheese = d.swc;
     else if (d.swa) { sw.sauces.has(d.swa) ? sw.sauces.delete(d.swa) : sw.sauces.add(d.swa); }
     else if (d.swl) sw.little = d.swl === '1';
-    else if (d.swv) { sw.veg.has(d.swv) ? sw.veg.delete(d.swv) : sw.veg.add(d.swv); }
+    else if (d.swv) { const s = SW_SUBS[sw.mode].find((x) => x.n === sw.sub);
+      if (sw.veg.has(d.swv)) sw.veg.delete(d.swv); else if (s?.vmax && sw.veg.size >= s.vmax) { toast(`Up to ${s.vmax} veggies · tap one to remove it first`); return; } else sw.veg.add(d.swv); }
     else return;
     renderSW();
   });
   $('#swUse').addEventListener('click', () => {
     const r = swRows(sw); if (!r) return;
-    const name = `Subway ${sw.sub} (${SIZES.find((z) => z[0] === sw.size)[1]})`;
+    const name = r.s.nb ? `Subway ${sw.sub}` : `Subway ${sw.sub} (${SIZES.find((z) => z[0] === sw.size)[1]})`;
     const entry = { id: newId(), at: new Date().toISOString(), name, input: '', items: r.items, total: r.total,
       notes: ['Subway Singapore published values.'], confidence: 'high', model: 'restaurant', est: [] };
     closeSheets(); addEntry(entry, dayKey(), `${name} · ${r.total.kcal} kcal`);
