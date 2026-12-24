@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.108
+agent: Claude
+change: Recipes: cups and spoons ↔ grams. Type either way; the other unit shows on the right of each line (≈ from a standard cup-weight table, ~ from the AI estimate when the food is not in the table). Recipe view: Cup · Grams · Both switch (remembered), raw total and ≈ g each. Library / My foods matches now also work for cup / tbsp / tsp amounts of foods in the table.
+
 version: v2.5.107
 agent: Claude
 change: Subway: Cookies tab in the builder (Breakfast · All day · Cookies). Chocolate Chip 228, Double Chocolate Chip 212, Raspberry Cheesecake 204, White Chip Macadamia Nut 245, Cookie & Cream 165 kcal (45 g each). Tap adds one, up to 3, then off. Official Subway Singapore values (Aug 2026 guide; Cookie & Cream: Oct 2025 product guide). Also found by typing the cookie name.
