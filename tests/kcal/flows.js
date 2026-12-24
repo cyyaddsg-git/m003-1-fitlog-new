@@ -163,7 +163,7 @@ const FLOWS = {
     ok(li.length === 2 && li.every((x) => x.k) && /AI/.test(li[0].t), 'kcal and source on every ingredient');
     ok(await pg.isVisible('#recKey'), 'key line shown');
   },
-  async 'recipe cups ↔ grams: hint while typing, Cup · Grams · Both (2.5.108)'(pg, ok) {
+  async 'recipe cups ↔ grams: hint while typing, Grams switch (2.5.109)'(pg, ok) {
     await pg.click('#logBtn'); await pg.click('#recBtn'); await pg.waitForTimeout(300); await pg.click('#recNew'); await pg.waitForTimeout(200);
     await pg.fill('#recName', 'Cookies'); await pg.fill('#recMakes', '8');
     const tas = await pg.$$('#recIngs textarea');
@@ -177,11 +177,11 @@ const FLOWS = {
     await pg.click('#recDone'); await pg.waitForTimeout(400);
     const li = () => pg.$$eval('#recVIngs li', (ls) => ls.map((l) => l.textContent.replace(/\s+/g, ' ').trim()));
     ok(await pg.isVisible('#recUnits'), 'unit switch shown');
-    let l = await li(); ok(/^1\.5 cup almond flour · 144 g/.test(l[0]) && /^48g coconut sugar · ≈ ¼ cup/.test(l[1]), 'Both: as typed + the other unit');
+    let l = await li(); ok(/^1\.5 cup almond flour/.test(l[0]) && /^48g coconut sugar/.test(l[1]) && !/·/.test(l[0]), 'off: as typed');
     ok(!/each, raw/.test(await txt(pg, '#recChips')) && !/Raw total/.test(await txt(pg, '#recDough')), 'no raw total while one line has no grams');
-    await pg.click('[data-ru="g"]'); l = await li(); ok(/^144 g almond flour/.test(l[0]) && /^48 g coconut sugar/.test(l[1]) && /^43 g butter/.test(l[2]), 'Grams');
-    await pg.click('[data-ru="cup"]'); l = await li(); ok(/^1\.5 cup almond flour/.test(l[0]) && /^¼ cup coconut sugar/.test(l[1]) && /^3 tbsp butter/.test(l[2]), 'Cup');
-    ok((await pg.evaluate(() => localStorage.getItem('kcal3.recUnits'))) === '"cup"', 'choice remembered');
+    await pg.click('#recUnits'); l = await li(); ok(/^144 g almond flour/.test(l[0]) && /^48 g coconut sugar/.test(l[1]) && /^43 g butter/.test(l[2]) && /^2 tbsp maple/.test(l[4]), 'on: grams where known');
+    ok((await pg.getAttribute('#recUnits', 'aria-checked')) === 'true' && (await pg.evaluate(() => localStorage.getItem('kcal3.recUnits'))) === '"g"', 'switch on, remembered');
+    await pg.click('#recUnits'); ok(/^1\.5 cup almond flour/.test((await li())[0]), 'off again');
   },
   async 'Log meal: three tiles, tagged results, instant New food save (2.5.96)'(pg, ok) {
     await pg.click('#logBtn'); await pg.waitForTimeout(150);

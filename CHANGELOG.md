@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.109
+agent: Claude
+change: Recipe view: the Cup · Grams · Both buttons become one Grams switch. Off = amounts as typed (cups, spoons and grams mixed); on = grams wherever known.
+
 version: v2.5.108
 agent: Claude
 change: Recipes: cups and spoons ↔ grams. Type either way; the other unit shows on the right of each line (≈ from a standard cup-weight table, ~ from the AI estimate when the food is not in the table). Recipe view: Cup · Grams · Both switch (remembered), raw total and ≈ g each. Library / My foods matches now also work for cup / tbsp / tsp amounts of foods in the table.

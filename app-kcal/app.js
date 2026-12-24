@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.108';
+  const VERSION = '2.5.109';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2759,19 +2759,15 @@
     const { mine } = recFoods(); const shown = ings.some((x) => x.v);
     const tag = (x, pt) => (x.src === 'ai' ? '<small class="ai">AI</small>' : `<small>${mine.some((f) => (x.fid ? f.id === x.fid : f.name.toLowerCase() === pt.item.toLowerCase())) ? 'My foods' : 'Library'}</small>`);
     $('#recVIngs').className = 'rbl' + (shown ? ' ikc' : '');
-    const gs = ings.map(ingGrams); const any = gs.some((r) => r && (r.typed !== 'g' || r.cup)); const um = local.get('recUnits', 'both');
-    $('#recUnits').hidden = !any; $('#recUnits').querySelectorAll('[data-ru]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ru === um)));
-    const amt = (pt, r) => { if (!any || !r) return pt.por ? `<b>${esc(pt.por)}</b> ` : '';
-      const g = `${r.sure ? '' : '~'}${fmtG(r.g)}`; const cup = r.typed === 'g' ? r.cup : r.typed === 'vol' ? (r.cup || pt.por) : pt.por;
-      if (um === 'g') return `<b>${esc(g)}</b> `; if (um === 'cup') return `<b>${esc(cup || g)}</b> `;
-      return pt.por ? `<b>${esc(pt.por)}</b> ` : ''; }; // Both: as typed, the other unit after the name
-    const tail = (r) => { if (!any || !r || um !== 'both') return '';
-      return r.typed === 'g' ? (r.cup ? ` <span class="ig">· ≈ ${esc(r.cup)}</span>` : '') : ` <span class="ig">· ${r.sure ? '' : '~'}${esc(fmtG(r.g))}</span>`; };
+    // 2.5.109: one switch: off = as typed (cups, spoons, grams mixed), on = grams wherever known
+    const gs = ings.map(ingGrams); const any = gs.some((r) => r && r.typed !== 'g'); const um = any && local.get('recUnits', '') === 'g' ? 'g' : '';
+    $('#recUnits').hidden = !any; $('#recUnits').setAttribute('aria-checked', String(um === 'g'));
+    const amt = (pt, r) => (um === 'g' && r ? `<b>${esc(`${r.sure ? '' : '~'}${fmtG(r.g)}`)}</b> ` : pt.por ? `<b>${esc(pt.por)}</b> ` : '');
     const dough = gs.every(Boolean) ? gs.reduce((a, r) => a + r.g, 0) : 0;
     $('#recDough').hidden = !any; $('#recDough').innerHTML = (dough ? `Raw total ≈ ${Math.round(dough)} g${num(rec.makes) ? ` → ≈ ${Math.round(dough / recMakes(rec))} g each` : ''}<br>` : '')
       + '<b>≈</b> standard cup weight · <b>~</b> AI estimate · cup flour can be ±15–20%: weigh when it matters';
     $('#recVIngs').innerHTML = ings.length ? ings.map((x, k) => { const pt = ingParts(x); const r = gs[k];
-      return `<li>${amt(pt, r)}${esc(pt.item)}${tail(r)}${pt.note ? ` <span class="inote">${esc(pt.note)}</span>` : ''}${shown && x.v ? `<span class="ikv">${tag(x, pt)}${Math.round(num(x.v.kcal))}</span>` : ''}</li>`; }).join('') : '<li class="no">No ingredients yet · tap Edit</li>';
+      return `<li>${amt(pt, r)}${esc(pt.item)}${pt.note ? ` <span class="inote">${esc(pt.note)}</span>` : ''}${shown && x.v ? `<span class="ikv">${tag(x, pt)}${Math.round(num(x.v.kcal))}</span>` : ''}</li>`; }).join('') : '<li class="no">No ingredients yet · tap Edit</li>';
     $('#recKey').hidden = !shown;
     $('#recVSteps').innerHTML = steps.length ? steps.map((t) => `<li>${esc(t)}</li>`).join('') : '<li class="no">No steps yet · tap Edit</li>';
     renderRecKcal();
@@ -2785,7 +2781,7 @@
       + (stale ? '<div class="warn">Ingredients changed · tap Update kcal</div>' : '')
       + `<div class="rrow2"><button class="p" type="button" id="recCalc"${ings.length ? '' : ' disabled'}>${rec.calc ? 'Update kcal' : 'Calculate kcal'}</button><button class="w" type="button" id="recFood"${!ready || stale ? ' disabled' : ''}>Save to My foods</button></div>`;
   }
-  $('#recUnits').addEventListener('click', (e) => { const b = e.target.closest('[data-ru]'); if (!b) return; local.set('recUnits', b.dataset.ru); renderRecView(); });
+  $('#recUnits').addEventListener('click', () => { local.set('recUnits', $('#recUnits').getAttribute('aria-checked') === 'true' ? '' : 'g'); renderRecView(); });
   $('#recKcal').addEventListener('click', (e) => { if (e.target.closest('#recCalc')) recCalc(); else if (e.target.closest('#recFood')) recFood(); });
 
   // ----- Edit
