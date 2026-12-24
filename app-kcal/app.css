@@ -894,5 +894,8 @@ button.cd2.pick { box-shadow: inset 0 0 0 2px #d99a00; background: #fff8e6; }
 .rir .rgh { align-self: center; font-size: .72rem; font-weight: 750; color: var(--accent); white-space: nowrap; }
 .rir .rgh:empty { display: none; }
 .rvh { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; } .rvh h3 { margin: 0; }
-.seg.rus { padding: 2px; border-radius: 10px; gap: 2px; } .seg.rus button { padding: 5px 9px; font-size: .74rem; border-radius: 8px; }
+.rtog { display: flex; align-items: center; gap: 7px; border: 0; background: none; padding: 2px 0; font-weight: 700; font-size: .78rem; color: var(--muted); }
+.rtog i { position: relative; width: 36px; height: 21px; border-radius: 99px; background: #d3dedd; transition: background .15s; }
+.rtog i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0003; transition: transform .15s; }
+.rtog[aria-checked="true"] { color: var(--ink); } .rtog[aria-checked="true"] i { background: var(--accent); } .rtog[aria-checked="true"] i::after { transform: translateX(15px); }
 .rbl .ig { color: var(--muted); font-size: .84rem; font-weight: 600; }
