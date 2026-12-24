@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.107';
+  const VERSION = '2.5.108';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2681,6 +2681,41 @@
   const qtyNum = (s) => String(s).trim().replace(',', '.').replace(/(\d)([¼½¾⅓⅔⅛])/g, '$1 $2').split(/\s+/)
     .reduce((a, p) => a + (FRAC[p] !== undefined ? FRAC[p] : p.includes('/') ? p.split('/').reduce((x, y) => x / y) : +p), 0);
 
+  // 2.5.108: cups and spoons ↔ grams. Grams per US cup (240 mL; tbsp = 1/16, tsp = 1/48), standard USDA / baking tables.
+  // First match wins, so specific names come first. 0 = do not guess (e.g. sugar-free syrups are thinner than real ones).
+  const GPC = [[/(zero|sugar[- ]?free|keto|no[- ]sugar|lakanto).*syrup|syrup.*(zero|sugar[- ]?free|keto|no[- ]sugar)/, 0],
+    [/almond (flour|meal)/, 96], [/coconut flour/, 112], [/(tapioca|cassava) (flour|starch)/, 120], [/oat flour/, 92], [/brown rice flour/, 158], [/rice flour/, 158],
+    [/corn ?(flour|starch)|cornstarch|potato starch/, 128], [/whole ?(wheat|meal) flour/, 120], [/bread flour/, 127], [/(plain|all[- ]purpose|wheat|cake|self[- ]raising|\bap) flour|^flour$/, 125],
+    [/rolled oats|oats\b|oatmeal/, 81], [/coconut sugar|palm sugar/, 192], [/brown sugar/, 220], [/(icing|powdered|confectioner'?s?) sugar/, 120],
+    [/erythritol|monk ?fruit|lakanto|allulose|stevia blend/, 192], [/(white|caster|castor|granulated)? ?sugar$|^sugar/, 200],
+    [/honey/, 340], [/maple syrup/, 315], [/peanut butter/, 258], [/(almond|cashew) butter|tahini/, 256], [/buttermilk/, 245], [/butter/, 227], [/ghee/, 205],
+    [/\boil\b/, 218], [/cocoa powder|cacao powder|\bcocoa\b/, 86], [/chocolate chips?|choc chips?|cacao nibs/, 170],
+    [/baking powder/, 220], [/baking soda|bicarbonate/, 220], [/salt/, 288], [/cinnamon/, 125], [/ginger (powder|ground)|ground ginger/, 86], [/nutmeg/, 106],
+    [/vanilla (extract|essence)/, 208], [/greek yogh?urt|yogh?urt/, 245], [/(heavy|whipping|thickened) cream/, 238], [/coconut milk/, 240],
+    [/(almond|soy|oat|skim|whole|fresh|full[- ]cream|low[- ]fat)? ?milk$/, 245], [/water/, 240], [/soy sauce/, 255], [/lemon juice|lime juice/, 244], [/vinegar/, 240],
+    [/ground flax|flax ?(seed)? ?meal/, 112], [/walnuts?/, 117], [/almonds?$/, 143], [/raisins/, 145], [/mashed banana/, 225],
+    [/(uncooked|raw|dry)? ?(white )?rice$/, 185], [/quinoa/, 170]];
+  const gpcOf = (item) => { const raw = String(item || '').toLowerCase(); if (GPC[0][0].test(raw)) return null; const s = raw.replace(/\([^)]*\)/g, '').trim(); const h = GPC.find(([re]) => re.test(s)); return h && h[1] ? h[1] : null; };
+  const VOL = { cup: 1, cups: 1, c: 1, tbsp: 1 / 16, tbs: 1 / 16, tablespoon: 1 / 16, tablespoons: 1 / 16, tsp: 1 / 48, teaspoon: 1 / 48, teaspoons: 1 / 48, ml: 1 / 240 };
+  const NICE = [[0, ''], [0.25, '¼'], [1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [0.75, '¾'], [1, '']];
+  const niceQ = (v) => { const w = Math.floor(v); const [f, s] = NICE.reduce((a, b) => (Math.abs(v - w - b[0]) < Math.abs(v - w - a[0]) ? b : a)); const n = w + (s ? 0 : f);
+    return (n ? String(n) : '') + s || '0'; };
+  const fmtCup = (cups) => (cups >= 0.23 ? `${niceQ(cups)} cup` : cups * 16 >= 0.9 ? `${niceQ(cups * 16)} tbsp` : `${niceQ(Math.max(cups * 48, 0.25))} tsp`);
+  const fmtG = (g) => (g < 10 ? String(r1(g)) : String(Math.round(g))) + ' g';
+  // An ingredient's grams: { g, sure (from the table or typed), typed: 'g' | 'vol' | 'n', cup (the cup / spoon text) }.
+  function ingGrams(x) {
+    const pt = ingParts(x); const m = pt.por.toLowerCase().match(/^([\d.,/¼½¾⅓⅔⅛ ]+?)\s*([a-z]*)\.?$/); if (!m) return null;
+    const n = qtyNum(m[1]); const u = m[2]; if (!(n > 0)) return null;
+    const gpc = gpcOf(pt.item); const ai = x.src === 'ai' && x.v && num(x.v.g) > 0 ? num(x.v.g) : null;
+    if (['g', 'gr', 'gram', 'grams', 'kg'].includes(u)) { const g = n * (u === 'kg' ? 1000 : 1); return { g, sure: true, typed: 'g', cup: gpc ? fmtCup(g / gpc) : '' }; }
+    if (VOL[u]) { const cup = u === 'ml' ? '' : pt.por; return gpc ? { g: n * VOL[u] * gpc, sure: true, typed: 'vol', cup } : ai ? { g: ai, sure: false, typed: 'vol', cup } : null; }
+    if (!u || /^(large|medium|whole)$/.test(u)) { const e = /egg whites?/.test(pt.item.toLowerCase()) ? 33 : /egg yolks?/.test(pt.item.toLowerCase()) ? 17 : /\beggs?\b/i.test(pt.item) ? 50 : 0;
+      if (e) return { g: n * e, sure: true, typed: 'n', cup: '' }; }
+    return null;
+  }
+  const ingHint = (x) => { const r = ingGrams(x); if (!r) return '';
+    return r.typed === 'g' ? (r.cup ? `≈ ${r.cup}` : '') : `${r.sure ? '≈' : '~'} ${fmtG(r.g)}`; };
+
   function openRecipe(id) {
     const src = id && (recipes || []).find((r) => r.id === id);
     rec = src ? clone(src) : { id: 'r-' + newId(), name: '', makes: '', unit: '', ings: [{ item: '', por: '' }, { item: '', por: '' }, { item: '', por: '' }], steps: [''], calc: null, isNew: true };
@@ -2718,13 +2753,25 @@
     $('#recVName').textContent = rec.name || 'Untitled';
     $('#recChips').innerHTML = [num(rec.makes) ? `<span>Makes <b>${n0(recMakes(rec))} ${esc(recUnit(rec))}</b></span>` : '',
       ready && !stale ? `<span><b>${Math.round(recTotal(rec).kcal / recMakes(rec))}</b> kcal each</span>` : '',
-      recPcG(rec) ? `<span><b>${recPcG(rec)} g</b> each</span>` : '',
+      recPcG(rec) ? `<span><b>${recPcG(rec)} g</b> each</span>` : (() => { const gs = ings.map(ingGrams); return num(rec.makes) && ings.length && gs.every(Boolean) && gs.some((r) => r.typed !== 'g' || r.cup)
+        ? `<span><b>≈ ${Math.round(gs.reduce((a, r) => a + r.g, 0) / recMakes(rec))} g</b> each, raw</span>` : ''; })(),
       `<span>${ings.length} ingredient${ings.length === 1 ? '' : 's'}</span>`].join('');
     const { mine } = recFoods(); const shown = ings.some((x) => x.v);
     const tag = (x, pt) => (x.src === 'ai' ? '<small class="ai">AI</small>' : `<small>${mine.some((f) => (x.fid ? f.id === x.fid : f.name.toLowerCase() === pt.item.toLowerCase())) ? 'My foods' : 'Library'}</small>`);
     $('#recVIngs').className = 'rbl' + (shown ? ' ikc' : '');
-    $('#recVIngs').innerHTML = ings.length ? ings.map((x) => { const pt = ingParts(x);
-      return `<li>${pt.por ? `<b>${esc(pt.por)}</b> ` : ''}${esc(pt.item)}${pt.note ? ` <span class="inote">${esc(pt.note)}</span>` : ''}${shown && x.v ? `<span class="ikv">${tag(x, pt)}${Math.round(num(x.v.kcal))}</span>` : ''}</li>`; }).join('') : '<li class="no">No ingredients yet · tap Edit</li>';
+    const gs = ings.map(ingGrams); const any = gs.some((r) => r && (r.typed !== 'g' || r.cup)); const um = local.get('recUnits', 'both');
+    $('#recUnits').hidden = !any; $('#recUnits').querySelectorAll('[data-ru]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ru === um)));
+    const amt = (pt, r) => { if (!any || !r) return pt.por ? `<b>${esc(pt.por)}</b> ` : '';
+      const g = `${r.sure ? '' : '~'}${fmtG(r.g)}`; const cup = r.typed === 'g' ? r.cup : r.typed === 'vol' ? (r.cup || pt.por) : pt.por;
+      if (um === 'g') return `<b>${esc(g)}</b> `; if (um === 'cup') return `<b>${esc(cup || g)}</b> `;
+      return pt.por ? `<b>${esc(pt.por)}</b> ` : ''; }; // Both: as typed, the other unit after the name
+    const tail = (r) => { if (!any || !r || um !== 'both') return '';
+      return r.typed === 'g' ? (r.cup ? ` <span class="ig">· ≈ ${esc(r.cup)}</span>` : '') : ` <span class="ig">· ${r.sure ? '' : '~'}${esc(fmtG(r.g))}</span>`; };
+    const dough = gs.every(Boolean) ? gs.reduce((a, r) => a + r.g, 0) : 0;
+    $('#recDough').hidden = !any; $('#recDough').innerHTML = (dough ? `Raw total ≈ ${Math.round(dough)} g${num(rec.makes) ? ` → ≈ ${Math.round(dough / recMakes(rec))} g each` : ''}<br>` : '')
+      + '<b>≈</b> standard cup weight · <b>~</b> AI estimate · cup flour can be ±15–20%: weigh when it matters';
+    $('#recVIngs').innerHTML = ings.length ? ings.map((x, k) => { const pt = ingParts(x); const r = gs[k];
+      return `<li>${amt(pt, r)}${esc(pt.item)}${tail(r)}${pt.note ? ` <span class="inote">${esc(pt.note)}</span>` : ''}${shown && x.v ? `<span class="ikv">${tag(x, pt)}${Math.round(num(x.v.kcal))}</span>` : ''}</li>`; }).join('') : '<li class="no">No ingredients yet · tap Edit</li>';
     $('#recKey').hidden = !shown;
     $('#recVSteps').innerHTML = steps.length ? steps.map((t) => `<li>${esc(t)}</li>`).join('') : '<li class="no">No steps yet · tap Edit</li>';
     renderRecKcal();
@@ -2738,6 +2785,7 @@
       + (stale ? '<div class="warn">Ingredients changed · tap Update kcal</div>' : '')
       + `<div class="rrow2"><button class="p" type="button" id="recCalc"${ings.length ? '' : ' disabled'}>${rec.calc ? 'Update kcal' : 'Calculate kcal'}</button><button class="w" type="button" id="recFood"${!ready || stale ? ' disabled' : ''}>Save to My foods</button></div>`;
   }
+  $('#recUnits').addEventListener('click', (e) => { const b = e.target.closest('[data-ru]'); if (!b) return; local.set('recUnits', b.dataset.ru); renderRecView(); });
   $('#recKcal').addEventListener('click', (e) => { if (e.target.closest('#recCalc')) recCalc(); else if (e.target.closest('#recFood')) recFood(); });
 
   // ----- Edit
@@ -2755,7 +2803,7 @@
   window.addEventListener('resize', () => { if (recMode === 'edit' && !$('#recSheet').hidden) $('#recEditor').querySelectorAll('textarea').forEach(grow); });
 
   // Ingredients: one row per line.
-  const ingRowHtml = (x, i) => `<div class="rir" data-i="${i}"><button class="grip" type="button" aria-label="Drag to move">⠿</button><textarea rows="1" placeholder="${i ? 'e.g. 2 eggs' : 'e.g. 1 cup almond flour'}" autocomplete="off" enterkeyhint="next">${esc(ingLine(x))}</textarea><button class="x" type="button" aria-label="Remove">✕</button></div>`;
+  const ingRowHtml = (x, i) => `<div class="rir" data-i="${i}"><button class="grip" type="button" aria-label="Drag to move">⠿</button><textarea rows="1" placeholder="${i ? 'e.g. 2 eggs' : 'e.g. 1 cup almond flour'}" autocomplete="off" enterkeyhint="next">${esc(ingLine(x))}</textarea><span class="rgh">${esc(ingHint(x))}</span><button class="x" type="button" aria-label="Remove">✕</button></div>`;
   const ingTas = () => [...$('#recIngs').querySelectorAll('textarea')];
   function renderIngs() { $('#recIngs').innerHTML = rec.ings.map(ingRowHtml).join(''); ingTas().forEach(grow); }
   const reindexIngs = () => $('#recIngs').querySelectorAll('.rir').forEach((r, i) => { r.dataset.i = i; });
@@ -2776,7 +2824,7 @@
   $('#recIngs').addEventListener('input', (e) => {
     const ta = e.target; if (ta.tagName !== 'TEXTAREA') return; const i = +ta.closest('.rir').dataset.i;
     if (ta.value.includes('\n')) { const ls = ta.value.split(/\r?\n/); ta.value = ls[0]; setIng(ta); grow(ta); addIngRows(i, ls.slice(1).length ? ls.slice(1) : [''], 'end'); return; }
-    const x = setIng(ta); grow(ta); recSuggest(ta, x);
+    const x = setIng(ta); grow(ta); recSuggest(ta, x); ta.closest('.rir').querySelector('.rgh').textContent = ingHint(x);
   });
   $('#recIngs').addEventListener('keydown', (e) => {
     const ta = e.target; if (ta.tagName !== 'TEXTAREA' || e.isComposing) return; const i = +ta.closest('.rir').dataset.i;
@@ -2922,6 +2970,7 @@
     const n = qtyNum(m[1]); const u = m[2];
     if (!(n > 0)) return null;
     if (['g', 'gram', 'grams', 'ml', 'kg', 'l'].includes(u) && f.perG) return scale(f.perG, n * (u === 'kg' || u === 'l' ? 1000 : 1));
+    if (VOL[u] && u !== 'ml' && f.perG) { const gpc = gpcOf(pt.item); if (gpc) return scale(f.perG, n * VOL[u] * gpc); }
     if (f.perP && (!u || u === f.pName || SING[u] === f.pName || unitOne(u) === f.pName)) return scale(f.perP, n);
     return null;
   }
@@ -2951,7 +3000,7 @@
         ask.forEach((x, i) => {
           let it = its.length === ask.length ? its[i] : null;
           if (!it) { const w = words(x.item); it = its.map((y) => ({ y, s: [...words(y.item)].filter((z) => w.has(z)).length })).sort((a, b) => b.s - a.s)[0]; it = it && it.s ? it.y : null; }
-          if (it) { x.v = {}; KEYS.forEach((k) => { x.v[k] = num(it[k]); }); x.src = 'ai'; }
+          if (it) { x.v = {}; KEYS.forEach((k) => { x.v[k] = num(it[k]); }); if (it.unit !== 'ml' && num(it.amount) > 0) x.v.g = r1(num(it.amount)); x.src = 'ai'; }
         });
       } catch (e) { console.error(e); toast('Could not calculate (' + (e.message || e) + ')'); }
     }
