@@ -3,7 +3,7 @@
 // "FitLog daily watch" scheduled task), so the check always tests exactly what the app sends.
 // The chain must stay inside ALLOWED_MODELS in api/gemini.ts (the probe checks that too).
 (function () {
-  const MODELS = ['gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+  const MODELS = ['gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-3.5-flash-lite'];
   const PROMPT_VERSION = 'kcal-3.9';
 
   const SYSTEM_PROMPT = `You estimate the nutrition of ONE meal for a personal calorie tracker.

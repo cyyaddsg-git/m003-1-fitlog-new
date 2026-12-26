@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.110
+agent: Claude
+change: Gemini chain: last backup gemini-2.5-flash-lite replaced by gemini-3.5-flash-lite (Google now answers 404 "no longer available to new users" and names this replacement). Probe 26 Dec 2026: gemini-2.5-flash-lite 0/5 (404); gemini-3.5-flash-lite 5/5, 1918 ms median. Order otherwise unchanged. New static check: the model lists in the Kcal app, the server and the old home app must match.
+
 version: v2.5.109
 agent: Claude
 change: Recipe view: the Cup · Grams · Both buttons become one Grams switch. Off = amounts as typed (cups, spoons and grams mixed); on = grams wherever known.

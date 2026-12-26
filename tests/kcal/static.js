@@ -14,5 +14,11 @@ module.exports = function staticChecks() {
   const v = (re, f) => (fs.readFileSync(path.join(ROOT, f), 'utf8').match(re) || [])[1];
   const ver = [v(/const VERSION = '([^']+)'/, 'app-kcal/app.js'), v(/"version": "([^"]+)"/, 'version.json'), ...[...html.matchAll(/\?v=([\d.]+)/g)].map((m) => m[1])];
   if (new Set(ver).size !== 1) fails.push(`versions differ: ${[...new Set(ver)].join(', ')}`);
+  // The Gemini chain is written in 4 places; same models, same order (2.5.110).
+  const chain = (re, f) => ((fs.readFileSync(path.join(ROOT, f), 'utf8').match(re) || [])[1] || '').match(/gemini-[\w.-]+/g) || [];
+  const main = chain(/const MODELS = \[([^\]]*)\]/, 'app-kcal/gemini-prompt.js').join(' ');
+  if (!main) fails.push('no Gemini models found in gemini-prompt.js');
+  [[/ALLOWED_MODELS = new Set\(\[([^\]]*)\]/, 'api/gemini.ts'], [/SUPPORTED_MODELS = \[([^\]]*)\]/, 'app.js'], [/FALLBACK_PRIORITY = \[([^\]]*)\]/, 'app.js']]
+    .forEach(([re, f]) => { if (chain(re, f).join(' ') !== main) fails.push(`Gemini models in ${f} differ from gemini-prompt.js: ${re.source.split(' ')[0]}`); });
   return { name: 'static checks', fails: [...new Set(fails)] };
 };
