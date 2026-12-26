@@ -26,8 +26,8 @@ const KEY_GYM_CUSTOMS = `${STORAGE_PREFIX}_gymCustomExercises`;
 const KEY_PROFILE = `${STORAGE_PREFIX}_profile`;
 const KEY_BODY = `${STORAGE_PREFIX}_bodyLog`;
 
-const SUPPORTED_MODELS = ['gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-3.5-flash-lite'];
-const DEFAULT_MODEL = 'gemini-3.5-flash';
+const SUPPORTED_MODELS = ['gemini-3-flash-preview', 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-3.5-flash-lite'];
+const DEFAULT_MODEL = 'gemini-3-flash-preview';
 const DEFAULT_KOALA_MODE = 'j';
 const DEFAULT_THEME = 'dark';
 const ICON_LEAF = '🌿';
@@ -39,7 +39,7 @@ const ICON_FIRE = '🔥';
 
 // Fallback preference order. When the selected primary model 5xx's, try these
 // in order (skipping the primary). Keep shut-down models out of this list.
-const FALLBACK_PRIORITY = ['gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-3.5-flash-lite'];
+const FALLBACK_PRIORITY = ['gemini-3-flash-preview', 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-3.5-flash-lite'];
 
 const GEMINI_PROXY_URL = '/api/gemini';
 
