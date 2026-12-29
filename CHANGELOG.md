@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.114
+agent: Claude
+change: Smart suggestion: in Fat loss, 3 or more days in a row over the goal (more than 50 kcal, today included) now shows "Over 3 days in a row" instead of "that's okay". Single days, Maintain and Muscle build are unchanged. Mode guide: each mode has one line on when to use it, and How it works opens with length, pace and when to switch.
+
 version: v2.5.113
 agent: Claude
 change: Gemini chain: gemini-3.5-flash-lite moved from last to first (the old first model missed some calls while Google was busy); the other three keep their order. Full probe 29 Dec 2026: gemini-3.5-flash-lite 5/5, 977 ms median; gemini-3-flash-preview 4/5, 1288 ms (one 503); gemini-3.1-flash-lite 4/5, 1242 ms (one timeout); gemini-3.5-flash 1/5, 28118 ms (four 503). Re-check with a 25 s limit: gemini-3.5-flash-lite 10/10, 1645 ms; gemini-3-flash-preview 9/10, 1275 ms (one 429); gemini-3.1-flash-lite 5/5, 1180 ms; gemini-3.5-flash 2/5, 13348 ms.
