@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.113
+agent: Claude
+change: Gemini chain: gemini-3.5-flash-lite moved from last to first (the old first model missed some calls while Google was busy); the other three keep their order. Full probe 29 Dec 2026: gemini-3.5-flash-lite 5/5, 977 ms median; gemini-3-flash-preview 4/5, 1288 ms (one 503); gemini-3.1-flash-lite 4/5, 1242 ms (one timeout); gemini-3.5-flash 1/5, 28118 ms (four 503). Re-check with a 25 s limit: gemini-3.5-flash-lite 10/10, 1645 ms; gemini-3-flash-preview 9/10, 1275 ms (one 429); gemini-3.1-flash-lite 5/5, 1180 ms; gemini-3.5-flash 2/5, 13348 ms.
+
 version: v2.5.112
 agent: Claude
 change: Gemini chain: third model gemini-2.5-flash replaced by gemini-3.1-flash-lite (Google answers 404 "no longer available to new users"). Full probe 27 Dec 2026: gemini-2.5-flash 0/5 (404); gemini-3.1-flash-lite 5/5, 1228 ms median; first model gemini-3-flash-preview 5/5, 1202 ms. Order otherwise unchanged.
