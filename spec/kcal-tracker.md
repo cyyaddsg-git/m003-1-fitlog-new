@@ -239,6 +239,8 @@ Script only, no AI call (free, instant, offline). Today only; hidden on past day
 - Maintain: ≥ 20:00 with room → "A snack is fine if you're hungry" + snacks.
 - Healthy facts: on Flours and Berries the kcal column is marked best (teal) only for fat loss; otherwise "Teal = best per column".
 
+- Fat loss, 3+ days in a row over by > 50 kcal (today included; each day against its own goal; a day in another mode or with nothing logged ends the run) → "Over <n> days in a row" (overRun, 2.5.114). Other modes and shorter runs keep "that's okay".
+
 ## Subscription settings + My recipes (2.5.74)
 - Profile "Subscription settings": one card, a row per subscription (SUBS in app.js): Smart suggestion (IDEA_CODE, profile.ideaSub / ideaOn) and My recipes (REC_CODE, profile.recSub / recOn). Each: own code (SHA-256 only in the code), own switch. IDEA_FREE accounts are included in both.
 - Entry: Log a meal → "📒 My recipes ›" under Restaurants (shown only when My recipes is on) → list (thumbnail or first letter, name, "12 cookies · 79 kcal each") → ＋ new, tap to open.

@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.113';
+  const VERSION = '2.5.114';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -181,6 +181,12 @@
     { id: 'maintain', name: 'Maintain', short: 'Maintain', kcal: (t) => t, fatPct: 0.30, pct: '±0' },
     { id: 'cut', name: 'Fat loss', short: 'Fat loss', kcal: (t, bmr) => Math.max(bmr, t * 0.80), fatPct: 0.25, pct: '−20%' },
   ];
+  // Mode guide (2.5.114): when = line on the Mode cards; the rest = first card of "How it works".
+  const MODE_GUIDE = {
+    cut: { ic: '🔥', when: 'To lose body fat', len: '8–12 weeks', pace: 'Lose up to 1% of body weight a week', next: 'Then a Maintain break, sooner if often tired, hungry or weaker' },
+    maintain: { ic: '⚖️', when: 'Trips, holidays or a break from fat loss', len: 'Any length', pace: 'Weight stays about the same', next: 'Between fat loss rounds: 2–4 weeks' },
+    build: { ic: '💪', when: 'If you lift weights 2–4 times a week', len: '4–6 months', pace: 'Gain up to 0.5% of body weight a week', next: 'Switch if your waist grows faster than your strength' },
+  };
   const PROT = { cut: { E: 1.6, B: 2.0, H: 2.2 }, maintain: { E: 1.2, B: 1.6, H: 2.0 }, build: { E: 1.6, B: 2.0, H: 2.2 } };
   const PROT_NAME = { E: 'Easier', B: 'Balanced', H: 'High' };
   // targetsFor(profile, { goalId: level }) → the 3 goals for that body, each at its protein level (default Balanced).
@@ -1637,7 +1643,7 @@
     const ts = targetsFor({ ...profile, weight: weightOn(key) || profile.weight }, lv);
     $('#modeFor').textContent = past ? fmtDay(key, { weekday: 'long', day: 'numeric', month: 'short' }) + ' only' : 'From today';
     $('#modeOpts').innerHTML = ts.map((g) => {
-      if (g.id !== plan.goal) return `<button class="gcard" type="button" data-g="${g.id}"><span>${g.name}</span><b>${g.kcal.toLocaleString()} kcal</b></button>`;
+      if (g.id !== plan.goal) return `<button class="gcard" type="button" data-g="${g.id}"><span>${g.name}<small class="mgw">${MODE_GUIDE[g.id].when}</small></span><b>${g.kcal.toLocaleString()} kcal</b></button>`;
       const levels = ['E', 'B', 'H'].map((L) => {
         const tg = targetsFor({ ...profile, weight: weightOn(key) || profile.weight }, { [g.id]: L }).find((x) => x.id === g.id);
         const dis = (plan.cyc || cycSetup) && cycAllowed(plan.prot) && !past && L === 'E';
@@ -1649,7 +1655,7 @@
         cyc = `<div class="cycrow${allowed ? '' : ' off'}"><span>Carb cycling</span><button type="button" class="tog${on ? ' on' : ''}" id="cycTog" role="switch" aria-checked="${on}"${allowed ? '' : ' disabled'}></button></div>`;
         if (on) cyc += cycWeekHtml(g, plan);
       }
-      return `<div class="gcard on"><div class="gtop"><span>${g.name}</span><b>${g.kcal.toLocaleString()} kcal</b></div>
+      return `<div class="gcard on"><div class="gtop"><span>${g.name}<small class="mgw">${MODE_GUIDE[g.id].when}</small></span><b>${g.kcal.toLocaleString()} kcal</b></div>
         <div class="plab">Protein</div><div class="pls">${levels}</div>${cyc}</div>`;
     }).join('');
   }
@@ -1731,7 +1737,10 @@
       return `<span class="${L === plan.prot ? 'on' : ''}"><b>${g.p} g</b>${PROT_NAME[L]}</span>`; }).join('');
     const goals = GOALS.slice().reverse().map((g) => `<span class="${g.id === plan.goal ? 'on' : ''}"><b>${g.pct}</b>${g.short}</span>`).join('');
     const wk = CYCLE.map((c) => applyCycle(base, c)); const mx = Math.max(...wk.map((x) => x.c));
+    const guide = GOALS.slice().reverse().map((g) => { const m = MODE_GUIDE[g.id];
+      return `<div class="mgrow"><i>${m.ic}</i><b>${g.name}</b><em>${m.len}</em><small>${m.when}<br>${m.pace}<br>${m.next}</small></div>`; }).join('');
     $('#infoBody').innerHTML = `
+      <div class="card"><h3>Which mode, and for how long</h3>${guide}</div>
       <div class="card"><h3>Your daily goal</h3>
         <div class="flow">
           <div class="fstep"><span class="dot">1</span><span>Body at rest<small>sex, age, height, weight</small></span><b>${t.bmr.toLocaleString()}</b></div>
@@ -2385,6 +2394,12 @@
     const t = e.target.closest('[data-tog]'); if (t) { const s = SUBS.find((x) => x.k === t.dataset.tog); profile[s.on] = profile[s.on] === false; save('profile'); renderIdeaCard(); renderNudge(); }
   });
   $('#ideaCard').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.code) subscribe(e.target.dataset.code); });
+  // Days in a row, ending on key, that were on fat loss and more than 50 kcal over that day's own goal.
+  function overRun(key) {
+    let n = 0;
+    for (let k = key; n < 60 && goalOn(k) === 'cut'; k = addDays(k, -1)) { const t = targetOn(k); if (!t || dayTotals(k).kcal <= t.kcal + 50) break; n++; }
+    return n;
+  }
   // The one message for today so far: first check that applies wins. Ideas / snacks are functions (worked out on tap).
   function smartPlan() {
     const t = currentTarget(); if (!user || !t || dayOffset !== 0 || !ideasOn()) return null;
@@ -2409,6 +2424,9 @@
       return say('🍽️', 'teal', 'Nothing logged yet today', 'Nothing logged yet', 'Had something? Log it when you can 🙂', { logBtn: true });
     }
     if (B && R.kcal < -50 && -R.kcal <= 300) return say('💪', 'teal', 'A little over · fine for building', 'A little over today', "That's fine when building muscle.");
+    // 2.5.114: fat loss only, 3+ days over in a row (today included) → a gentle nudge instead of "that's okay".
+    const run = R.kcal < -50 && g === 'cut' ? overRun(dayKey()) : 0;
+    if (run >= 3) return say('🌱', 'coral', `Over ${run} days in a row`, `Over ${run} days in a row`, 'It happens. Go back to your usual goal tomorrow, no need to eat less to make up for it. On a trip or holiday? Maintain fits better.');
     if (R.kcal < -50) { const a = -R.kcal <= 300 ? 'A little over' : 'Over'; return say('🌱', 'coral', `${a} today, that's okay`, `${a} today`, "That's okay. Tomorrow's a fresh day."); }
     if (R.kcal <= 50) return say('😊', 'teal', 'Right on target today', 'Right on target', pLeft > 10 ? `Protein ${pLeft} g short · a protein snack fits if you're hungry.` : 'Nicely done today 🙂');
     if (h >= 19 && since != null && since >= 6) return say('🍽️', 'amber', `Nothing logged since ${timeOf(last)}`, `Nothing logged since ${timeOf(last)}`, `Had something since? Log it to keep today right. ${kLeft}.`, { logBtn: true });

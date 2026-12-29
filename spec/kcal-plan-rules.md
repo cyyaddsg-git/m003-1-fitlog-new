@@ -37,5 +37,17 @@ Calories don't change with the level; carbs take the difference.
   Protein (Easier / Balanced / High, shown in grams) and the Carb cycling switch; when on, Day 1 picker
   ("Starts …") and the 7-day strip with type, carbs and kcal, week average.
 - One "i" in the sheet header opens the Info card (goal table, protein table, cycling rule).
-  No explanatory notes elsewhere.
+  No explanatory notes elsewhere, except one line per goal card on when to use it (2.5.114).
 - Dashboard tag on a cycling day: "Fat loss · Low carb day ▾"; goal and carb target use that day's numbers.
+
+## 5. Mode guide (MODE_GUIDE in app.js)
+
+First card of "How it works". Common coaching guidelines, not strict rules.
+
+| Mode | When | Length | Pace | Switch |
+|---|---|---|---|---|
+| Fat loss | to lose body fat | 8–12 weeks | up to 1% of body weight a week | Maintain break after, sooner if often tired, hungry or losing strength |
+| Maintain | trips, holidays, a break from fat loss | any; 2–4 weeks between rounds | weight about the same | |
+| Muscle build | lifting 2–4 times a week | 4–6 months | up to 0.5% of body weight a week | waist grows faster than strength |
+
+Pace: fat loss 0.5–1% a week (Helms 2014, PMC4033492); build 0.25–0.5% a week (Iraki 2019, PMC6680710). The lengths are coaching practice, without a trial that sets them.

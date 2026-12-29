@@ -68,6 +68,12 @@ const FLOWS = {
     ok(/A healthy day · in order/.test(t) && (await pg.$$('#infoBody .hrow')).length === 5, 'five rows');
     ok(/±10% of 1,310/.test(t) && /110 g or more/.test(t) && /29–36 g/.test(t) && /Fat left over\?/.test(t), 'numbers from your goal');
   },
+  async 'mode guide: a line per mode, and the guide card (2.5.114)'(pg, ok) {
+    await pg.click('#goalLine'); await pg.waitForTimeout(200);
+    ok((await pg.$$('#modeOpts .mgw')).length === 3, 'one line per mode');
+    await pg.click('#modeInfo'); await pg.waitForTimeout(200);
+    ok((await pg.$$('#infoBody .mgrow')).length === 3 && /8–12 weeks/.test(await txt(pg, '#infoBody .mgrow')), 'three modes, fat loss first');
+  },
   async 'Subway Wondersub: no bread, 2 patties, up to 3 veggies (2.5.106)'(pg, ok) {
     await pg.click('#logBtn'); await pg.click('#restBtn'); await pg.click('[data-r="sw"]'); await pg.waitForTimeout(150);
     if (!(await pg.isVisible('[data-swm="day"][aria-pressed="true"]'))) await pg.click('[data-swm="day"]');
@@ -301,6 +307,29 @@ async function eveningCase(browser, srv) {
   if (pg.errs.length) fails.push(...new Set(pg.errs)); await ctx.close();
   return { name: 'smart suggestion evening: light bites only (2.5.103)', fails };
 }
+// 2.5.114: fat loss, 3 days over in a row → gentle nudge; 2 days, a gap, or another mode → the kind single-day line.
+async function overRunCases(browser, srv) {
+  const meal = (d, kcal) => ({ id: d, at: `${d}T12:00:00+08:00`, name: 'Meal', items: [{ item: 'x', kcal, p: 50, f: 50, c: 100, su: 0, fb: 0 }], total: { kcal, p: 50, f: 50, c: 100, su: 0, fb: 0 } });
+  const cut = { goal: 'cut', prot: 'B', cyc: false }; const mt = { ...cut, goal: 'maintain' };
+  const D = ['2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07']; const out = [];
+  const okay = /^🌱 Over today, that's okay/; const run = (n) => new RegExp(`^🌱 Over ${n} days in a row`);
+  for (const [name, days, planLog, want] of [
+    ['3 days', [0, 2500, 2500, 2500], { '2026-11-01': cut }, run(3)], ['4 days', [2500, 2500, 2500, 2500], { '2026-11-01': cut }, run(4)],
+    ['2 days', [2500, 0, 2500, 2500], { '2026-11-01': cut }, okay], ['a day under in between', [2500, 2500, 900, 2500], { '2026-11-01': cut }, okay],
+    ['Maintain', [2500, 2500, 2500, 2500], { '2026-11-01': mt }, okay], ['fat loss only since yesterday', [2500, 2500, 2500, 2500], { '2026-11-01': mt, '2026-12-06': cut }, okay],
+    ['today not over yet', [2500, 2500, 2500, 900], { '2026-11-01': cut }, /^(?!🌱)/]]) {
+    const seed = richSeed(); seed.docs.v3Profile = { ...seed.docs.v3Profile, goal: Object.values(planLog).pop().goal, planLog };
+    seed.docs.v3Log = {}; D.forEach((d, i) => { if (days[i]) seed.docs.v3Log[d] = [meal(d, days[i])]; });
+    const { ctx, pg } = await openApp(browser, srv, { seed, time: `${DAY}T20:30:00+08:00` }); const fails = [];
+    try {
+      const h = await txt(pg, '#nudge'); if (!want.test(h)) fails.push(`hint: ${h}`);
+      await pg.click('#nudge'); await pg.waitForTimeout(150);
+      if (/in a row/.test(h) && !/usual goal tomorrow/.test(await txt(pg, '.nst .nsub'))) fails.push('card text');
+    } catch (e) { fails.push('threw: ' + e.message.split('\n')[0]); }
+    if (pg.errs.length) fails.push(...new Set(pg.errs)); out.push({ name: `over in a row: ${name} (2.5.114)`, fails }); await ctx.close();
+  }
+  return out;
+}
 module.exports = async function flows(browser, srv) {
   const out = [];
   for (const [name, fn] of Object.entries(FLOWS)) {
@@ -315,6 +344,6 @@ module.exports = async function flows(browser, srv) {
     try { if (await pg.isVisible('#nudge')) { await pg.click('#nudge'); await pg.waitForTimeout(200); if (!(await pg.isVisible('.nst'))) fails.push('no card'); } else fails.push('no nudge'); } catch (e) { fails.push('threw: ' + e.message.split('\n')[0]); }
     if (pg.errs.length) fails.push(...new Set(pg.errs)); out.push({ name: `smart suggestion ${goal} ${hm}${meals ? '' : ' (empty day)'}`, fails }); await ctx.close();
   }
-  out.push(await eveningCase(browser, srv));
+  out.push(await eveningCase(browser, srv)); out.push(...await overRunCases(browser, srv));
   return out;
 };
