@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.115';
+  const VERSION = '2.5.116';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2434,7 +2434,7 @@
       else next = `Usual goal ${when}${tip}.`;
       if (g === 'cut' && w?.over) next += ' On a trip or holiday? Maintain fits better.';
     }
-    return { ic: w?.low && !over ? '🍽️' : over ? '🌱' : '😊', tone: w?.over || w?.low ? 'amber' : 'teal', hint: head + (half ? ` · ${half}` : ''), head,
+    return { ic: under || (w?.low && !over) ? '🍽️' : over ? '🌱' : '😊', tone: w?.over || w?.low ? 'amber' : 'teal', hint: head + (half ? ` · ${half}` : ''), head,
       lines: [[ago ? 'That day' : 'Today', day.join(' ')], [ago ? 'That week' : 'Last 7 days', week], ['Next', next]].filter((l) => l[1]) };
   }
   // The one message for today so far: first check that applies wins. Ideas / snacks are functions (worked out on tap).

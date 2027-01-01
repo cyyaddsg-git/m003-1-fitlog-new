@@ -328,7 +328,7 @@ async function statusCases(browser, srv) {
     ['week running low', 'cut', [70, 70, 70, 70, 70, 70, 100], /^🍽️ On target today · week running low/, { card: /Eat up to your goal tomorrow/ }],
     ['low week, late, room left', 'cut', [70, 70, 70, 70, 70, 70, 60], /^🍽️ Room to spare · week running low/, { f: 0.5 }],
     ['yesterday keeps its message', 'maintain', [120, 120, 110, 115, 120, 156, 0], /^🌱 Well over · week over too/, { ago: 1, card: /That day.*That week.*Usual goal today/, not: /nothing logged until/ }],
-    ['yesterday under: no food ideas', 'cut', [100, 100, 100, 100, 100, 85, 0], /^😊 A bit under · week on track/, { ago: 1, not: /Eat out options|to go/ }],
+    ['yesterday under: no food ideas', 'cut', [100, 100, 100, 100, 100, 85, 0], /^🍽️ A bit under · week on track/, { ago: 1, not: /Eat out options|to go/ }],
     ['older day: no next step', 'cut', [100, 100, 100, 100, 130, 0, 0], /^🌱 Well over · week on track/, { ago: 2, not: /Next/ }]]) {
     const seed = richSeed(); seed.docs.v3Weight = {}; seed.docs.v3Log = {}; seed.docs.v3Move = {};
     seed.docs.v3Profile = { ...seed.docs.v3Profile, goal: g, planLog: o.from ? { '2026-11-01': plan(o.from), [back(1)]: plan(g) } : { '2026-11-01': plan(g) } };
