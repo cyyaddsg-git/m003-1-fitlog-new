@@ -906,3 +906,8 @@ button.cd2.pick { box-shadow: inset 0 0 0 2px #d99a00; background: #fff8e6; }
 .mgrow:last-child { border-bottom: 0; padding-bottom: 0; } .mgrow i { font-style: normal; }
 .mgrow small { grid-column: 2 / -1; color: var(--muted); font-size: .8rem; line-height: 1.5; }
 .mgrow em { font-style: normal; font-weight: 800; font-size: .84rem; color: var(--accent); white-space: nowrap; }
+
+/* Day + week status (2.5.115) */
+.nbar .nv { background: #e8a33d; }
+.nln { margin: 2px 0 6px; } .nln p { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; margin: 0; padding: 3px 0; font-size: .86rem; line-height: 1.4; color: #4d5958; }
+.nln b { color: var(--ink); font-weight: 700; }

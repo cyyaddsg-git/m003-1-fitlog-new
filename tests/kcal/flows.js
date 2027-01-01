@@ -307,26 +307,43 @@ async function eveningCase(browser, srv) {
   if (pg.errs.length) fails.push(...new Set(pg.errs)); await ctx.close();
   return { name: 'smart suggestion evening: light bites only (2.5.103)', fails };
 }
-// 2.5.114: fat loss, 3 days over in a row → gentle nudge; 2 days, a gap, or another mode → the kind single-day line.
-async function overRunCases(browser, srv) {
-  const meal = (d, kcal) => ({ id: d, at: `${d}T12:00:00+08:00`, name: 'Meal', items: [{ item: 'x', kcal, p: 50, f: 50, c: 100, su: 0, fb: 0 }], total: { kcal, p: 50, f: 50, c: 100, su: 0, fb: 0 } });
-  const cut = { goal: 'cut', prot: 'B', cyc: false }; const mt = { ...cut, goal: 'maintain' };
-  const D = ['2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07']; const out = [];
-  const okay = /^🌱 Over today, that's okay/; const run = (n) => new RegExp(`^🌱 Over ${n} days in a row`);
-  for (const [name, days, planLog, want] of [
-    ['3 days', [0, 2500, 2500, 2500], { '2026-11-01': cut }, run(3)], ['4 days', [2500, 2500, 2500, 2500], { '2026-11-01': cut }, run(4)],
-    ['2 days', [2500, 0, 2500, 2500], { '2026-11-01': cut }, okay], ['a day under in between', [2500, 2500, 900, 2500], { '2026-11-01': cut }, okay],
-    ['Maintain', [2500, 2500, 2500, 2500], { '2026-11-01': mt }, okay], ['fat loss only since yesterday', [2500, 2500, 2500, 2500], { '2026-11-01': mt, '2026-12-06': cut }, okay],
-    ['today not over yet', [2500, 2500, 2500, 900], { '2026-11-01': cut }, /^(?!🌱)/]]) {
-    const seed = richSeed(); seed.docs.v3Profile = { ...seed.docs.v3Profile, goal: Object.values(planLog).pop().goal, planLog };
-    seed.docs.v3Log = {}; D.forEach((d, i) => { if (days[i]) seed.docs.v3Log[d] = [meal(d, days[i])]; });
-    const { ctx, pg } = await openApp(browser, srv, { seed, time: `${DAY}T20:30:00+08:00` }); const fails = [];
+// 2.5.115: day + week status. Made-up days; each row = % of that day's goal (0 = nothing logged), the last one is the day shown.
+async function statusCases(browser, srv) {
+  const G = { cut: 1310, maintain: 1640, build: 1800 }; const M = { cut: [110, 36, 40], maintain: [88, 55, 40], build: [110, 50, 45] }; const out = [];
+  const plan = (goal) => ({ goal, prot: 'B', cyc: false });
+  const back = (n) => { const d = new Date(`${DAY}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+  for (const [name, g, pct, want, o = {}] of [
+    ['one rich day, normal week', 'cut', [95, 100, 98, 102, 95, 100, 120], /^🌱 A bit over today · week on track/, { card: /still under what you burn.*on track.*Nothing to make up for/ }],
+    ['well over, normal week', 'maintain', [95, 100, 90, 100, 95, 100, 140], /^🌱 Well over today · week on track/],
+    ['well over, week over', 'maintain', [120, 120, 110, 115, 120, 110, 156], /^🌱 Well over today · week over too/, { card: /Last 7 days ?About .* kcal over a day\..*No need to eat less/, not: /Maintain fits/ }],
+    ['fat loss, week over', 'cut', [120, 120, 120, 120, 120, 120, 120], /^🌱 A bit over today · week over too/, { card: /Maintain fits better/ }],
+    ['mode changed yesterday: week still counts', 'maintain', [130, 130, 130, 130, 130, 120, 120], /week over too/, { from: 'cut' }],
+    ['on target, week over', 'cut', [130, 130, 130, 130, 130, 130, 105], /^😊 On target today · week still over/],
+    ['on target, all fine', 'cut', [100, 100, 100, 100, 100, 100, 100], /^😊 On target today›$/],
+    ['on target, fat high', 'cut', [100, 100, 100, 100, 100, 100, 100], /^😊 On target today · fat high/, { f: 1.6, card: /Fat was furthest over.*one rich dish at most/ }],
+    ['on target, fibre low', 'cut', [100, 100, 100, 100, 100, 100, 100], /^😊 On target today · fibre low/, { fb: 0.3 }],
+    ['fibre not judged at noon', 'cut', [100, 100, 100, 100, 100, 100, 100], /^😊 On target today›$/, { fb: 0.3, hm: '12:30', at: '12:00' }],
+    ['only 3 logged days', 'cut', [0, 0, 0, 0, 130, 130, 130], /^🌱 Well over today›$/, { not: /Last 7 days/ }],
+    ['build, a bit over', 'build', [100, 100, 100, 100, 100, 100, 115], /^🌱 A bit over today · fine for building/],
+    ['week running low', 'cut', [70, 70, 70, 70, 70, 70, 100], /^🍽️ On target today · week running low/, { card: /Eat up to your goal tomorrow/ }],
+    ['low week, late, room left', 'cut', [70, 70, 70, 70, 70, 70, 60], /^🍽️ Room to spare · week running low/, { f: 0.5 }],
+    ['yesterday keeps its message', 'maintain', [120, 120, 110, 115, 120, 156, 0], /^🌱 Well over · week over too/, { ago: 1, card: /That day.*That week.*Usual goal today/, not: /nothing logged until/ }],
+    ['yesterday under: no food ideas', 'cut', [100, 100, 100, 100, 100, 85, 0], /^😊 A bit under · week on track/, { ago: 1, not: /Eat out options|to go/ }],
+    ['older day: no next step', 'cut', [100, 100, 100, 100, 130, 0, 0], /^🌱 Well over · week on track/, { ago: 2, not: /Next/ }]]) {
+    const seed = richSeed(); seed.docs.v3Weight = {}; seed.docs.v3Log = {}; seed.docs.v3Move = {};
+    seed.docs.v3Profile = { ...seed.docs.v3Profile, goal: g, planLog: o.from ? { '2026-11-01': plan(o.from), [back(1)]: plan(g) } : { '2026-11-01': plan(g) } };
+    pct.forEach((q, i) => { if (!q) return; const n = pct.length - 1 - i; const k = o.from && n > 1 ? o.from : g; const last = n === (o.ago || 0);
+      const total = { kcal: Math.round(G[k] * q / 100), p: M[k][0], f: Math.round(M[k][1] * (last && o.f || 1)), c: 100, su: 20, fb: Math.round(25 * (last && o.fb || 1)) };
+      seed.docs.v3Log[back(n)] = [{ id: 'd' + n, at: `${back(n)}T${o.at || '19:30'}:00+08:00`, name: 'Day', items: [], total }]; });
+    const { ctx, pg } = await openApp(browser, srv, { seed, time: `${DAY}T${o.hm || '20:30'}:00+08:00` }); const fails = [];
     try {
-      const h = await txt(pg, '#nudge'); if (!want.test(h)) fails.push(`hint: ${h}`);
-      await pg.click('#nudge'); await pg.waitForTimeout(150);
-      if (/in a row/.test(h) && !/usual goal tomorrow/.test(await txt(pg, '.nst .nsub'))) fails.push('card text');
+      for (let i = 0; i < (o.ago || 0); i++) await pg.click('#dayPrev');
+      const h = await txt(pg, '#nudge'); if (!want.test(h)) fails.push(`pill: ${h}`);
+      await pg.click('#nudge'); await pg.waitForTimeout(150); const c = await txt(pg, '#nextBody');
+      if (o.card && !o.card.test(c)) fails.push(`card: ${c.slice(0, 260)}`); if (o.not && o.not.test(c)) fails.push(`should not show ${o.not}`);
+      if (/okay/i.test(h + c)) fails.push('says okay');
     } catch (e) { fails.push('threw: ' + e.message.split('\n')[0]); }
-    if (pg.errs.length) fails.push(...new Set(pg.errs)); out.push({ name: `over in a row: ${name} (2.5.114)`, fails }); await ctx.close();
+    if (pg.errs.length) fails.push(...new Set(pg.errs)); out.push({ name: `status: ${name} (2.5.115)`, fails }); await ctx.close();
   }
   return out;
 }
@@ -344,6 +361,6 @@ module.exports = async function flows(browser, srv) {
     try { if (await pg.isVisible('#nudge')) { await pg.click('#nudge'); await pg.waitForTimeout(200); if (!(await pg.isVisible('.nst'))) fails.push('no card'); } else fails.push('no nudge'); } catch (e) { fails.push('threw: ' + e.message.split('\n')[0]); }
     if (pg.errs.length) fails.push(...new Set(pg.errs)); out.push({ name: `smart suggestion ${goal} ${hm}${meals ? '' : ' (empty day)'}`, fails }); await ctx.close();
   }
-  out.push(await eveningCase(browser, srv)); out.push(...await overRunCases(browser, srv));
+  out.push(await eveningCase(browser, srv)); out.push(...await statusCases(browser, srv));
   return out;
 };

@@ -190,7 +190,7 @@ Script only, no AI call (free, instant, offline). Today only; hidden on past day
 - Hint on home = `ic + short`; tap → sheet: bar (eaten / left, or goal / over) + one message (+ Log a meal button) +
   at most one list (ideas or snacks) + footer.
 - First check that applies (smartPlan): nothing logged (before 12: rotating tip + breakfast ideas; later: "log it when
-  you can") · over (> 50; "a little over" ≤ 300) · on target (± 50) · nothing logged for ≥ 6 h after 19:00 · left < 250
+  you can") · goal reached or passed (≤ 50 kcal left): see Day and week status · nothing logged for ≥ 6 h after 19:00 · left < 250
   (light bites) · fat / carbs mostly used (≥ 85%, or ≥ 65% with < 12 g fat / < 40 g carbs left; fuller one wins; carbs
   mention konjac) · sugar ≥ 85% · protein < kcal share − 15 points and > 15 g left (ideas; after 20:00 protein snacks) ·
   last log ≥ 50% of the target within 3 h (lighter ideas) · fibre < 50% after 18:00 · after 20:00 (room to spare, snacks) ·
@@ -234,12 +234,10 @@ Script only, no AI call (free, instant, offline). Today only; hidden on past day
 
 ## Smart suggestion by goal (2.5.73)
 - Goal = the day's plan goal (goalOn), default fat loss. Fat loss keeps every message as before.
-- Muscle build: over by ≤ 300 kcal → "A little over · fine for building" (bar extra in light teal, not red); < 250 kcal left → protein snack picks; the "hearty one · lighter ideas" check is skipped; ≥ 20:00 with food left → "<n> kcal still to eat" + snacks; 15:00+ under 45% → "Plenty still to eat".
+- Muscle build: a bit over with the week not over → "fine for building"; < 250 kcal left → protein snack picks; the "hearty one · lighter ideas" check is skipped; ≥ 20:00 with food left → "<n> kcal still to eat" + snacks; 15:00+ under 45% → "Plenty still to eat".
 - Muscle build sizes: meal ideas hi ≤ 1,000 kcal (breakfast 700), aim min(left, 900) × 0.85, size miss weighted ×2; snacks ≤ 400 kcal with SNACKS.build first (yoghurt + granola, milk + banana, peanut butter toast); pool adds EAT_OUT_BUILD (fuller plates, estimates).
 - Maintain: ≥ 20:00 with room → "A snack is fine if you're hungry" + snacks.
 - Healthy facts: on Flours and Berries the kcal column is marked best (teal) only for fat loss; otherwise "Teal = best per column".
-
-- Fat loss, 3+ days in a row over by > 50 kcal (today included; each day against its own goal; a day in another mode or with nothing logged ends the run) → "Over <n> days in a row" (overRun, 2.5.114). Other modes and shorter runs keep "that's okay".
 
 ## Subscription settings + My recipes (2.5.74)
 - Profile "Subscription settings": one card, a row per subscription (SUBS in app.js): Smart suggestion (IDEA_CODE, profile.ideaSub / ideaOn) and My recipes (REC_CODE, profile.recSub / recOn). Each: own code (SHA-256 only in the code), own switch. IDEA_FREE accounts are included in both.
@@ -265,3 +263,13 @@ Script only, no AI call (free, instant, offline). Today only; hidden on past day
 ## Smart suggestion tidy (2.5.81)
 - smartPlan say(ic, tone, hint, head, sub, more): hint = Home pill (unchanged wording); head + sub = sheet card. tone amber (fat / carbs / sugar / fibre / light room / hearty / nothing logged since), teal (good, room, protein behind, build cases), coral (over). Subs carry the numbers left (kcal, protein g, fat / carbs g).
 - Sheet: .nst card (icon, coloured head, sub, bar + legend, Log a meal when asked) · idea list rows .irow (name clamp 2 lines, kcal · P · F · C, tag Official / Estimate / Yours + ask) · Healthy facts tile .ftile · one-line footer.
+
+## Day and week status (2.5.115)
+- Shown once the day has ≤ 50 kcal left or is over, and on every past day with food logged (dayStatus). Same rule in every mode; a mode change does not reset it, as each day counts against its own goal.
+- Day, against its goal: on target ±10% · a bit over / under 10–25% · well over / under > 25%.
+- Week (weekAvg): average of the 7 days ending that day; days with nothing logged are left out; under 4 days → no week part. Over > +10% · low < −15% · else on track.
+- Pill = day · week. Week fine and on target → the nutrient furthest off, if any. Muscle build, a bit over and week not over → "fine for building".
+- Nutrients (dayOff, the furthest from goal only): fat / sugar > 125% · fibre < 60% and protein < 80%, both only in the evening or on a past day.
+- Card: Today · Last 7 days · Next (That day / That week on a past day; Next only for today and yesterday). Fat loss: "still under what you burn" when eaten < daily burn; week over → also points to Maintain for a trip or holiday.
+- After 20:00 with more than 10% of the goal left and the previous 7 days low → "Room to spare · week running low".
+- Tone: facts and one step. Never "okay" / "bad", never "eat less to make up for it". Amber when the week is over or low, otherwise teal; no red.
