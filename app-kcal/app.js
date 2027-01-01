@@ -6,7 +6,7 @@
 // (users/{uid}/data/library) and the shared default library (lib/generated_libraries.js) are the
 // food memory sent with each request.
 (() => {
-  const VERSION = '2.5.114';
+  const VERSION = '2.5.115';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -2394,15 +2394,52 @@
     const t = e.target.closest('[data-tog]'); if (t) { const s = SUBS.find((x) => x.k === t.dataset.tog); profile[s.on] = profile[s.on] === false; save('profile'); renderIdeaCard(); renderNudge(); }
   });
   $('#ideaCard').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset.code) subscribe(e.target.dataset.code); });
-  // Days in a row, ending on key, that were on fat loss and more than 50 kcal over that day's own goal.
-  function overRun(key) {
-    let n = 0;
-    for (let k = key; n < 60 && goalOn(k) === 'cut'; k = addDays(k, -1)) { const t = targetOn(k); if (!t || dayTotals(k).kcal <= t.kcal + 50) break; n++; }
-    return n;
+  // ---------- day + week status (2.5.115): one rule for every mode; spec/kcal-tracker.md "Day and week status" ----------
+  // Average of the 7 days ending on key, each against its own goal. Days with nothing logged are left out; null under 4 days.
+  function weekAvg(key) {
+    let n = 0; let eat = 0; let goal = 0;
+    for (let i = 0; i < 7; i++) { const k = addDays(key, -i); const t = targetOn(k); const v = dayTotals(k).kcal; if (t && v > 0) { n++; eat += v; goal += t.kcal; } }
+    return n < 4 ? null : { diff: (eat - goal) / n, over: eat > goal * 1.10, low: eat < goal * 0.85 };
+  }
+  // The nutrient furthest from its goal, if any is far enough to name. Fibre and protein only once the day is nearly done.
+  const DAY_OFF = {
+    f: { name: 'Fat', hint: 'fat high', lim: 1.25, tip: 'with one rich dish at most' },
+    su: { name: 'Sugar', hint: 'sugar high', lim: 1.25, tip: 'with plain drinks, and fruit instead of dessert' },
+    fb: { name: 'Fibre', hint: 'fibre low', lim: 0.6, tip: 'with veg or fruit added' },
+    p: { name: 'Protein', hint: 'protein low', lim: 0.8, tip: 'with protein first' },
+  };
+  function dayOff(t, e, done) {
+    const l = Object.entries(DAY_OFF).filter(([k]) => t[k]).map(([k, d]) => ({ ...d, k, high: d.lim > 1, r: e[k] / t[k] }))
+      .filter((o) => (o.high ? o.r > o.lim : done && o.r < o.lim)).sort((a, b) => Math.abs(b.r - 1) - Math.abs(a.r - 1));
+    return l[0] || null;
+  }
+  // ago: 0 = today, 1 = yesterday… done = the day is nearly over (evening, or a past day).
+  function dayStatus(t, e, g, key, ago, done) {
+    const q = e.kcal / t.kcal - 1; const d = Math.round(e.kcal - t.kcal); const w = weekAvg(key); const off = dayOff(t, e, done);
+    const over = q > 0.10; const under = q < -0.10;
+    const size = q > 0.25 ? 'Well over' : over ? 'A bit over' : q < -0.25 ? 'Well under' : under ? 'A bit under' : 'On target';
+    const head = ago ? size : `${size} today`;
+    const half = w?.over ? (over ? 'week over too' : 'week still over') : w?.low ? 'week running low'
+      : g === 'build' && size === 'A bit over' ? 'fine for building' : over || under ? (w ? 'week on track' : '') : off ? off.hint : '';
+    // three lines: the day · the week · one next step
+    const a = Math.abs(d).toLocaleString();
+    const day = [over ? `${a} kcal over${g === 'cut' && e.kcal < t.tdee ? ', still under what you burn' : ''}.` : under ? `${a} kcal under.` : 'Close to your goal.'];
+    if (off) day.push(`${off.name} was ${off.high ? 'furthest over' : 'low'}, ${Math.round(e[off.k])} of ${t[off.k]} g.`);
+    const wr = w ? Math.round(Math.abs(w.diff) / 10) * 10 : 0;
+    const week = !w ? '' : wr < 20 ? 'Right around your goal.' : `About ${wr.toLocaleString()} kcal ${w.diff > 0 ? 'over' : 'under'} a day${w.over ? '' : w.low ? ', from what you logged' : ', on track'}.`;
+    const when = ago ? 'today' : 'tomorrow'; const tip = off ? `, ${off.tip}` : ''; let next = '';
+    if (ago < 2) {
+      if (w?.low && !over) next = `Eat up to your goal ${when}${tip}. Big gaps day after day cost muscle.`;
+      else if (over) next = `${done ? 'Usual goal' : 'Light bites only if hungry, then your usual goal'} ${when}${tip}. ${w?.over ? 'No need to eat less to make up for it.' : 'Nothing to make up for.'}`;
+      else next = `Usual goal ${when}${tip}.`;
+      if (g === 'cut' && w?.over) next += ' On a trip or holiday? Maintain fits better.';
+    }
+    return { ic: w?.low && !over ? '🍽️' : over ? '🌱' : '😊', tone: w?.over || w?.low ? 'amber' : 'teal', hint: head + (half ? ` · ${half}` : ''), head,
+      lines: [[ago ? 'That day' : 'Today', day.join(' ')], [ago ? 'That week' : 'Last 7 days', week], ['Next', next]].filter((l) => l[1]) };
   }
   // The one message for today so far: first check that applies wins. Ideas / snacks are functions (worked out on tap).
   function smartPlan() {
-    const t = currentTarget(); if (!user || !t || dayOffset !== 0 || !ideasOn()) return null;
+    const t = currentTarget(); if (!user || !t || dayOffset > 0 || !ideasOn()) return null;
     const e = dayTotals(); const now = new Date(); const h = hourOf(now);
     const R = {}; KEYS.forEach((k) => { R[k] = t[k] - e[k]; });
     const fr = (k) => (t[k] ? e[k] / t[k] : 0);
@@ -2419,17 +2456,15 @@
     const ideas = (mode, ih) => ({ ideas: () => mealIdeas(x, mode), ih });
     const snacks = (kind, sh) => ({ snacks: () => snackPicks(x, kind), sh });
     const pLeft = Math.round(R.p); const kLeft = `${n0(left)} kcal left`;
+    const status = (ago, done) => { const s = dayStatus(t, e, g, dayKey(), ago, done); return say(s.ic, s.tone, s.hint, s.head, '', { lines: s.lines }); };
+    if (dayOffset < 0) { x.past = true; return e.kcal > 0 ? status(-dayOffset, true) : null; } // a past day keeps its message (2.5.115)
     if (!e.kcal && !day.length) {
       if (h < 12) { const tip = TIPS[Math.floor(now / 864e5) % TIPS.length]; return say('🌅', 'teal', tip, 'Good morning', tip, ideas('am', 'Protein-rich breakfast ideas')); }
       return say('🍽️', 'teal', 'Nothing logged yet today', 'Nothing logged yet', 'Had something? Log it when you can 🙂', { logBtn: true });
     }
-    if (B && R.kcal < -50 && -R.kcal <= 300) return say('💪', 'teal', 'A little over · fine for building', 'A little over today', "That's fine when building muscle.");
-    // 2.5.114: fat loss only, 3+ days over in a row (today included) → a gentle nudge instead of "that's okay".
-    const run = R.kcal < -50 && g === 'cut' ? overRun(dayKey()) : 0;
-    if (run >= 3) return say('🌱', 'coral', `Over ${run} days in a row`, `Over ${run} days in a row`, 'It happens. Go back to your usual goal tomorrow, no need to eat less to make up for it. On a trip or holiday? Maintain fits better.');
-    if (R.kcal < -50) { const a = -R.kcal <= 300 ? 'A little over' : 'Over'; return say('🌱', 'coral', `${a} today, that's okay`, `${a} today`, "That's okay. Tomorrow's a fresh day."); }
-    if (R.kcal <= 50) return say('😊', 'teal', 'Right on target today', 'Right on target', pLeft > 10 ? `Protein ${pLeft} g short · a protein snack fits if you're hungry.` : 'Nicely done today 🙂');
+    if (R.kcal <= 50) return status(0, eve); // goal reached or passed: today + the week (2.5.115)
     if (h >= 19 && since != null && since >= 6) return say('🍽️', 'amber', `Nothing logged since ${timeOf(last)}`, `Nothing logged since ${timeOf(last)}`, `Had something since? Log it to keep today right. ${kLeft}.`, { logBtn: true });
+    if (late && R.kcal > t.kcal * 0.1 && weekAvg(addDays(dayKey(), -1))?.low) return say('🍽️', 'amber', 'Room to spare · week running low', 'Week running low', `${kLeft} · eat up to your goal if you can. Big gaps day after day cost muscle.`, snacks('', 'Snack ideas'));
     if (left < 250 && B) return say('🥛', 'teal', `${left} kcal to go · protein snack`, `${left} kcal still to go`, 'A protein snack finishes the day well.', snacks('p', 'Protein-rich snacks'));
     if (left < 250) return say('🍃', 'amber', 'Light bites if hungry later', "Most of today's room is used", `${kLeft} · light bites below if you're hungry later.`, snacks('light', "Light bites, if you're hungry later"));
     // Fat / carbs "mostly used": ≥ 85%, or ≥ 65% with less left than a normal meal has (fat 12 g, carbs 40 g). The fuller one wins.
@@ -2558,9 +2593,9 @@
     const fresh = !!(e && e.type === 'click' && e.currentTarget && e.currentTarget.id === 'nudge'); // a new open moves on; back from Healthy facts keeps what was shown
     const x = smartPlan(); if (!x) return;
     const T = x.t.kcal; const E = x.e.kcal; const W = Math.max(T, E) || 1; const pc = (v) => `${Math.max(0, (v / W) * 100).toFixed(1)}%`;
-    const over = E > T; const okOver = x.B && E - T <= 300; // muscle build: a little over is on plan (not red)
-    const bar = over ? `<i class="ne" style="width:${pc(T)}"></i><i class="${okOver ? 'nl' : 'no'}" style="width:${pc(E - T)}"></i>` : `<i class="ne" style="width:${pc(E)}"></i><i class="ns" style="width:${pc(T - E)}"></i>`;
-    const lg = over ? `<span style="--c:#0f4f4c">Goal ${n0(T)}</span><span style="--c:${okOver ? '#5cbfb9' : '#e5484d'}">Over ${n0(E - T)}</span>`
+    const over = E > T; const okOver = x.tone === 'teal'; // amber only when the week is over too (2.5.115)
+    const bar = over ? `<i class="ne" style="width:${pc(T)}"></i><i class="${okOver ? 'nl' : 'nv'}" style="width:${pc(E - T)}"></i>` : `<i class="ne" style="width:${pc(E)}"></i><i class="ns" style="width:${pc(T - E)}"></i>`;
+    const lg = over ? `<span style="--c:#0f4f4c">Goal ${n0(T)}</span><span style="--c:${okOver ? '#5cbfb9' : '#e8a33d'}">Over ${n0(E - T)}</span>`
       : `<span style="--c:#0f4f4c">Eaten ${n0(E)}</span><span style="--c:#a7e3de">Left ${n0(T - E)}</span>`;
     ideaView = [];
     const tag = (o) => (o.src === 'mine' ? '<i class="itag you">Yours</i>' : o.src === 'est' ? '<i class="itag est">Estimate</i>' : '<i class="itag off">Official</i>');
@@ -2568,7 +2603,7 @@
       return `<button class="frow irow" type="button" data-idea="${ideaView.length - 1}"><span><b class="inm">${esc(o.name)}</b><small class="imt"><b>${Math.round(v.kcal)} kcal</b> · P ${Math.round(v.p)} · F ${Math.round(v.f)} · C ${Math.round(v.c)}</small><small class="int">${tag(o)}${o.ask ? `<em>${esc(o.ask)}</em>` : ''}</small></span><span class="plus1">＋</span></button>`; };
     const list = (title, l) => (l.length ? `<div class="eyebrow">${esc(title)}</div><div class="card flist">${l.map(row).join('')}</div>` : '');
     const rot = rotGet(); const step = fresh ? 1 : 0; let brief = ''; let eo = '';
-    if (x.e.kcal > 0 && x.left > 50 && !x.logBtn) {
+    if (x.e.kcal > 0 && x.left > 50 && !x.logBtn && !x.past) {
       const b = briefHtml(x, rot, step); brief = b.html; Object.assign(rot, b.rot);
       // eat-out: one restaurant pick, a different one each open; only while a meal is still ahead (2.5.103: not your own foods, not in the evening)
       const opts = x.eve || x.left < 250 ? [] : mealIdeas(x, fr0(x), true);
@@ -2576,10 +2611,10 @@
       rotSet(rot);
     }
     const more = list(x.ih, x.ideas ? x.ideas() : []) + list(x.sh, x.snacks ? x.snacks() : []);
-    $('#nextBody').innerHTML = `<div class="nst ${x.tone}"><div class="nhd"><i>${x.ic}</i><b>${esc(x.head)}</b></div><p class="nsub">${esc(x.sub)}</p><div class="nbar">${bar}</div><div class="nlg">${lg}</div>${x.logBtn ? '<button class="btn primary" type="button" id="nextLog">Log a meal</button>' : ''}</div>`
+    $('#nextBody').innerHTML = `<div class="nst ${x.tone}"><div class="nhd"><i>${x.ic}</i><b>${esc(x.head)}</b></div>${x.lines ? `<div class="nln">${x.lines.map(([k, v]) => `<p><b>${k}</b>${esc(v)}</p>`).join('')}</div>` : `<p class="nsub">${esc(x.sub)}</p>`}<div class="nbar">${bar}</div><div class="nlg">${lg}</div>${x.logBtn ? '<button class="btn primary" type="button" id="nextLog">Log a meal</button>' : ''}</div>`
       + brief + eo + (brief && more ? `<button class="nmore" type="button" id="nextMore">More ideas ›</button><div id="nextMoreL" hidden>${more}</div>` : more)
       + '<button class="ftile" type="button" id="factsBtn"><span><b>Healthy facts</b><small>Protein · Oils · Grains · Sugars · Fruit · Vitamins</small><span class="ftem"><i>🍗</i><i>🫒</i><i>🌾</i><i>🍬</i><i>🫐</i><i>💊</i></span></span><em>›</em></button>'
-      + '<div class="nfoot">No AI · from what\'s left today · nothing logged until you tap ＋</div>';
+      + (x.past ? '' : '<div class="nfoot">No AI · from what\'s left today · nothing logged until you tap ＋</div>');
     closeSheets(); $('#nextSheet').hidden = false;
   }
   $('#nudge').addEventListener('click', openNext);

@@ -6,6 +6,10 @@ version: <version>
 agent: <push to live agent name>
 change: <summary>
 
+version: v2.5.115
+agent: Claude
+change: Status messages: one rule for every mode replaces "that's okay", "right on target" and the 3-day nudge. The pill says how the day went (on target up to 10% over, a bit over 10-25%, well over above 25%) and how the week is going (7-day average, over above 10%, low below 15%). Tapping shows the day, the week and one next step, and names the nutrient furthest off. Past days keep their message. Amber instead of red.
+
 version: v2.5.114
 agent: Claude
 change: Smart suggestion: in Fat loss, 3 or more days in a row over the goal (more than 50 kcal, today included) now shows "Over 3 days in a row" instead of "that's okay". Single days, Maintain and Muscle build are unchanged. Mode guide: each mode has one line on when to use it, and How it works opens with length, pace and when to switch.
